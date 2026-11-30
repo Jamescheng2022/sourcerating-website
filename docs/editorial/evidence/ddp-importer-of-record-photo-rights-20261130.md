@@ -68,6 +68,18 @@ This record documents the authentic documentary photographs embedded in the Sour
 
 The delivered files meet the website standard: desktop images are below 250 KB and mobile images are below 70 KB. JPG is used in the current live component; matching WebP files are retained for dual-tier delivery and future use.
 
+## Release receipt
+
+- **Editorial review state:** GitHub Codex review completed on manuscript commit `f32e74424f6806f21e8d5f88bd409bce1a3d26e4` with 0 findings and 0 unresolved review threads.
+- **Pull request:** https://github.com/Jamescheng2022/sourcerating-website/pull/66
+- **Merged commit:** `9e862b499ac85b72c2fa5650d2cffaeaaba04c67`
+- **Vercel production deployment:** `dpl_AGCHrHyhbfvQMo1W4WuTW2rntGL4`
+- **Production state:** READY; aliases include `https://www.sourcerating.com`
+- **Public article:** https://www.sourcerating.com/blog/ddp-importer-of-record-customs-clearance-buyer-guide
+- **Public verification:** `production-readback` PASS, 61 checks, 0 errors on 2026-11-30.
+- **Index, sitemap and media:** public `/blog` index includes the article; public sitemap includes the URL; cover, in-body photos and mobile cover return HTTP 200 with image MIME types.
+- **Independent visual limitation:** the authenticated Vercel preview was not visually opened; responsive source assets pass dimensions and size checks, and the public page metadata was read back without browser viewport inspection.
+
 ## Asset hashes
 
 | File | Bytes | SHA-256 |
