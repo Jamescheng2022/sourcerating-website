@@ -1,6 +1,6 @@
 # 四站已发布文章与内容防重总台账 (Published Articles Anti-Duplication Ledger)
 
-> **状态**：实时维护台账 | **最新归档时间**：2026-11-28 | **跟踪总条目**：123 篇/章节
+> **状态**：实时维护台账 | **最新归档时间**：2026-11-30 | **跟踪总条目**：124 篇/章节
 
 本台账记录四个站点的全部已上线历史文章与内容，**作为每次选题第一步的强制比对依据**，严格杜绝同质化、主题重叠、标题近似和虚构选题。
 
@@ -12,7 +12,7 @@
 - [5. 每日选题防重检索流程规范](#5-每日选题防重检索流程规范)
 - [6. 原始资料与本地空间管理规范 (Google Drive 云端化)](#6-原始资料与本地空间管理规范-google-drive-云端化)
 
-## 1. SourceRating 采购与跨国工程供应链 (共 40 篇)
+## 1. SourceRating 采购与跨国工程供应链 (共 41 篇)
 | 序号 | 发布日期 / 分类 | 文章标题 | Slug / 链接 | 核心关注痛点 |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | 2026-10-21 <br>`Buyer` | **The Shipment Passed Inspection. That Does Not Mean Every Piece Passed.** | [`accepted-sampling-lot-not-zero-defects`](https://www.sourcerating.com/blog/accepted-sampling-lot-not-zero-defects) | 材质证书真实性、端口验货、防腐公差、检测范围、海运提单与清关争议 |
@@ -55,6 +55,7 @@
 | 38 | 2026-11-26 <br>Contracts & Payment | **The Supplier’s Email Sent 'Updated Bank Details' for the Balance Wire. Why Your $400,000 Transferred to a Scammer—and the Out-of-Band Verification (OOBV) Protocol That Prevents Cross-Border T/T Fraud** | [`business-email-compromise-bec-wire-fraud-cross-border-procurement`](https://www.sourcerating.com/blog/business-email-compromise-bec-wire-fraud-cross-border-procurement) | 跨境工业与工程采购商务邮件劫持(BEC)与电汇(T/T)账户篡改欺诈穿透防线；解构黑客AiTM会话劫持、静默关键词渗透、隐蔽收件箱转发规则与PDF公章篡改技术链路；解析国际商事法律与审判标准（CISG第54/57条、美国UCC第4A条、英国普通法与中国民法典第509/599/626/627条债务人资金传输风险原则与假冒者规则/比较过失责任分配）；应急追偿协议（SWIFT camt.056/MT192撤回请求、FBI IC3 RAT、香港警务处反诈骗协调中心ADCC与高院Mareva资产冻结令/Norwich Pharmacal披露令）；保姆级三支柱带外核验(OOBV)工程规范（预留电话回呼、法人双向视频与银行官方基本存款账户信息核验、100美元测试小额电汇）；中英双语银行账户锁定与网络安全事件损失分配及按比例放单合同模版；财务应付与采购放款8步排雷审核清单（含SPF/DKIM/DMARC头部解析、实体匹配与双CFO会签）。 |
 | 39 | 2026-11-27 <br>Packaging & Logistics | **Your $350,000 Machine Arrived Crushed on the Flat Rack. Why the Ocean Carrier Offered $500: The Overseas Buyer’s Field Guide to Out-of-Gauge (OOG) Sea Freight, IMO CSS Code Marine Lashing, and Hague-Visby Package Limitation Defenses** | [`flat-rack-oog-sea-freight-lashing-imo-css-code-package-limitation`](https://www.sourcerating.com/blog/flat-rack-oog-sea-freight-lashing-imo-css-code-package-limitation) | 跨国重大件与超限(OOG)设备海运框架箱(Flat Rack)绑扎固定与承运人法定责任限制穿透防线；解构多轴向船舶动态加速度（横向加速度高达0.85g、惯性滑动倾覆力约250 kN）、IMO CSS Code Annex 13 (MSC.1/Circ.1623)与MSL极限负荷核算；揭秘承运人船体绑扎(CSM)与托运人箱面绑扎责任边界；穿透美国COGSA § 4(5)每件/CFU 500美元责任上限与撬装设备(Skid-mounted)法定件数认定陷阱(*Aluminios Pozuelo* / *Binladen*)；解析海牙-维斯比规则(Hague-Visby)每公斤2 SDR/每件666.67 SDR双轨限额标准与中国海商法第四章适用差异；解构Article I(c)甲板货(On-Deck)法定除外责任；穿透海运货物一切险CL382 ICC (A)第4.3条包装不善承保前除外责任与敞口保单甲板装载特别约定；保姆级6阶段框架箱装箱绑扎(CLS)检验试验计划(ITP)验货矩阵；中英双语OOG包装绑扎、IMO规范、MWS检验点与差额全额追偿合同模版；目的港72小时货损应急处置排雷清单。 |
 | 40 | 2026-11-28 <br>Contracts & Payment | **Your $200,000 Shipment Arrived Defective. Why You Cannot Simply "Send It Back to China": The Overseas Buyer's Guide to Cargo Rejection, Customs Repair Goods (Code 1300) Bonds, Bonded Zone Rework, and Cross-Border Warranty Recovery** | [`cross-border-cargo-rejection-customs-repair-goods-bonded-zone-rework`](https://www.sourcerating.com/blog/cross-border-cargo-rejection-customs-repair-goods-bonded-zone-rework) | 跨国大宗与工业定制品到港质量严重不合格拒收与索赔全流程实战；解构海外买家将国际B2B退货误当境内电商退货的致命盲区；解析联合国国际货物销售合同公约(CISG)第38条检验期限(在途运输与隐蔽瑕疵规则)、第39条合理期限通知(含理应知道触发点)与2年除斥期间及第40条卖方故意隐瞒除外、第46/49条补救与根本违约解除合同边界及第75条有效解除后替代采购(Cover Purchase)差价追偿；解构《关税法》下海关监管代码4561(退运货物)出口放行之日起1年免税申请期限(特殊情形经批准最长延至3年)与税务局补税/未退税证明信息联网核查；穿透海关总署令第272号下监管代码1300(修理物品)海关税款担保(保证金/保函)、合同核准复运出境期限(第48条)及逾期未复运出境转为普通进口征税结关机制；援引《生态环境法典》防范固体废物(洋垃圾)排查禁令与口岸责令退运；揭秘行业合规破局方案：综合保税区(CBZ)保税维修模式（商务部/生态环境部/海关总署2020年16号公告与2025年82号公告保税维修产品目录准入与同集团自产产品例外、区内资质企业与海关联网ERP系统、免征进境关税、边角料与更换件原则上复运出境或海关监督销毁严禁国内清关销售）；穿透国家外汇管理局2024年11号文及2025年47号文货物贸易退汇与商业往来款抵扣银行前置核验合规审计；保姆级4级缺陷处置决策矩阵（目的港本地返修/综合保税区维修/海关1300申报/海关监督下报废+替代采购）；中英双语不合格品拒收联合公证(Joint Survey)条款、退运返修海关担保与滞箱滞港费全额补偿与未报关处置条款、综合保税区维修前提与资金托管条款；目的港72小时货损与拒收应急处置排雷清单。 |
+| 41 | 2026-11-30 <br>Policy & Customs | **Your Supplier Offered DDP. Why the Factory Still May Not Be the Importer of Record.** | [`ddp-importer-of-record-customs-clearance-buyer-guide`](https://www.sourcerating.com/blog/ddp-importer-of-record-customs-clearance-buyer-guide) | 跨国工业设备、零部件与工程物料DDP报价中的进口商记录(IOR)错配与目的港清关责任穿透；区分Incoterms 2020成本/风险分配与目的地海关法下的申报资格，解析美国19 CFR 141.11提单项下申报权、141.17/141.18非居民收货人与非居民公司居所代理/担保要求、141.61进口商编号与申报认证、113.62进口担保义务及152.103交易价值与运费/保险费拆分；对比买方本地实体申报、卖方关联公司申报与境外卖方直接申报三种DDP结构的控制权、法定责任与单证可见度差异；穿透DDP包干发票掩盖完税价格、报关行授权、担保额度、产品准入许可、查验/滞箱滞港费与销售税边界；提供进口商/Bond/报关行/归类原产地/单证包八项资格矩阵及中英双语IOR、费用偿付、申报记录、反赔条款模版。 |
 
 
 ## 2. Precast.World 全球预制混凝土工艺与设备 (共 21 篇)
