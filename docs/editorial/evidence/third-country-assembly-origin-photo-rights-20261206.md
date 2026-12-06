@@ -67,6 +67,18 @@ This record documents the authentic documentary photographs embedded in the Sour
 
 All delivered desktop files are below 250 KB and all mobile files are below 70 KB. The cover image uses JPG on desktop (`og:image` compatibility) with WebP on mobile, and in-body figures deliver WebP primary assets alongside JPG fallbacks stored in `public/images/blog/`.
 
+## Release receipt
+
+- **Editorial acceptance review:** Claude Opus 5.5 (`effort: medium`) independent acceptance re-check returned **PASS** on exact manuscript SHA-256 `97bb3f5b891503238e167e58e9a9d13ea6571e0b9e15a6cec269d8c70254ed0e` after resolving all B1–B4 and N1–N5 findings.
+- **GitHub code review:** `chatgpt-codex-connector` completed on manuscript commit `8dacb33a4090e4db19a2305f6837b09e202628f2` with 0 findings and 0 unresolved review threads.
+- **Pull request:** https://github.com/Jamescheng2022/sourcerating-website/pull/68
+- **Merged commit:** `9a82173b2f4a0702c1dee92a4b903ad55a6482f0`
+- **Production deployment:** GitHub Deployment `8317920301` (`https://sourcerating-website-8ys0xswzn-jamescheng2022s-projects.vercel.app`, `state: success`)
+- **Public article:** https://www.sourcerating.com/blog/third-country-assembly-certificate-of-origin-eapa-substantial-transformation-guide
+- **Public verification:** `production-readback` PASS, 70 checks, 0 errors on 2026-12-06.
+- **Index, sitemap and media:** public `/blog` index includes the article; public `/sitemap.xml` includes the canonical URL; all referenced cover, mobile cover, and in-body WebP/JPG assets return HTTP 200 with matching SHA-256 bytes.
+- **Independent visual limitation:** the authenticated Vercel preview and live page were not visually opened in a mobile/desktop browser viewport; responsive source assets pass dimensions and size checks, and public HTML, digest, metadata, and media bytes were verified programmatically.
+
 ## Asset hashes
 
 | File | Bytes | SHA-256 |
