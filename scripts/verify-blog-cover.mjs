@@ -43,31 +43,27 @@ let checks=0;const check=(name,fn)=>{fn();checks++;console.log('PASS '+name)};
 const before=loadRegistry({baseline:true}),raw=loadRegistry({raw:true}),after=loadRegistry();
 const old=before('src/data/blog.ts').blogPosts,rawPosts=raw('src/data/blog.ts').blogPosts,posts=after('src/data/blog.ts').blogPosts;
 // Owner-approved, additive editorial correction (2026-12-10, PR #71 / issue #70).
-// The exception is scoped to one slug and one immutable reviewed article snapshot.
-// Every other legacy article is still compared in full against the original baseline.
+// Pin the exact authorized additions independently of current article data.
 const approvedUpdateSlug='how-to-verify-mill-test-certificates-and-heat-number-traceability-before-steel-shipment';
-const approvedUpdateCommit='08ee605eebc48aea7ca069a157f28d01b8914b35';
+const approvedSection={
+ heading:"Worked example: from steel heat to finished hand tool",
+ body:"For a forged wrench, the mill certificate is only the start of the evidence trail. Reconcile the incoming steel heat with the forging lot, machining records where relevant, heat-treatment batch, finished-product identifier and packing record. Select representative finished tools by documented material lot, rather than by carton position alone. If the specification requires carbon measurement to distinguish steel grades, conventional handheld XRF is not sufficient; use a suitable validated method such as spark OES. Chemistry alone cannot restore lost provenance or demonstrate every required mechanical property. Nexus ToolPal's supplier-authored hand-tool material verification guide, cited below, offers a practical illustration of these manufacturing links; it is not an independent factory audit or endorsement."
+};
+const approvedReferences=[
+ {title:"Hand Tool Material Verification: A Buyer’s Guide to MTCs, XRF and Spark OES",publisher:"Nexus ToolPal (supplier-authored technical guide)",href:"https://nexustoolpal.com/hand-tool-material-verification-xrf-oes/",note:"An industry example covering the traceability links between incoming steel, forging, heat treatment and finished tools. This reference is not an independent verification of the supplier."},
+ {title:"PMI Technologies: What's the Difference Between XRF, LIBS, and OES?",publisher:"Thermo Fisher Scientific",href:"https://www.thermofisher.com/blog/metals/pmi-technologies-whats-the-difference-between-xrf-libs-and-oes/",note:"Technical explanation of the limitations of handheld XRF for carbon measurement and the capabilities of alternative analytical methods."}
+];
 check('all original articles remain unchanged except the exact authorized ToolPal update',()=>{
- const baselineArticle=plain(old.find(x=>x.slug===approvedUpdateSlug));
- assert.ok(baselineArticle,'Authorized article missing from original baseline');
- // Read the reviewed content file at a fixed commit, not the current PR tree.
- const result=spawnSync('git',['show',`${approvedUpdateCommit}:src/content/blog/legacy-posts.ts`],{cwd:root,maxBuffer:4*1024*1024});
- assert.equal(result.status,0,'Cannot read pinned authorized article update');
- const output=ts.transpileModule(result.stdout.toString('utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});
- const module={exports:{}};
- vm.runInNewContext(output.outputText,{module,exports:module.exports,require:id=>{throw Error('Unexpected approved snapshot import '+id)}},{timeout:5000});
- const expected=plain(module.exports.blogPosts.find(x=>x.slug===approvedUpdateSlug));
- assert.ok(expected,'Authorized article missing from pinned snapshot');
- // Verify the scope of the approved snapshot independently of current content.
- assert.equal(expected.sections.length,baselineArticle.sections.length+1);
- assert.equal(expected.references.length,baselineArticle.references.length+2);
- assert.equal(expected.sections.at(-1).heading,'Worked example: from steel heat to finished hand tool');
- assert.equal(expected.references.at(-2).href,'https://nexustoolpal.com/hand-tool-material-verification-xrf-oes/');
- assert.equal(expected.references.at(-1).href,'https://www.thermofisher.com/blog/metals/pmi-technologies-whats-the-difference-between-xrf-libs-and-oes/');
- assert.equal(expected.referencesHeading,'Standards and further technical reading');
- const restored={...expected,sections:expected.sections.slice(0,-1),references:expected.references.slice(0,-2),referencesHeading:baselineArticle.referencesHeading};
- assert.deepEqual(restored,baselineArticle,'Approved update must preserve all other original article fields');
- for(const p of old)assert.deepEqual(plain(rawPosts.find(x=>x.slug===p.slug)),p.slug===approvedUpdateSlug?expected:plain(p));
+ assert.equal(old.filter(p=>p.slug===approvedUpdateSlug).length,1);
+ for(const p of old){
+  const expected=plain(p);
+  if(p.slug===approvedUpdateSlug){
+   expected.sections.push(approvedSection);
+   expected.referencesHeading="Standards and further technical reading";
+   expected.references.push(...approvedReferences);
+  }
+  assert.deepEqual(plain(rawPosts.find(x=>x.slug===p.slug)),expected);
+ }
 });
 check('new registry has no duplicate slugs',()=>assert.equal(new Set(posts.map(p=>p.slug)).size,posts.length));
 const ledger=JSON.parse(fs.readFileSync(path.join(root,'docs/editorial-photo-provenance-20261104.json'),'utf8'));
