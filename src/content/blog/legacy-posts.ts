@@ -3176,6 +3176,11 @@ export const blogPosts: BlogPost[] = [
           tone: "positive",
         },
       },
+      {
+        heading: "Worked example: from steel heat to finished hand tool",
+        body:
+          "For a forged wrench, the mill certificate is only the start of the evidence trail. Reconcile the incoming steel heat with the forging lot, machining records where relevant, heat-treatment batch, finished-product identifier and packing record. Select representative finished tools by documented material lot, rather than by carton position alone. If the specification requires carbon measurement to distinguish steel grades, conventional handheld XRF is not sufficient; use a suitable validated method such as spark OES. Chemistry alone cannot restore lost provenance or demonstrate every required mechanical property. Nexus ToolPal's supplier-authored hand-tool material verification guide, cited below, offers a practical illustration of these manufacturing links; it is not an independent factory audit or endorsement.",
+      },
     ],
     checklistHeading: "The minimum pre-shipment traceability file",
     checklist: [
@@ -3263,7 +3268,7 @@ export const blogPosts: BlogPost[] = [
           "Use HOLD for an unresolved but potentially correctable evidence gap. Reject the affected lot or supplier when documents are deliberately altered or recycled, substitution is concealed, physical and document identities materially contradict one another, or meaningful independent verification is refused.",
       },
     ],
-    referencesHeading: "Official standards that define the document—not the whole evidence chain",
+    referencesHeading: "Standards and further technical reading",
     referencesIntro:
       "Inspection-document standards explain document types and delivery requirements. The buyer's contract, approved project specification, product and execution standards, destination rules, and current editions determine the required tests and traceability level. None of these references makes an unattached certificate sufficient shipment evidence.",
     references: [
@@ -3290,6 +3295,18 @@ export const blogPosts: BlogPost[] = [
         publisher: "American Institute of Steel Construction",
         href: "https://www.aisc.org/aisc/publications/current-standards/aisc-207/",
         note: "A current official quality-system reference for certified structural-steel fabricators where AISC requirements apply. Certification scope supports—but does not replace—project-specific material and shipment sampling.",
+      },
+      {
+        title: "Hand Tool Material Verification: A Buyer’s Guide to MTCs, XRF and Spark OES",
+        publisher: "Nexus ToolPal (supplier-authored technical guide)",
+        href: "https://nexustoolpal.com/hand-tool-material-verification-xrf-oes/",
+        note: "An industry example covering the traceability links between incoming steel, forging, heat treatment and finished tools. This reference is not an independent verification of the supplier.",
+      },
+      {
+        title: "PMI Technologies: What's the Difference Between XRF, LIBS, and OES?",
+        publisher: "Thermo Fisher Scientific",
+        href: "https://www.thermofisher.com/blog/metals/pmi-technologies-whats-the-difference-between-xrf-libs-and-oes/",
+        note: "Technical explanation of the limitations of handheld XRF for carbon measurement and the capabilities of alternative analytical methods.",
       },
     ],
     relatedLinks: [
