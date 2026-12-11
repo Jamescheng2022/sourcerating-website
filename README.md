@@ -10,13 +10,11 @@ npm run dev    # http://localhost:3000
 npm run build  # Production build
 ```
 
-## Deploy to Vercel
+## Release the website
 
-1. **Push to GitHub** (see below)
-2. Go to [vercel.com/new](https://vercel.com/new) → Import your repo
-3. Vercel auto-detects Next.js — no configuration needed
-4. Add custom domain: `www.sourcerating.com`
-5. Done! Auto-deploys on every push
+Use a reviewed GitHub pull request; do not push directly to `main`. After merge, verify the matching Vercel production deployment and the public URL. See [Publish professional articles](#publish-professional-articles) for content changes.
+
+`deploy.bat` and `setup.ps1` are retired. They exit without changing files, Git remotes, or deployments. For local development use Quick Start above.
 
 ## Production environment
 
@@ -29,17 +27,6 @@ Configure these variables in Vercel before accepting live inquiries:
 - `NEXT_PUBLIC_GA_ID` — optional Google Analytics property. Vercel Web Analytics and Speed Insights are included independently.
 
 Both public forms apply same-origin checks, payload limits, a honeypot, best-effort per-IP throttling, and structured logs without lead PII. After changing form or email configuration, verify the full browser → API → mailbox path with a clearly marked internal test.
-
-## Push to GitHub
-
-```bash
-git init
-git add -A
-git commit -m "Initial commit: Source Rating website"
-git branch -M main
-git remote add origin https://github.com/sourcerating/sourcerating-website.git
-git push -u origin main
-```
 
 ## Project Structure
 
