@@ -1,3 +1,4 @@
+import { aqlPurchaseOrderPost } from "@/content/blog/aql-pre-shipment-inspection-sampling-guide";
 import { thirdCountryAssemblyOriginPost } from "@/content/blog/third-country-assembly-certificate-of-origin-eapa-substantial-transformation-guide";
 import { cargoRejectionRepairGoodsPost } from "@/content/blog/cross-border-cargo-rejection-customs-repair-goods-bonded-zone-rework";
 import { ddpImporterOfRecordPost } from "@/content/blog/ddp-importer-of-record-customs-clearance-buyer-guide";
@@ -41,6 +42,7 @@ export type { BlogPost } from "@/content/blog/legacy-posts";
 
 // Existing articles retain their original records and relative order.
 export const blogPosts: BlogPost[] = ([
+  aqlPurchaseOrderPost,
   thirdCountryAssemblyOriginPost,
   ddpImporterOfRecordPost,
   cargoRejectionRepairGoodsPost,
