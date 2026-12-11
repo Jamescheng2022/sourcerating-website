@@ -18,7 +18,7 @@ export const aqlPurchaseOrderPost: BlogPost = {
     },
     {
       "type": "paragraph",
-      "text": "This guide is about instructions to agree before production, not how sampling works statistically. For that distinction, see [what a passed sampling inspection means](/blog/accepted-sampling-lot-not-zero-defects). For checks beyond sampling, see [the engineering-materials pre-shipment checklist](/blog/pre-shipment-inspection-engineering-materials)."
+      "text": "This guide is about instructions to agree before production, not how sampling works statistically. For that distinction, see [what a passed sampling inspection means](https://www.sourcerating.com/blog/accepted-sampling-lot-not-zero-defects). For checks beyond sampling, see [the engineering-materials pre-shipment checklist](https://www.sourcerating.com/blog/pre-shipment-inspection-engineering-materials)."
     },
     {
       "type": "heading",
