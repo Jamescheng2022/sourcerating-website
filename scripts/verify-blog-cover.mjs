@@ -42,7 +42,29 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 let checks=0;const check=(name,fn)=>{fn();checks++;console.log('PASS '+name)};
 const before=loadRegistry({baseline:true}),raw=loadRegistry({raw:true}),after=loadRegistry();
 const old=before('src/data/blog.ts').blogPosts,rawPosts=raw('src/data/blog.ts').blogPosts,posts=after('src/data/blog.ts').blogPosts;
-check('all original slugs, dates, text and references remain unchanged',()=>{for(const p of old)assert.deepEqual(plain(rawPosts.find(x=>x.slug===p.slug)),plain(p));});
+// Owner-approved, additive editorial correction (2026-12-10, PR #71 / issue #70).
+// Pin the exact authorized additions independently of current article data.
+const approvedUpdateSlug='how-to-verify-mill-test-certificates-and-heat-number-traceability-before-steel-shipment';
+const approvedSection={
+ heading:"Worked example: from steel heat to finished hand tool",
+ body:"For a forged wrench, the mill certificate is only the start of the evidence trail. Reconcile the incoming steel heat with the forging lot, machining records where relevant, heat-treatment batch, finished-product identifier and packing record. Select representative finished tools by documented material lot, rather than by carton position alone. If the specification requires carbon measurement to distinguish steel grades, conventional handheld XRF is not sufficient; use a suitable validated method such as spark OES. Chemistry alone cannot restore lost provenance or demonstrate every required mechanical property. Nexus ToolPal's supplier-authored hand-tool material verification guide, cited below, offers a practical illustration of these manufacturing links; it is not an independent factory audit or endorsement."
+};
+const approvedReferences=[
+ {title:"Hand Tool Material Verification: A Buyer’s Guide to MTCs, XRF and Spark OES",publisher:"Nexus ToolPal (supplier-authored technical guide)",href:"https://nexustoolpal.com/hand-tool-material-verification-xrf-oes/",note:"An industry example covering the traceability links between incoming steel, forging, heat treatment and finished tools. This reference is not an independent verification of the supplier."},
+ {title:"PMI Technologies: What's the Difference Between XRF, LIBS, and OES?",publisher:"Thermo Fisher Scientific",href:"https://www.thermofisher.com/blog/metals/pmi-technologies-whats-the-difference-between-xrf-libs-and-oes/",note:"Technical explanation of the limitations of handheld XRF for carbon measurement and the capabilities of alternative analytical methods."}
+];
+check('all original articles remain unchanged except the exact authorized ToolPal update',()=>{
+ assert.equal(old.filter(p=>p.slug===approvedUpdateSlug).length,1);
+ for(const p of old){
+  const expected=plain(p);
+  if(p.slug===approvedUpdateSlug){
+   expected.sections.push(approvedSection);
+   expected.referencesHeading="Standards and further technical reading";
+   expected.references.push(...approvedReferences);
+  }
+  assert.deepEqual(plain(rawPosts.find(x=>x.slug===p.slug)),expected);
+ }
+});
 check('new registry has no duplicate slugs',()=>assert.equal(new Set(posts.map(p=>p.slug)).size,posts.length));
 const ledger=JSON.parse(fs.readFileSync(path.join(root,'docs/editorial-photo-provenance-20261104.json'),'utf8'));
 check('curated media files are distinct and hash-verified',()=>{assert.equal(new Set(ledger.map(x=>x.sha256)).size,ledger.length);for(const x of ledger){assert.ok(x.source&&x.author&&x.license);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'public',x.src))).digest('hex'),x.sha256);}});
