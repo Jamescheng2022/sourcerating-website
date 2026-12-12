@@ -14,7 +14,7 @@ export const metadata = generatePageMetadata({
 const professional = {
   price: 699,
   renewal: 199,
-  items: ["One complete professional B2B website, up to 20 agreed standard pages", "Two languages — Arabic and English for Iraq; other language pairs by agreement", "Choice of design template, adapted to your brand", "Company profile, products, services and project or case-study pages", "Standard domain, hosting, HTTPS and first-year basic technical maintenance", "Content editor with separate company account and agreed publishing permissions", "Company updates, news and article publishing", "Basic SEO, privacy-aware analytics setup and enquiry links", "WhatsApp and email contact links", "Architecture ready for separately scoped AI and integration upgrades"],
+  items: ["One complete professional B2B website, up to 20 agreed standard pages", "Two languages — Arabic and English for Iraq; other language pairs by agreement", "Choice of design template, adapted to your brand", "Company profile, products, services and project or case-study pages", "Domain and hosting configuration, HTTPS and first-year basic technical maintenance", "Content editor with separate company account and agreed publishing permissions", "Company updates, news and article publishing", "Basic SEO, privacy-aware analytics setup and enquiry links", "WhatsApp and email contact links", "Architecture ready for separately scoped AI and integration upgrades"],
 };
 const principles = [
   { icon: ShieldCheck, title: "Your brand, your domain", text: "Your website should be a lasting business asset. The domain is registered in your name and your company retains its own content." },
@@ -54,13 +54,13 @@ export default function WebsiteServicesPage() {
           {[
             ["Domain & hosting","Help register an available domain in your name, configure DNS, HTTPS, hosting and agreed backups."],
             ["Design & content","Choose a design, adapt your brand, organize services and products, and prepare approved multilingual content."],
-            ["Ready-to-use delivery","Launch the website on your domain, verify mobile layouts and contact routes, and provide account access and handover instructions."],
+            ["Ready-to-use delivery","Launch the website on your domain, verify mobile layouts and contact routes, and provide customer-specific source code, administrator access, database and media export, deployment instructions and a handover checklist. Shared platform services and third-party licenses remain subject to their respective terms."],
             ["Your own editor","Established CMS with role-based access, media management, drafts and publishing for agreed content sections."],
             ["Business email","Optional domain email setup and a dedicated address for authorized content submissions."],
             ["Ongoing growth","Technical maintenance, search visibility foundations, content support and optional customer-service upgrades."]
           ].map(([title,detail])=><article key={title} className="rounded-lg border border-[#dfe6e0] bg-white p-5"><h3 className="text-lg font-bold text-[#173c30]">{title}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{detail}</p></article>)}
         </div>
-        <p className="mt-4 text-sm leading-6 text-gray-600">Standard domain and hosting are included in the quoted first-year scope. Premium domains, mailbox subscriptions, additional CMS capacity, AI usage and other third-party fees are confirmed separately where applicable. Your company retains control of its domain and content.</p>
+        <p className="mt-4 text-sm leading-6 text-gray-600">Domain registration and renewal, hosting, database infrastructure, mailbox subscriptions, AI usage and other third-party charges are separate from our service fee. Choose and purchase your domain directly from a registrar; we can assist with selection and authorized configuration. Your company retains control of its domain and content.</p>
       </section>
       <section id="growth" className="scroll-mt-5 py-12 sm:py-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Your own digital channel</p>
@@ -127,13 +127,13 @@ export default function WebsiteServicesPage() {
           <div className="flex flex-col items-start">
             <p className="text-sm font-semibold uppercase tracking-wide text-[#23684f]">Professional B2B website</p>
             <p className="mt-4 text-5xl font-bold text-[#173c30]">${professional.price}<span className="text-base font-normal text-gray-600"> / first year</span></p>
-            <p className="mt-3 text-base text-gray-600">Standard annual maintenance renewal: ${professional.renewal}</p>
+            <p className="mt-3 text-base text-gray-600">Annual basic technical maintenance: ${professional.renewal}</p>
             <a href={enquiry} className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">Discuss your website <ArrowRight size={18}/></a>
             <a href="#templates" className="mt-4 font-semibold text-[#23684f] underline underline-offset-4">Explore design styles</a>
           </div>
           <ul className="space-y-3">{professional.items.map(item=><li key={item} className="flex gap-2 text-base leading-6"><Check size={17} className="mt-1 shrink-0 text-[#23684f]"/>{item}</li>)}</ul>
         </div>
-        <p className="mt-5 text-sm leading-6 text-gray-600">Standard domain, hosting, standard CMS and basic technical maintenance are included within the agreed package. Premium domains, mailbox subscriptions, custom integrations, extensive revisions, AI usage, WhatsApp Business API and third-party fees are quoted separately. AI content agents and AI customer support require separate setup and acceptance testing. SourceRating Chat integration is a future option. No guaranteed traffic, sales or search rankings.</p>
+        <p className="mt-5 text-sm leading-6 text-gray-600">The service fee covers the agreed website implementation, CMS setup, deployment, handover and basic technical maintenance. Domain registration and renewal, hosting, database infrastructure, paid CMS licenses, mailbox subscriptions, custom integrations, extensive revisions, AI usage, WhatsApp Business API and other third-party fees are quoted separately. Customers can purchase third-party services directly in their own accounts. AI content agents and AI customer support require separate setup and acceptance testing. SourceRating Chat integration is a future option. No guaranteed traffic, sales or search rankings.</p>
       </section>
       <section className="grid gap-6 border-t border-[#dfe6e0] py-12 md:grid-cols-2">
         <div className="rounded-lg bg-white p-6 sm:p-8">
@@ -156,7 +156,7 @@ export default function WebsiteServicesPage() {
       <section id="arabic" dir="rtl" lang="ar" className="mt-8 scroll-mt-5 rounded-lg border border-[#dfe6e0] bg-white p-6 text-right sm:p-8">
         <h2 className="text-3xl font-bold text-[#173c30]">موقعك الإلكتروني، علامتك التجارية، بوابتك إلى العالم</h2>
         <p className="mt-4 text-base leading-8 text-gray-700">نصمم مواقع احترافية للشركات التي تتعامل مع الشركات الأخرى في مختلف القطاعات. موقعك ليس مجرد صفحة تعريفية، بل منصة قابلة للتطوير لنشر الأخبار والمنتجات والمشاريع والتواصل مع العملاء، مع دعم الهواتف والعربية والإنجليزية حسب الاتفاق.</p>
-        <p className="mt-3 leading-8 text-gray-700">نقدم باقة احترافية واحدة بسعر إرشادي قدره 699 دولارًا للسنة الأولى، وتجديد الصيانة السنوية الأساسية بسعر 199 دولارًا. تشمل الباقة موقعًا باللغتين العربية والإنجليزية لعملائنا في العراق، مع اختيار التصميم ونطاق عادي واستضافة ونظام لإدارة المحتوى وصيانة تقنية أساسية، وفق نطاق العمل المتفق عليه. نقدم خدمة متكاملة من تسجيل النطاق باسم شركتك إلى إطلاق الموقع وتسليمه. ويمكن الاتفاق بشكل منفصل على إدارة المحتوى واستقبال المواد عبر واتساب للأعمال أو بريد إلكتروني مخصص، وإعداد مسودات يوافق عليها فريقك قبل النشر، إضافة إلى خدمة العملاء بالذكاء الاصطناعي، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
+        <p className="mt-3 leading-8 text-gray-700">نقدم باقة احترافية واحدة بسعر إرشادي قدره 699 دولارًا للسنة الأولى، وتجديد الصيانة السنوية الأساسية بسعر 199 دولارًا. تشمل الباقة موقعًا باللغتين العربية والإنجليزية لعملائنا في العراق، مع اختيار التصميم وإعداد نظام لإدارة المحتوى والنشر والصيانة التقنية الأساسية، وفق نطاق العمل المتفق عليه. تُحسب تكاليف تسجيل النطاق وتجديده والاستضافة وقاعدة البيانات والبريد الإلكتروني واستخدام الذكاء الاصطناعي والخدمات الخارجية بشكل منفصل. يمكن للعميل شراء النطاق والخدمات مباشرة باسمه، ونساعده في الإعداد والتسليم. نقدم خدمة متكاملة من تسجيل النطاق باسم شركتك إلى إطلاق الموقع وتسليمه. ويمكن الاتفاق بشكل منفصل على إدارة المحتوى واستقبال المواد عبر واتساب للأعمال أو بريد إلكتروني مخصص، وإعداد مسودات يوافق عليها فريقك قبل النشر، إضافة إلى خدمة العملاء بالذكاء الاصطناعي، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
         <p className="mt-3 leading-8 text-gray-700">نرحب أيضًا بشركاء تطوير الأعمال المحليين. يتولى الموزع المحلي المعتمد التواصل مع العملاء ومراجعة اللغة العربية والتحصيل المحلي وفق الأنظمة المعمول بها، ويتم الاتفاق على أسعار الموزعين وشروط التعاون كتابيًا.</p>
         <div className="mt-5 flex flex-wrap gap-3"><a href={enquiry} className="rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">اطلب عرض سعر</a><a href={partner} className="rounded-md border border-[#23684f] px-5 py-3 font-semibold text-[#23684f]">كن شريكًا محليًا</a></div>
       </section>
