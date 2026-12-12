@@ -19,3 +19,60 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .ws-page :focus-visible{outline:2px solid #137c60;outline-offset:3px}
 @media(max-width:900px){.ws-wrap{padding:0 26px}.ws-nav{padding:18px 26px}.ws-hero{gap:25px;padding:65px 0}.ws-hero-art{padding:23px 18px 12px}.ws-browser img{height:190px}.ws-work-grid{gap:12px}.ws-work-image{padding:15px 12px}.ws-mini-browser img{height:115px}.ws-mini-top>span{display:none}.ws-work-meta h3{font-size:19px}.ws-price{gap:30px}}
 @media(max-width:640px){.ws-wrap{padding:0 19px}.ws-nav{padding:16px 19px;gap:10px}.ws-nav nav{display:none}.ws-logo{font-size:24px}.ws-logo>span:last-child{font-size:12px}.ws-nav-cta{padding:10px 12px;font-size:12px;gap:6px}.ws-hero{grid-template-columns:1fr;padding:44px 0 40px;gap:28px}.ws-hero h1{font-size:clamp(43px,12vw,66px);margin:17px 0}.ws-intro{font-size:17px}.ws-actions{gap:15px;margin-top:23px}.ws-primary{font-size:14px;padding:14px 16px}.ws-hero-art{padding:25px 19px 13px}.ws-browser img{height:170px}.ws-browser-content{padding:15px}.ws-browser-content b{font-size:23px}.ws-section{padding:38px 0}.ws-section-heading{display:block;margin-bottom:23px}.ws-section-heading>p{margin-top:13px;font-size:15px}.ws-work-grid,.ws-service-grid,.ws-price{grid-template-columns:1fr;gap:24px}.ws-work-image{padding:22px 24px}.ws-mini-browser img{height:160px}.ws-mini-top>span{display:block}.ws-work-meta h3{font-size:23px}.ws-price ul{padding:16px 20px}.ws-money{font-size:54px}.ws-final{padding:29px 23px;display:block}.ws-final .ws-primary{margin-top:23px}.ws-footer{font-size:12px;justify-content:start;gap:15px 25px}}
+
+/* Content-driven breakpoints: foldables/tablets must not inherit cramped desktop columns. */
+.ws-work{min-width:0;display:flex;flex-direction:column}
+.ws-work-image{aspect-ratio:1.28;display:flex;align-items:center;justify-content:center}
+.ws-mini-browser{width:100%;min-width:0}
+.ws-mini-title{min-height:78px}
+.ws-work-meta{align-items:flex-end;flex:1}
+.ws-select,.ws-secondary,.ws-languages a{min-height:44px;display:inline-flex;align-items:center}
+.ws-nav-cta,.ws-primary{min-height:44px}
+@media(max-width:1024px){
+ .ws-hero{grid-template-columns:1fr 1fr;gap:28px;padding:50px 0}
+ .ws-hero h1{font-size:clamp(42px,6vw,64px)}
+ .ws-section{padding:40px 0}
+ .ws-section-heading{align-items:flex-start}
+ .ws-section h2,.ws-final h2{font-size:clamp(32px,4vw,45px)}
+ .ws-work-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+ .ws-service-grid{grid-template-columns:1fr;gap:20px}
+ .ws-service-grid article{display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px 14px;padding-top:18px}
+ .ws-service-grid h3{margin-top:0;font-size:21px}
+ .ws-service-grid p{grid-column:2;margin-top:0}
+ .ws-price{gap:24px}
+}
+@media(max-width:820px){
+ .ws-hero{grid-template-columns:1fr;gap:24px;padding:32px 0 38px}
+ .ws-hero h1{font-size:clamp(39px,8vw,62px);margin:14px 0 16px}
+ .ws-intro{max-width:620px;font-size:16px;line-height:1.6}
+ .ws-actions{margin-top:18px;gap:10px 18px}
+ .ws-languages{margin-top:8px}
+ .ws-hero-art{padding:18px 20px 12px;max-width:620px;width:100%}
+ .ws-browser{transform:none}
+ .ws-browser img{height:clamp(150px,30vw,245px)}
+ .ws-browser-content{padding:12px 16px}
+ .ws-browser-content b{font-size:23px}
+ .ws-example-link{margin-top:12px}
+ .ws-section-heading{display:block;margin-bottom:22px}
+ .ws-section-heading>p{max-width:100%;margin-top:10px}
+ .ws-price{grid-template-columns:1fr;gap:20px}
+ .ws-price ul{padding:12px 20px}
+ .ws-final{display:block;padding:28px 24px}
+ .ws-final .ws-primary{margin-top:20px}
+}
+@media(max-width:560px){
+ .ws-wrap{padding:0 16px}
+ .ws-nav{padding:12px 16px}
+ .ws-hero h1{font-size:clamp(36px,10vw,52px)}
+ .ws-work-grid{grid-template-columns:1fr;gap:22px}
+ .ws-work-image{aspect-ratio:1.5;padding:16px}
+ .ws-mini-browser img{height:clamp(100px,32vw,155px)}
+ .ws-mini-title{min-height:46px;font-size:14px;padding:9px}
+ .ws-work-meta h3{font-size:21px}
+ .ws-section{padding:30px 0}
+ .ws-service-grid h3{font-size:19px}
+ .ws-price li{padding:10px 0}
+ .ws-money{font-size:48px}
+ .ws-nav-cta{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.ws-page *{scroll-behavior:auto!important;transition:none!important}}
