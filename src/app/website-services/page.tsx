@@ -5,8 +5,8 @@ import { siteConfig } from "@/data/site-config";
 import { industryDemos } from "@/data/industry-website-demos";
 
 export const metadata = generatePageMetadata({
-  title: "Website Services for Industrial & Small Businesses",
-  description: "Professional, mobile-first multilingual websites for engineering, manufacturing and small businesses. Transparent launch pricing and a path to AI-enabled customer communication.",
+  title: "B2B Websites That Grow With Your Business",
+  description: "Build a multilingual B2B website, publish company updates, attract enquiries and add AI-enabled customer service as your business grows.",
   path: "/website-services",
   keywords: ["business website design", "industrial website design", "Arabic English website", "multilingual business website"],
 });
@@ -35,22 +35,43 @@ export default function WebsiteServicesPage() {
       <section className="grid items-center gap-10 rounded-xl bg-[#173c30] px-6 py-12 text-white sm:px-10 md:grid-cols-[1.15fr_1fr] md:py-16">
         <div>
           <p className="text-sm font-semibold tracking-wider text-[#b9ded0]">WEBSITE SERVICES</p>
-          <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Industrial websites. Built by people who understand engineering.</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">Show technical capabilities, demonstrate project experience and turn complex products into clear enquiries. Our engineering and international procurement background shapes every website we build.</p>
+          <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">A website that grows with your business.</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">Launch your own B2B website. Publish news, products and insights like a company-owned social feed. Build discoverability and customer relationships, with optional AI-powered customer service as you grow.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a href={enquiry} className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 font-semibold text-[#173c30]">Discuss your website <ArrowRight size={18}/></a>
-            <a href="#templates" className="rounded-md border border-[#98b9aa] px-5 py-3 font-semibold">Explore design styles</a>
+            <a href="#growth" className="rounded-md border border-[#98b9aa] px-5 py-3 font-semibold">See how it grows</a>
           </div>
         </div>
         <div className="overflow-hidden rounded-lg bg-white text-[#173c30]">
           <img src="/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg" alt="Industrial structural steel scene" className="h-64 w-full object-cover sm:h-80"/>
-          <div className="p-5"><p className="text-xs font-semibold uppercase tracking-widest text-[#23684f]">Engineering · Construction · Manufacturing</p><p className="mt-2 font-serif text-xl font-bold">Technical credibility is more than a visual style.</p><p className="mt-2 text-sm text-gray-600">Illustrative industrial imagery.</p></div>
+          <div className="p-5"><p className="text-xs font-semibold uppercase tracking-widest text-[#23684f]">B2B · OWNED MEDIA · CUSTOMER CONNECTIONS</p><p className="mt-2 font-serif text-xl font-bold">Built to publish. Built to connect.</p><p className="mt-2 text-sm text-gray-600">Illustrative industrial imagery.</p></div>
+        </div>
+      </section>
+      <section id="growth" className="scroll-mt-5 py-12 sm:py-16">
+        <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Your own digital channel</p>
+        <h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30] sm:text-4xl">Launch once. Keep building value.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">A website should not go silent after launch. Keep your own audience informed, make content searchable and turn interest into conversations. Choose the capabilities you need now and add more later.</p>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["01 / Establish","Own your presence","A credible, mobile-first website on your domain. Company profile, services, products, projects and enquiries."],
+            ["02 / Publish","Run your own media","An editor for updates, photos, case studies and articles. Publish to a company-owned feed and share links on social channels."],
+            ["03 / Engage","AI-assisted customer service","Optional knowledge-base answers, website chat, enquiry collection and human handoff using established customer support tools."],
+            ["04 / Connect","Business collaboration","Future SourceRating Chat integration to connect enquiries with teams, partners and ongoing projects."]
+          ].map(([step,title,detail])=><article key={step} className="rounded-lg border border-[#dfe6e0] bg-white p-6"><p className="text-xs font-semibold uppercase tracking-wider text-[#23684f]">{step}</p><h3 className="mt-3 text-xl font-bold text-[#173c30]">{title}</h3><p className="mt-3 text-sm leading-6 text-gray-600">{detail}</p></article>)}
+        </div>
+        <div className="mt-6 grid gap-5 rounded-xl bg-[#e7eee8] p-6 md:grid-cols-2 md:p-9">
+          <div><h3 className="font-serif text-2xl font-bold text-[#173c30]">Publish without a developer.</h3><p className="mt-3 leading-7 text-gray-700">A scoped content management setup can give your staff a separate editing entrance, with draft, preview and publishing workflows. We prefer mature CMS and customer-service software over rebuilding basic tools. AI assistance can help prepare updates; your team keeps editorial control.</p><p className="mt-4 text-sm leading-6 text-gray-600">Content management and customer service options are agreed per project. We do not promise traffic or sales, and AI usage and third-party fees may apply.</p></div>
+          <div aria-label="Illustration of a company content publishing dashboard" className="rounded-lg border border-[#c7d6cb] bg-white p-4">
+            <div className="flex items-center justify-between border-b pb-3"><span className="font-bold text-[#173c30]">Company updates</span><span className="rounded bg-[#23684f] px-3 py-2 text-xs font-semibold text-white">New post</span></div>
+            {[["Project progress","Draft"],["New product introduction","Ready for review"],["Company insights","Published"]].map(([title,state])=><div key={title} className="flex items-center justify-between gap-3 border-b py-4 text-sm"><span className="font-medium">{title}</span><span className="text-xs text-gray-600">{state}</span></div>)}
+            <p className="mt-3 text-xs text-gray-500">Illustrative workflow — actual editor depends on the agreed CMS.</p>
+          </div>
         </div>
       </section>
       <section id="templates" className="scroll-mt-5 py-12 sm:py-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Explore the design collection</p>
-        <h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30] sm:text-4xl">Different industries. Different website architectures.</h2>
-        <p className="mt-3 max-w-3xl leading-7 text-gray-600">Choose a starting point, then adapt the branding, content, languages and features to your company. Open each live demo to explore the layout.</p>
+        <h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30] sm:text-4xl">Choose a design that fits your business.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">Choose a starting point based on how you do business: service-led, project-led or product-led. These structures can be adapted across B2B sectors. Open each demo to explore the layout.</p>
         <div className="mt-7 grid gap-5 md:grid-cols-3">
           {industryDemos.map(d=><article key={d.slug} className="overflow-hidden rounded-lg border border-[#dfe6e0] bg-white">
             <Link href={`/website-services/demo/${d.slug}`} className="block p-3" style={{background:d.color}}>
@@ -63,7 +84,7 @@ export default function WebsiteServicesPage() {
         <p className="mt-4 text-sm leading-6 text-gray-600">These are original illustrative demo layouts with fictional brands and illustrative imagery, not completed client projects.</p>
       </section>
       <section className="grid gap-6 border-y border-[#dfe6e0] py-12 md:grid-cols-[1fr_1fr]">
-        <div><p className="text-sm font-semibold uppercase tracking-wide text-[#23684f]">Our engineering background</p><h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30]">We know what your customers need to verify.</h2><p className="mt-4 leading-7 text-gray-600">Our experience in engineering, industrial procurement and cross-border trade informs how we structure your website. Technical buyers need answers, not advertising slogans.</p><ul className="mt-5 space-y-3 leading-7 text-gray-700"><li>• Engineering: methods, applicable standards, instruments and deliverables.</li><li>• Contractors: project scope, construction capability, safety and quality evidence.</li><li>• Manufacturers: materials, specifications, production capacity and RFQ requirements.</li></ul></div>
+        <div><p className="text-sm font-semibold uppercase tracking-wide text-[#23684f]">Business experience, not just web design</p><h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30]">We understand how B2B customers make decisions.</h2><p className="mt-4 leading-7 text-gray-600">Our experience in engineering, procurement and international trade informs our approach across B2B sectors. Buyers need clear capabilities, evidence of experience, reliable information and an easy way to start a conversation. Engineering is one example, not a limit on who we serve.</p><ul className="mt-5 space-y-3 leading-7 text-gray-700"><li>• Engineering: methods, applicable standards, instruments and deliverables.</li><li>• Contractors: project scope, construction capability, safety and quality evidence.</li><li>• Manufacturers: materials, specifications, production capacity and RFQ requirements.</li></ul></div>
         <div className="rounded-lg border border-[#dfe6e0] bg-white p-6"><p className="text-xs font-semibold uppercase tracking-wide text-[#23684f]">Real operating business · affiliated example</p><h3 className="mt-3 font-serif text-2xl font-bold">An-Thai Engineering</h3><p className="mt-3 leading-7 text-gray-600">Our engineering business in Thailand provides a practical reference for multilingual service pages, testing and inspection, steel and industrial solutions, and technical equipment information. It is an affiliated example, not an independent paying client.</p><a href="https://an-thai.com/" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 font-semibold text-[#23684f] underline underline-offset-4">Explore the actual website <ArrowRight size={18}/></a></div>
       </section>
       <section className="py-12 sm:py-16">
@@ -71,7 +92,7 @@ export default function WebsiteServicesPage() {
         <div className="mt-7 grid gap-4 md:grid-cols-3">
           {principles.map(({icon: Icon,title,text})=><article key={title} className="rounded-lg border border-[#dfe6e0] bg-white p-6"><Icon size={26} className="text-[#23684f]"/><h3 className="mt-4 text-lg font-bold">{title}</h3><p className="mt-2 text-base leading-7 text-gray-600">{text}</p></article>)}
         </div>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-gray-600">We focus on engineering and construction companies, manufacturers, equipment suppliers, trading businesses and professional services. We use AI to assist content and implementation; your team approves all factual claims and translations before publication.</p>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-gray-600">For B2B businesses of all kinds — trading, logistics, consulting, technology, engineering, manufacturing and professional services. We use AI to assist content and implementation; your team approves factual claims and translations before publication.</p>
       </section>
       <section id="plans" className="scroll-mt-5 border-t border-[#dfe6e0] py-12">
         <h2 className="font-serif text-3xl font-bold text-[#173c30]">Clear starting prices.</h2>
@@ -79,7 +100,7 @@ export default function WebsiteServicesPage() {
         <div className="mt-7 grid gap-4 md:grid-cols-3">
           {plans.map(plan=><article key={plan.name} className="flex flex-col rounded-lg border border-[#dfe6e0] bg-white p-6"><h3 className="text-xl font-bold">{plan.name}</h3><p className="mt-2 text-gray-600">{plan.description}</p><p className="mt-6 text-4xl font-bold text-[#173c30]">${plan.price}<span className="text-base font-normal text-gray-600"> / first year</span></p><p className="mt-2 text-sm text-gray-600">Renewal from ${plan.renewal}/year</p><ul className="my-6 flex-1 space-y-3">{plan.items.map(item=><li key={item} className="flex gap-2 text-sm leading-6"><Check size={17} className="mt-1 shrink-0 text-[#23684f]"/>{item}</li>)}</ul><a href={`mailto:${email}?subject=${encodeURIComponent(plan.name+" website enquiry")}`} className="rounded-md border border-[#23684f] px-4 py-3 text-center font-semibold text-[#23684f] hover:bg-[#edf5f0]">Request a quote</a></article>)}
         </div>
-        <p className="mt-5 text-sm leading-6 text-gray-600">First-year scope includes a standard domain, hosting and basic technical maintenance. Premium domains, extensive content updates, custom integrations, taxes and paid third-party services are quoted separately. No guaranteed search rankings, sales or traffic. AI chatbot and SourceRating Chat integration are planned optional upgrades, not included live features.</p>
+        <p className="mt-5 text-sm leading-6 text-gray-600">First-year scope includes a standard domain, hosting and basic technical maintenance. Premium domains, extensive content updates, custom integrations, taxes and paid third-party services are quoted separately. No guaranteed search rankings, sales or traffic. Managed content publishing and optional third-party AI customer support can be scoped separately using established tools, subject to implementation and acceptance testing. SourceRating Chat integration is a future option, not an included live feature.</p>
       </section>
       <section className="grid gap-6 border-t border-[#dfe6e0] py-12 md:grid-cols-2">
         <div className="rounded-lg bg-white p-6 sm:p-8">
@@ -101,8 +122,8 @@ export default function WebsiteServicesPage() {
       </section>
       <section id="arabic" dir="rtl" lang="ar" className="mt-8 scroll-mt-5 rounded-lg border border-[#dfe6e0] bg-white p-6 text-right sm:p-8">
         <h2 className="text-3xl font-bold text-[#173c30]">موقعك الإلكتروني، علامتك التجارية، بوابتك إلى العالم</h2>
-        <p className="mt-4 text-base leading-8 text-gray-700">نصمم مواقع احترافية للشركات الهندسية والمصانع والموردين والشركات الصغيرة. مواقع متوافقة مع الهواتف، تدعم العربية والإنجليزية واللغات الأخرى حسب الاتفاق، وتتيح لعملائك التواصل معك بسهولة.</p>
-        <p className="mt-3 leading-8 text-gray-700">تبدأ الباقات من 199 دولارًا للسنة الأولى، وباقة الأعمال من 399 دولارًا، والباقة الاحترافية من 699 دولارًا. تشمل الباقات نطاقًا عاديًا واستضافة وصيانة تقنية أساسية للسنة الأولى، وفق عرض السعر المتفق عليه. خدمات الذكاء الاصطناعي والتكامل مع SourceRating Chat ترقيات مستقبلية اختيارية وليست متاحة ضمن الباقات الحالية.</p>
+        <p className="mt-4 text-base leading-8 text-gray-700">نصمم مواقع احترافية للشركات التي تتعامل مع الشركات الأخرى في مختلف القطاعات. موقعك ليس مجرد صفحة تعريفية، بل منصة قابلة للتطوير لنشر الأخبار والمنتجات والمشاريع والتواصل مع العملاء، مع دعم الهواتف والعربية والإنجليزية حسب الاتفاق.</p>
+        <p className="mt-3 leading-8 text-gray-700">تبدأ الباقات من 199 دولارًا للسنة الأولى، وباقة الأعمال من 399 دولارًا، والباقة الاحترافية من 699 دولارًا. تشمل الباقات نطاقًا عاديًا واستضافة وصيانة تقنية أساسية للسنة الأولى، وفق عرض السعر المتفق عليه. يمكن الاتفاق بشكل منفصل على إدارة المحتوى وخدمة العملاء بالذكاء الاصطناعي عبر أدوات قائمة، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
         <p className="mt-3 leading-8 text-gray-700">نرحب أيضًا بشركاء تطوير الأعمال المحليين. يتم الاتفاق على العمولات وشروط التعاون كتابيًا لكل مشروع.</p>
         <div className="mt-5 flex flex-wrap gap-3"><a href={enquiry} className="rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">اطلب عرض سعر</a><a href={partner} className="rounded-md border border-[#23684f] px-5 py-3 font-semibold text-[#23684f]">كن شريكًا محليًا</a></div>
       </section>
