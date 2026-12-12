@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Globe2, MessageSquare, ShieldCheck } from "lucide-react";
 import { generatePageMetadata } from "@/lib/metadata";
 import { siteConfig } from "@/data/site-config";
+import { industryDemos } from "@/data/industry-website-demos";
 
 export const metadata = generatePageMetadata({
   title: "Website Services for Industrial & Small Businesses",
@@ -34,25 +35,36 @@ export default function WebsiteServicesPage() {
       <section className="grid items-center gap-10 rounded-xl bg-[#173c30] px-6 py-12 text-white sm:px-10 md:grid-cols-[1.15fr_1fr] md:py-16">
         <div>
           <p className="text-sm font-semibold tracking-wider text-[#b9ded0]">WEBSITE SERVICES</p>
-          <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Your website. Your brand. Your connection to the world.</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">Professional websites for real businesses. We combine industry experience, AI-assisted production and proven web technology to make a strong digital presence accessible to smaller companies.</p>
+          <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">Industrial websites. Built by people who understand engineering.</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">Show technical capabilities, demonstrate project experience and turn complex products into clear enquiries. Our engineering and international procurement background shapes every website we build.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a href={enquiry} className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 font-semibold text-[#173c30]">Discuss your website <ArrowRight size={18}/></a>
-            <a href="#plans" className="rounded-md border border-[#98b9aa] px-5 py-3 font-semibold">View pricing</a>
+            <a href="#templates" className="rounded-md border border-[#98b9aa] px-5 py-3 font-semibold">Explore design styles</a>
           </div>
         </div>
-        <div aria-label="Illustration of a business website with a company profile, product catalogue and enquiry link" className="rounded-xl border border-white/30 bg-white p-3 text-[#173c30] shadow-xl">
-          <div className="flex items-center gap-1.5 border-b border-gray-200 pb-3"><span className="h-2.5 w-2.5 rounded-full bg-[#b8c7bf]"/><span className="h-2.5 w-2.5 rounded-full bg-[#b8c7bf]"/><span className="h-2.5 w-2.5 rounded-full bg-[#b8c7bf]"/><span className="ml-2 rounded bg-gray-100 px-3 py-1 text-xs">your-company.com</span></div>
-          <div className="rounded-md bg-[#e8efe9] p-5 mt-3">
-            <div className="flex justify-between gap-2 text-xs font-semibold"><span>YOUR COMPANY</span><span>EN / AR</span></div>
-            <Globe2 size={56} strokeWidth={1.1} className="my-5 text-[#23684f]"/>
-            <p className="font-serif text-2xl font-bold">Built to do business.</p>
-            <p className="mt-2 text-sm text-gray-600">Show what you do. Connect with the right customers.</p>
-          </div>
-          <div className="grid grid-cols-3 gap-2 py-3 text-center text-xs font-semibold">{["Services","Projects","Products"].map(item=><div key={item} className="rounded border border-gray-200 p-3">{item}</div>)}</div>
-          <div className="rounded bg-[#23684f] py-3 text-center text-sm font-semibold text-white">Customer enquiries</div>
-          <p className="mt-2 text-xs text-gray-500">Illustrative layout — not a client screenshot.</p>
+        <div className="overflow-hidden rounded-lg bg-white text-[#173c30]">
+          <img src="/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg" alt="Industrial structural steel scene" className="h-64 w-full object-cover sm:h-80"/>
+          <div className="p-5"><p className="text-xs font-semibold uppercase tracking-widest text-[#23684f]">Engineering · Construction · Manufacturing</p><p className="mt-2 font-serif text-xl font-bold">Technical credibility is more than a visual style.</p><p className="mt-2 text-sm text-gray-600">Illustrative industrial imagery.</p></div>
         </div>
+      </section>
+      <section id="templates" className="scroll-mt-5 py-12 sm:py-16">
+        <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Explore the design collection</p>
+        <h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30] sm:text-4xl">Different industries. Different website architectures.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">Choose a starting point, then adapt the branding, content, languages and features to your company. Open each live demo to explore the layout.</p>
+        <div className="mt-7 grid gap-5 md:grid-cols-3">
+          {industryDemos.map(d=><article key={d.slug} className="overflow-hidden rounded-lg border border-[#dfe6e0] bg-white">
+            <Link href={`/website-services/demo/${d.slug}`} className="block p-3" style={{background:d.color}}>
+              <div className="rounded-t bg-white px-3 py-2 text-[10px] font-semibold tracking-wide" style={{color:d.color}}>{d.brand}</div>
+              <div className="relative h-48 overflow-hidden"><img src={d.image} alt="" loading="lazy" className="h-full w-full object-cover"/><div className="absolute bottom-0 left-0 right-0 bg-black/70 p-4 text-white"><p className="text-lg font-bold leading-tight">{d.headline}</p></div></div>
+            </Link>
+            <div className="p-5"><p className="text-xs font-semibold uppercase tracking-wide text-[#23684f]">{d.style}</p><h3 className="mt-2 text-xl font-bold">{d.name}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{d.audience}</p><Link href={`/website-services/demo/${d.slug}`} className="mt-4 inline-flex items-center gap-2 font-semibold text-[#23684f] underline underline-offset-4">Open demo <ArrowRight size={16}/></Link></div>
+          </article>)}
+        </div>
+        <p className="mt-4 text-sm leading-6 text-gray-600">These are original illustrative demo layouts with fictional brands and illustrative imagery, not completed client projects.</p>
+      </section>
+      <section className="grid gap-6 border-y border-[#dfe6e0] py-12 md:grid-cols-[1fr_1fr]">
+        <div><p className="text-sm font-semibold uppercase tracking-wide text-[#23684f]">Our engineering background</p><h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30]">We know what your customers need to verify.</h2><p className="mt-4 leading-7 text-gray-600">Our experience in engineering, industrial procurement and cross-border trade informs how we structure your website. Technical buyers need answers, not advertising slogans.</p><ul className="mt-5 space-y-3 leading-7 text-gray-700"><li>• Engineering: methods, applicable standards, instruments and deliverables.</li><li>• Contractors: project scope, construction capability, safety and quality evidence.</li><li>• Manufacturers: materials, specifications, production capacity and RFQ requirements.</li></ul></div>
+        <div className="rounded-lg border border-[#dfe6e0] bg-white p-6"><p className="text-xs font-semibold uppercase tracking-wide text-[#23684f]">Real operating business · affiliated example</p><h3 className="mt-3 font-serif text-2xl font-bold">An-Thai Engineering</h3><p className="mt-3 leading-7 text-gray-600">Our engineering business in Thailand provides a practical reference for multilingual service pages, testing and inspection, steel and industrial solutions, and technical equipment information. It is an affiliated example, not an independent paying client.</p><a href="https://an-thai.com/" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 font-semibold text-[#23684f] underline underline-offset-4">Explore the actual website <ArrowRight size={18}/></a></div>
       </section>
       <section className="py-12 sm:py-16">
         <h2 className="font-serif text-3xl font-bold text-[#173c30]">More than a digital brochure.</h2>
