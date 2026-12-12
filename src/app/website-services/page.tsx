@@ -36,7 +36,7 @@ export default function WebsiteServicesPage() {
         <div>
           <p className="text-sm font-semibold tracking-wider text-[#b9ded0]">WEBSITE SERVICES</p>
           <h1 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">A website that grows with your business.</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">Launch your own B2B website. Publish news, products and insights like a company-owned social feed. Build discoverability and customer relationships, with optional AI-powered customer service as you grow.</p>
+          <p className="mt-5 max-w-xl text-base leading-7 text-[#e3eee9] sm:text-lg">From domain registration to launch and ongoing care, we deliver a complete B2B website. Publish company updates from familiar tools like WhatsApp or email with an optional content agent, and add AI-powered customer service as you grow.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a href={enquiry} className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 font-semibold text-[#173c30]">Discuss your website <ArrowRight size={18}/></a>
             <a href="#growth" className="rounded-md border border-[#98b9aa] px-5 py-3 font-semibold">See how it grows</a>
@@ -46,6 +46,21 @@ export default function WebsiteServicesPage() {
           <img src="/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg" alt="Industrial structural steel scene" className="h-64 w-full object-cover sm:h-80"/>
           <div className="p-5"><p className="text-xs font-semibold uppercase tracking-widest text-[#23684f]">B2B · OWNED MEDIA · CUSTOMER CONNECTIONS</p><p className="mt-2 font-serif text-xl font-bold">Built to publish. Built to connect.</p><p className="mt-2 text-sm text-gray-600">Illustrative industrial imagery.</p></div>
         </div>
+      </section>
+      <section id="delivery" className="py-12 sm:py-16">
+        <h2 className="font-serif text-3xl font-bold text-[#173c30]">One partner. A complete website.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">No need to manage servers or learn web development. We coordinate the entire setup, from your chosen domain to a working website and an agreed handover.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Domain & hosting","Help register an available domain in your name, configure DNS, HTTPS, hosting and agreed backups."],
+            ["Design & content","Choose a design, adapt your brand, organize services and products, and prepare approved multilingual content."],
+            ["Ready-to-use delivery","Launch the website on your domain, verify mobile layouts and contact routes, and provide account access and handover instructions."],
+            ["Your own editor","Optional established CMS with role-based access, media management, drafts and publishing."],
+            ["Business email","Optional domain email setup and a dedicated address for authorized content submissions."],
+            ["Ongoing growth","Technical maintenance, search visibility foundations, content support and optional customer-service upgrades."]
+          ].map(([title,detail])=><article key={title} className="rounded-lg border border-[#dfe6e0] bg-white p-5"><h3 className="text-lg font-bold text-[#173c30]">{title}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{detail}</p></article>)}
+        </div>
+        <p className="mt-4 text-sm leading-6 text-gray-600">Standard domain and hosting are included in the quoted first-year scope. Premium domains, mailbox subscriptions, CMS hosting, AI usage and other third-party fees are confirmed separately where applicable. Your company retains control of its domain and content.</p>
       </section>
       <section id="growth" className="scroll-mt-5 py-12 sm:py-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Your own digital channel</p>
@@ -67,6 +82,17 @@ export default function WebsiteServicesPage() {
             <p className="mt-3 text-xs text-gray-500">Illustrative workflow — actual editor depends on the agreed CMS.</p>
           </div>
         </div>
+      </section>
+      <section id="publishing" className="rounded-xl border border-[#dfe6e0] bg-white p-6 sm:p-9">
+        <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Optional content agent</p>
+        <h2 className="mt-3 font-serif text-3xl font-bold text-[#173c30]">Send an update. Let your website grow.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">Share a photo from a project, a product announcement or a document through an approved channel. An optional publishing agent prepares an update for your website without requiring a new messaging app.</p>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {["WhatsApp Business · messages, photos and supported voice notes","Dedicated email · documents and attachments","Your CMS · edit and upload directly"].map(channel=><div key={channel} className="rounded-md bg-[#edf3ef] p-4 text-sm font-semibold leading-6 text-[#173c30]">{channel}</div>)}
+        </div>
+        <div className="my-4 text-center text-lg text-[#23684f]" aria-hidden="true">↓</div>
+        <div className="rounded-md border border-[#c7d6cb] p-5 text-center"><h3 className="font-bold">Content agent → Draft → Your approval → Publish</h3><p className="mt-2 text-sm leading-6 text-gray-600">Organize, translate and format approved material, then publish to the company news feed through the CMS.</p></div>
+        <p className="mt-4 text-sm leading-6 text-gray-600">Example: send a job-site photo and a short note from your phone. Receive a draft, approve the content and publish a company update. This is an optional implementation workflow, not a live feature of this demo. WhatsApp Business setup, supported media, verified senders, tenant isolation, costs and publishing permissions must be confirmed before activation.</p>
       </section>
       <section id="templates" className="scroll-mt-5 py-12 sm:py-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Explore the design collection</p>
@@ -123,7 +149,7 @@ export default function WebsiteServicesPage() {
       <section id="arabic" dir="rtl" lang="ar" className="mt-8 scroll-mt-5 rounded-lg border border-[#dfe6e0] bg-white p-6 text-right sm:p-8">
         <h2 className="text-3xl font-bold text-[#173c30]">موقعك الإلكتروني، علامتك التجارية، بوابتك إلى العالم</h2>
         <p className="mt-4 text-base leading-8 text-gray-700">نصمم مواقع احترافية للشركات التي تتعامل مع الشركات الأخرى في مختلف القطاعات. موقعك ليس مجرد صفحة تعريفية، بل منصة قابلة للتطوير لنشر الأخبار والمنتجات والمشاريع والتواصل مع العملاء، مع دعم الهواتف والعربية والإنجليزية حسب الاتفاق.</p>
-        <p className="mt-3 leading-8 text-gray-700">تبدأ الباقات من 199 دولارًا للسنة الأولى، وباقة الأعمال من 399 دولارًا، والباقة الاحترافية من 699 دولارًا. تشمل الباقات نطاقًا عاديًا واستضافة وصيانة تقنية أساسية للسنة الأولى، وفق عرض السعر المتفق عليه. يمكن الاتفاق بشكل منفصل على إدارة المحتوى وخدمة العملاء بالذكاء الاصطناعي عبر أدوات قائمة، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
+        <p className="mt-3 leading-8 text-gray-700">تبدأ الباقات من 199 دولارًا للسنة الأولى، وباقة الأعمال من 399 دولارًا، والباقة الاحترافية من 699 دولارًا. تشمل الباقات نطاقًا عاديًا واستضافة وصيانة تقنية أساسية للسنة الأولى، وفق عرض السعر المتفق عليه. نقدم خدمة متكاملة من تسجيل النطاق باسم شركتك إلى إطلاق الموقع وتسليمه. ويمكن الاتفاق بشكل منفصل على إدارة المحتوى واستقبال المواد عبر واتساب للأعمال أو بريد إلكتروني مخصص، وإعداد مسودات يوافق عليها فريقك قبل النشر، إضافة إلى خدمة العملاء بالذكاء الاصطناعي، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
         <p className="mt-3 leading-8 text-gray-700">نرحب أيضًا بشركاء تطوير الأعمال المحليين. يتم الاتفاق على العمولات وشروط التعاون كتابيًا لكل مشروع.</p>
         <div className="mt-5 flex flex-wrap gap-3"><a href={enquiry} className="rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">اطلب عرض سعر</a><a href={partner} className="rounded-md border border-[#23684f] px-5 py-3 font-semibold text-[#23684f]">كن شريكًا محليًا</a></div>
       </section>
