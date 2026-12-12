@@ -11,11 +11,11 @@ export const metadata = generatePageMetadata({
   keywords: ["business website design", "industrial website design", "Arabic English website", "multilingual business website"],
 });
 
-const plans = [
-  { name: "Essential", price: 199, renewal: 79, description: "A credible online presence.", items: ["Up to 5 pages", "One language", "Company, services and contact pages", "WhatsApp contact link"] },
-  { name: "Business", price: 399, renewal: 129, description: "Built for international enquiries.", items: ["Up to 10 pages", "Two languages, including Arabic / English", "Products and project portfolio", "Enquiry and basic search optimization"] },
-  { name: "Professional", price: 699, renewal: 199, description: "More room to grow.", items: ["Up to 20 pages", "Up to three languages", "Content management for agreed sections", "Integration-ready website architecture"] },
-];
+const professional = {
+  price: 699,
+  renewal: 199,
+  items: ["One complete professional B2B website, up to 20 agreed standard pages", "Two languages — Arabic and English for Iraq; other language pairs by agreement", "Choice of design template, adapted to your brand", "Company profile, products, services and project or case-study pages", "Standard domain, hosting, HTTPS and first-year basic technical maintenance", "Content editor with separate company account and agreed publishing permissions", "Company updates, news and article publishing", "Basic SEO, privacy-aware analytics setup and enquiry links", "WhatsApp and email contact links", "Architecture ready for separately scoped AI and integration upgrades"],
+};
 const principles = [
   { icon: ShieldCheck, title: "Your brand, your domain", text: "Your website should be a lasting business asset. The domain is registered in your name and your company retains its own content." },
   { icon: Globe2, title: "Local language. Global reach.", text: "Mobile-first layouts, multilingual content and right-to-left Arabic support help customers understand your business wherever they are." },
@@ -55,12 +55,12 @@ export default function WebsiteServicesPage() {
             ["Domain & hosting","Help register an available domain in your name, configure DNS, HTTPS, hosting and agreed backups."],
             ["Design & content","Choose a design, adapt your brand, organize services and products, and prepare approved multilingual content."],
             ["Ready-to-use delivery","Launch the website on your domain, verify mobile layouts and contact routes, and provide account access and handover instructions."],
-            ["Your own editor","Optional established CMS with role-based access, media management, drafts and publishing."],
+            ["Your own editor","Established CMS with role-based access, media management, drafts and publishing for agreed content sections."],
             ["Business email","Optional domain email setup and a dedicated address for authorized content submissions."],
             ["Ongoing growth","Technical maintenance, search visibility foundations, content support and optional customer-service upgrades."]
           ].map(([title,detail])=><article key={title} className="rounded-lg border border-[#dfe6e0] bg-white p-5"><h3 className="text-lg font-bold text-[#173c30]">{title}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{detail}</p></article>)}
         </div>
-        <p className="mt-4 text-sm leading-6 text-gray-600">Standard domain and hosting are included in the quoted first-year scope. Premium domains, mailbox subscriptions, CMS hosting, AI usage and other third-party fees are confirmed separately where applicable. Your company retains control of its domain and content.</p>
+        <p className="mt-4 text-sm leading-6 text-gray-600">Standard domain and hosting are included in the quoted first-year scope. Premium domains, mailbox subscriptions, additional CMS capacity, AI usage and other third-party fees are confirmed separately where applicable. Your company retains control of its domain and content.</p>
       </section>
       <section id="growth" className="scroll-mt-5 py-12 sm:py-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-[#23684f]">Your own digital channel</p>
@@ -75,7 +75,7 @@ export default function WebsiteServicesPage() {
           ].map(([step,title,detail])=><article key={step} className="rounded-lg border border-[#dfe6e0] bg-white p-6"><p className="text-xs font-semibold uppercase tracking-wider text-[#23684f]">{step}</p><h3 className="mt-3 text-xl font-bold text-[#173c30]">{title}</h3><p className="mt-3 text-sm leading-6 text-gray-600">{detail}</p></article>)}
         </div>
         <div className="mt-6 grid gap-5 rounded-xl bg-[#e7eee8] p-6 md:grid-cols-2 md:p-9">
-          <div><h3 className="font-serif text-2xl font-bold text-[#173c30]">Publish without a developer.</h3><p className="mt-3 leading-7 text-gray-700">A scoped content management setup can give your staff a separate editing entrance, with draft, preview and publishing workflows. We prefer mature CMS and customer-service software over rebuilding basic tools. AI assistance can help prepare updates; your team keeps editorial control.</p><p className="mt-4 text-sm leading-6 text-gray-600">Content management and customer service options are agreed per project. We do not promise traffic or sales, and AI usage and third-party fees may apply.</p></div>
+          <div><h3 className="font-serif text-2xl font-bold text-[#173c30]">Publish without a developer.</h3><p className="mt-3 leading-7 text-gray-700">The agreed content management setup gives your staff a separate editing entrance, with draft, preview and publishing workflows. We prefer mature CMS and customer-service software over rebuilding basic tools. AI assistance can help prepare updates; your team keeps editorial control.</p><p className="mt-4 text-sm leading-6 text-gray-600">Content management scope and optional customer service upgrades are agreed per project. We do not promise traffic or sales, and AI usage and third-party fees may apply.</p></div>
           <div aria-label="Illustration of a company content publishing dashboard" className="rounded-lg border border-[#c7d6cb] bg-white p-4">
             <div className="flex items-center justify-between border-b pb-3"><span className="font-bold text-[#173c30]">Company updates</span><span className="rounded bg-[#23684f] px-3 py-2 text-xs font-semibold text-white">New post</span></div>
             {[["Project progress","Draft"],["New product introduction","Ready for review"],["Company insights","Published"]].map(([title,state])=><div key={title} className="flex items-center justify-between gap-3 border-b py-4 text-sm"><span className="font-medium">{title}</span><span className="text-xs text-gray-600">{state}</span></div>)}
@@ -121,12 +121,19 @@ export default function WebsiteServicesPage() {
         <p className="mt-5 max-w-3xl text-base leading-7 text-gray-600">For B2B businesses of all kinds — trading, logistics, consulting, technology, engineering, manufacturing and professional services. We use AI to assist content and implementation; your team approves factual claims and translations before publication.</p>
       </section>
       <section id="plans" className="scroll-mt-5 border-t border-[#dfe6e0] py-12">
-        <h2 className="font-serif text-3xl font-bold text-[#173c30]">Clear starting prices.</h2>
-        <p className="mt-3 text-base leading-7 text-gray-600">Indicative launch packages in USD. Final scope and payment terms are confirmed in writing before work begins.</p>
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
-          {plans.map(plan=><article key={plan.name} className="flex flex-col rounded-lg border border-[#dfe6e0] bg-white p-6"><h3 className="text-xl font-bold">{plan.name}</h3><p className="mt-2 text-gray-600">{plan.description}</p><p className="mt-6 text-4xl font-bold text-[#173c30]">${plan.price}<span className="text-base font-normal text-gray-600"> / first year</span></p><p className="mt-2 text-sm text-gray-600">Renewal from ${plan.renewal}/year</p><ul className="my-6 flex-1 space-y-3">{plan.items.map(item=><li key={item} className="flex gap-2 text-sm leading-6"><Check size={17} className="mt-1 shrink-0 text-[#23684f]"/>{item}</li>)}</ul><a href={`mailto:${email}?subject=${encodeURIComponent(plan.name+" website enquiry")}`} className="rounded-md border border-[#23684f] px-4 py-3 text-center font-semibold text-[#23684f] hover:bg-[#edf5f0]">Request a quote</a></article>)}
+        <h2 className="font-serif text-3xl font-bold text-[#173c30]">One professional package. Your choice of design.</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-gray-600">Every business deserves a complete website, not a stripped-down entry-level plan. Select a design and we adapt it to your company. Indicative USD pricing; scope and delivery schedule are confirmed before work begins.</p>
+        <div className="mt-7 grid gap-6 rounded-xl border border-[#dfe6e0] bg-white p-6 sm:p-8 md:grid-cols-[1fr_1.5fr]">
+          <div className="flex flex-col items-start">
+            <p className="text-sm font-semibold uppercase tracking-wide text-[#23684f]">Professional B2B website</p>
+            <p className="mt-4 text-5xl font-bold text-[#173c30]">${professional.price}<span className="text-base font-normal text-gray-600"> / first year</span></p>
+            <p className="mt-3 text-base text-gray-600">Standard annual maintenance renewal: ${professional.renewal}</p>
+            <a href={enquiry} className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">Discuss your website <ArrowRight size={18}/></a>
+            <a href="#templates" className="mt-4 font-semibold text-[#23684f] underline underline-offset-4">Explore design styles</a>
+          </div>
+          <ul className="space-y-3">{professional.items.map(item=><li key={item} className="flex gap-2 text-base leading-6"><Check size={17} className="mt-1 shrink-0 text-[#23684f]"/>{item}</li>)}</ul>
         </div>
-        <p className="mt-5 text-sm leading-6 text-gray-600">First-year scope includes a standard domain, hosting and basic technical maintenance. Premium domains, extensive content updates, custom integrations, taxes and paid third-party services are quoted separately. No guaranteed search rankings, sales or traffic. Managed content publishing and optional third-party AI customer support can be scoped separately using established tools, subject to implementation and acceptance testing. SourceRating Chat integration is a future option, not an included live feature.</p>
+        <p className="mt-5 text-sm leading-6 text-gray-600">Standard domain, hosting, standard CMS and basic technical maintenance are included within the agreed package. Premium domains, mailbox subscriptions, custom integrations, extensive revisions, AI usage, WhatsApp Business API and third-party fees are quoted separately. AI content agents and AI customer support require separate setup and acceptance testing. SourceRating Chat integration is a future option. No guaranteed traffic, sales or search rankings.</p>
       </section>
       <section className="grid gap-6 border-t border-[#dfe6e0] py-12 md:grid-cols-2">
         <div className="rounded-lg bg-white p-6 sm:p-8">
@@ -143,14 +150,14 @@ export default function WebsiteServicesPage() {
       </section>
       <section id="partners" className="rounded-lg border border-[#dfe6e0] bg-white p-6 sm:p-8">
         <h2 className="font-serif text-3xl font-bold text-[#173c30]">Work with us locally.</h2>
-        <p className="mt-4 max-w-3xl leading-7 text-gray-600">We welcome independent business development partners who understand their local markets. You introduce and support customers; we handle technical delivery. Commission and territory arrangements are agreed separately in writing for confirmed, paid projects. No joining fee or guaranteed income.</p>
+        <p className="mt-4 max-w-3xl leading-7 text-gray-600">We welcome independent business development partners who understand their local markets. Authorized local resellers handle customer communication, local-language review, sales and lawful local billing and collection; we handle technical delivery and support. Reseller pricing, payment terms and responsibilities are agreed privately in writing, subject to local business and banking eligibility. No joining fee or guaranteed income.</p>
         <a href={partner} className="mt-5 inline-flex rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">Become a local partner</a>
       </section>
       <section id="arabic" dir="rtl" lang="ar" className="mt-8 scroll-mt-5 rounded-lg border border-[#dfe6e0] bg-white p-6 text-right sm:p-8">
         <h2 className="text-3xl font-bold text-[#173c30]">موقعك الإلكتروني، علامتك التجارية، بوابتك إلى العالم</h2>
         <p className="mt-4 text-base leading-8 text-gray-700">نصمم مواقع احترافية للشركات التي تتعامل مع الشركات الأخرى في مختلف القطاعات. موقعك ليس مجرد صفحة تعريفية، بل منصة قابلة للتطوير لنشر الأخبار والمنتجات والمشاريع والتواصل مع العملاء، مع دعم الهواتف والعربية والإنجليزية حسب الاتفاق.</p>
-        <p className="mt-3 leading-8 text-gray-700">تبدأ الباقات من 199 دولارًا للسنة الأولى، وباقة الأعمال من 399 دولارًا، والباقة الاحترافية من 699 دولارًا. تشمل الباقات نطاقًا عاديًا واستضافة وصيانة تقنية أساسية للسنة الأولى، وفق عرض السعر المتفق عليه. نقدم خدمة متكاملة من تسجيل النطاق باسم شركتك إلى إطلاق الموقع وتسليمه. ويمكن الاتفاق بشكل منفصل على إدارة المحتوى واستقبال المواد عبر واتساب للأعمال أو بريد إلكتروني مخصص، وإعداد مسودات يوافق عليها فريقك قبل النشر، إضافة إلى خدمة العملاء بالذكاء الاصطناعي، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
-        <p className="mt-3 leading-8 text-gray-700">نرحب أيضًا بشركاء تطوير الأعمال المحليين. يتم الاتفاق على العمولات وشروط التعاون كتابيًا لكل مشروع.</p>
+        <p className="mt-3 leading-8 text-gray-700">نقدم باقة احترافية واحدة بسعر إرشادي قدره 699 دولارًا للسنة الأولى، وتجديد الصيانة السنوية الأساسية بسعر 199 دولارًا. تشمل الباقة موقعًا باللغتين العربية والإنجليزية لعملائنا في العراق، مع اختيار التصميم ونطاق عادي واستضافة ونظام لإدارة المحتوى وصيانة تقنية أساسية، وفق نطاق العمل المتفق عليه. نقدم خدمة متكاملة من تسجيل النطاق باسم شركتك إلى إطلاق الموقع وتسليمه. ويمكن الاتفاق بشكل منفصل على إدارة المحتوى واستقبال المواد عبر واتساب للأعمال أو بريد إلكتروني مخصص، وإعداد مسودات يوافق عليها فريقك قبل النشر، إضافة إلى خدمة العملاء بالذكاء الاصطناعي، بعد التنفيذ والاختبار. التكامل مع SourceRating Chat خيار مستقبلي وليس ضمن الباقات الحالية.</p>
+        <p className="mt-3 leading-8 text-gray-700">نرحب أيضًا بشركاء تطوير الأعمال المحليين. يتولى الموزع المحلي المعتمد التواصل مع العملاء ومراجعة اللغة العربية والتحصيل المحلي وفق الأنظمة المعمول بها، ويتم الاتفاق على أسعار الموزعين وشروط التعاون كتابيًا.</p>
         <div className="mt-5 flex flex-wrap gap-3"><a href={enquiry} className="rounded-md bg-[#23684f] px-5 py-3 font-semibold text-white">اطلب عرض سعر</a><a href={partner} className="rounded-md border border-[#23684f] px-5 py-3 font-semibold text-[#23684f]">كن شريكًا محليًا</a></div>
       </section>
       <p className="mt-6 text-sm leading-6 text-gray-600">Contact <a href={`mailto:${email}`} className="underline">{email}</a>. {siteConfig.operatorNotice} <Link href="/privacy" className="underline">Privacy</Link> · <Link href="/terms" className="underline">Terms</Link></p>
