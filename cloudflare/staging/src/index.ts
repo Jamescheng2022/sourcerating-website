@@ -495,30 +495,25 @@ export default {
     }
 
     // Static UI (statically exported app) served from Workers Assets.
-    // Preview tokens are dynamic: serve the prerendered placeholder shell.
+    // Documents are served via ASSETS.get() direct lookups: ASSETS.fetch()
+    // clean-URL redirects ping-pong (/x <-> /x.html) for some routes.
     if (env.ASSETS && !url.pathname.startsWith("/api/")) {
-      let assetReq = req;
-      if (/^\/studio\/preview\/[^/]+\/?$/.test(url.pathname)) {
-        const shellUrl = new URL(req.url);
-        shellUrl.pathname = "/studio/preview/preview.html";
-        assetReq = new Request(shellUrl.toString(), req);
-      } else if (url.pathname === "/studio/preview" || url.pathname === "/studio/preview/") {
-        const shellUrl = new URL(req.url);
-        shellUrl.pathname = "/studio/preview/preview.html";
-        assetReq = new Request(shellUrl.toString(), req);
-      }
-      // Follow asset clean-URL redirects internally ONLY for the preview
-      // rewrite, so the browser URL (carrying the token) is preserved.
-      // Normal routes: return the asset response as-is (browser follows).
-      let assetRes = await env.ASSETS.fetch(assetReq);
-      if (assetReq !== req) {
-        let hops = 0;
-        while ([301, 302, 307, 308].includes(assetRes.status) && hops++ < 3) {
-          const loc = assetRes.headers.get("Location");
-          if (!loc) break;
-          assetRes = await env.ASSETS.fetch(new Request(new URL(loc, req.url).toString(), req));
+      const assets = env.ASSETS as unknown as { get: (key: string) => Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null> };
+      const isDocument = (req.headers.get("Sec-Fetch-Dest") || "") === "document" || (req.headers.get("Accept") || "").includes("text/html");
+      const serveAssetObject = (obj: { body: ReadableStream; httpMetadata?: { contentType?: string } }, contentType?: string) =>
+        new Response(obj.body, { status: 200, headers: { "Content-Type": contentType || obj.httpMetadata?.contentType || "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
+      if (/^\/studio\/preview\/[^/]+\/?$/.test(url.pathname) || url.pathname === "/studio/preview" || url.pathname === "/studio/preview/") {
+        const shell = await assets.get("studio/preview/preview.html");
+        if (shell) return serveAssetObject(shell, "text/html; charset=utf-8");
+      } else if (isDocument && typeof assets.get === "function") {
+        const clean = url.pathname.replace(/^\/+/, "");
+        const candidates = clean === "" ? ["index.html"] : [`${clean}.html`, `${clean}/index.html`];
+        for (const key of candidates) {
+          const obj = await assets.get(key);
+          if (obj) return serveAssetObject(obj, "text/html; charset=utf-8");
         }
       }
+      const assetRes = await env.ASSETS.fetch(req);
       if (assetRes.status !== 404) {
         const headers = new Headers(assetRes.headers);
         headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
