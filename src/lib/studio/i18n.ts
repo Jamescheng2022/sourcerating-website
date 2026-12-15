@@ -55,7 +55,7 @@ const base: Record<LocaleCode, StudioDict> = {
     navWork: "Our work", navTemplates: "Templates", navIncluded: "What's included", navPricing: "Pricing", navBrief: "Project brief", navCta: "Get a free preview",
     heroKicker: "B2B websites · multilingual · video optional",
     heroTitleA: "Your next buyer", heroTitleB: "meets you online first.",
-    heroSub: "Professional websites for industrial and trading companies - built from your own material, in yourcustomers' languages, with a free private preview before any commitment.",
+    heroSub: "Professional websites for industrial and trading companies - built from your own material, in your customers' languages, with a free private preview before any commitment.",
     heroCta1: "Get a free website preview", heroCta2: "See live examples",
     fact1k: "Languages", fact1v: "English, العربية, فارسی, 中文, Русский +8 more",
     fact2k: "Designs", fact2v: "6 proven industry templates, live demos",

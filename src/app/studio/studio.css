@@ -289,6 +289,7 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .st-nav-cta:hover{background:#d3ac6e}
 @media(max-width:1020px){.st-nav-links a:nth-child(3){display:none}}
 @media(max-width:760px){.st-nav-links{display:none}.st-nav-in{gap:10px}.st-logo-word{font-size:15px}}
+@media(max-width:640px){.st-logo-word{font-size:0}.st-logo-word span{font-size:15px}.st-nav-cta{padding:10px 12px;font-size:13px}}
 .st-hero{position:relative;min-height:min(88vh,760px);display:flex;align-items:flex-end;color:#fff;overflow:hidden}
 .st-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .st-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,#07142026 0%,#07142099 55%,#071420f2 100%)}
