@@ -389,7 +389,15 @@ export default {
         shellUrl.pathname = "/studio/preview/preview.html";
         assetReq = new Request(shellUrl.toString(), req);
       }
-      const assetRes = await env.ASSETS.fetch(assetReq);
+      // Follow asset clean-URL redirects internally so the browser URL
+      // (which may carry a preview token) is preserved.
+      let assetRes = await env.ASSETS.fetch(assetReq);
+      let hops = 0;
+      while ([301, 302, 307, 308].includes(assetRes.status) && hops++ < 3) {
+        const loc = assetRes.headers.get("Location");
+        if (!loc) break;
+        assetRes = await env.ASSETS.fetch(new Request(new URL(loc, req.url).toString(), req));
+      }
       if (assetRes.status !== 404) {
         const headers = new Headers(assetRes.headers);
         headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
