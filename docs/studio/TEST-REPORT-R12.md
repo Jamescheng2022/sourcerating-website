@@ -176,12 +176,16 @@ ok 31 - office files require a real OOXML package, mismatched office content qua
   `--var STUDIO_BUILD_SHA:<sha>`, then reads `/api/studio/version` back and fails
   if `buildSha` or `mailIngest` differ, printing the `wrangler rollback` command.
 
-Recorded build (from the clean fix commit):
+Recorded build (from the clean code commit `1c7e32a`):
 
 ```json
 { "buildSha": "1c7e32ab0300a77ac3112db61c1a257a2910b5ce",
   "builtAt": "2026-12-15T23:16:40.384Z", "node": "v24.15.0", "dirty": false }
 ```
+
+Any later docs-only commit changes `HEAD`, so the assets are rebuilt from the new
+tip before deploying; `deploy-worker.mjs` refuses to ship metadata whose `buildSha`
+is not `HEAD`, so the recorded identity can never drift from the code.
 
 Deploy dry run (identity checks pass, upload not performed):
 
