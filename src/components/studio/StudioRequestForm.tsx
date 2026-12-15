@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useRef, useState, FormEvent } from "react";
 import { Send, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES, getTemplate } from "@/lib/studio/core";
 import { getDict, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
@@ -58,11 +58,17 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
   // Reactive sync: on SPA navigation the router URL updates after mount
   // (and useSearchParams is frozen in static exports), so sync from
   // window.location on popstate and after mount via animation frame.
+  const templateSelectRef = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     const sync = () => {
       try {
         const q = new URLSearchParams(window.location.search).get("template");
-        if (q && getTemplate(q)) setTemplate((prev) => (prev === q ? prev : q));
+        if (q && getTemplate(q)) {
+          setTemplate((prev) => (prev === q ? prev : q));
+          // Direct DOM sync: hydration can leave the controlled select at the
+          // server-rendered default even when state initializer read the URL.
+          if (templateSelectRef.current) templateSelectRef.current.value = q;
+        }
       } catch { /* ignore */ }
     };
     const raf = window.requestAnimationFrame(sync);
@@ -159,7 +165,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="template" className={labelCls}>{dict.fTemplate} *</label>
-          <select id="template" name="template" required value={template} onChange={(e) => updateTemplate(e.target.value)} className={inputCls}>
+          <select id="template" name="template" required ref={templateSelectRef} value={template} onChange={(e) => updateTemplate(e.target.value)} className={inputCls}>
             {STUDIO_TEMPLATES.map((t) => (
               <option key={t.slug} value={t.slug}>{industryLabel(t.slug)}</option>
             ))}
