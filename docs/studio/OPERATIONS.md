@@ -32,6 +32,22 @@ Selected template is carried end-to-end server-side: form field → whitelisted 
 
 Private preview free, no upfront payment, no login. Paid work only after a written quote is approved. Reference prices ($699/$199) are **not** published anywhere in the product.
 
+## Cloudflare staging (Round 9, deployed)
+
+Isolated staging is live and separate from the public visual preview:
+
+- **Worker:** `sr-studio-staging` — https://sr-studio-staging.rivercheng1021.workers.dev (functional UI + API, same origin; Workers Assets serves the static export)
+- **D1:** `sr-studio-staging` (db `jobs`/`files`/`outbox`, migrations in `cloudflare/staging/migrations/`, optimistic-concurrency version column)
+- **R2:** `sr-studio-staging-files` (private bucket; objects only via token/admin-guarded Worker routes — never public URLs)
+- **Cron:** `*/15 * * * *` scheduled handler — bounded retention cleanup (90-day) + outbox retry scan. Verified locally via `wrangler dev --test-scheduled` (seeded past-due job deleted; failed outbox retried to captured)
+- **Auth:** staging access header required on all API routes except token/admin-authenticated file routes; admin actions additionally require the admin token; customer access only via expiring opaque HMAC token scoped to job+revision expiry. Secrets set via `wrangler secret put` (values never committed/printed)
+- **Mail:** sandbox capture default (`STUDIO_MAIL_MODE=sandbox`); Resend mode exists but is **not** configured/enabled
+- **Mailbox ingest:** `POST /api/studio/ingest/email` (staging-key) accepts test messages with Message-ID dedupe; a Workers `email()` handler stub exists for the future owner-approved Email Routing connection on a zone (not enabled; no real inbox read)
+- **Cost/plan:** created on existing free-tier account resources; no billing upgrade, no paid plan change made
+- **Rollback:** `wrangler rollback` / redeploy prior version; delete staging resources only by explicit owner request. The public visual preview (`sr-studio-preview.pages.dev`, submit-disabled) is a separate Pages project and is untouched
+
+Staging UI limitation: the access key is baked into the staging JS bundle (staging-grade gate for synthetic data only). Production must replace this with Cloudflare Access or equivalent before any real data.
+
 ## Owner blockers (separate from done work)
 
 - Dedicated mailbox + sender verification (SPF/DKIM) before real email delivery.
