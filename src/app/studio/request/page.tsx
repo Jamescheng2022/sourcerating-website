@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { generatePageMetadata } from "@/lib/metadata";
+import "../studio.css";
 
 export const metadata = generatePageMetadata({
   title: "Get a free website preview - SourceRating Studio",
@@ -12,8 +14,12 @@ export const metadata = generatePageMetadata({
 
 export default function StudioRequestPage() {
   return (
-    <div className="bg-white">
-      <section className="border-b border-gray-200 bg-[#f7f8f5] pb-12 pt-16 sm:pt-24">
+    <div className="ws-page ws-studio" style={{ background: "#f6f5f1" }}>
+      <div className="ws-nav">
+        <Link href="/studio" className="ws-logo">S<span>.</span><span>STUDIO</span></Link>
+        <Link href="/studio/request" className="ws-nav-cta">Get a free preview</Link>
+      </div>
+      <section className="border-b border-gray-200 bg-[#f7f8f5] pb-12 pt-12 sm:pt-16">
         <div className="mx-auto max-w-3xl px-5">
           <p className="text-sm font-bold uppercase tracking-wide text-emerald-800">SourceRating Studio</p>
           <h1 className="mt-3 text-4xl font-black leading-tight sm:text-5xl">Get a free website preview</h1>

@@ -1,74 +1,178 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clapperboard, Mail, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { generatePageMetadata } from "@/lib/metadata";
+import "./studio.css";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "SourceRating Studio - Free website preview for B2B companies",
+  title: "SourceRating Studio - B2B websites, built from your material",
   description:
-    "Send your company profile, logo and photos. Get a free, private website preview built from your own material - no login, no upfront payment.",
+    "Professional B2B websites and product films. See real client work, open live demo templates, then get a free private preview built from your own company material.",
   path: "/studio",
-  keywords: ["B2B website preview", "factory website", "industrial company website", "website for manufacturers"],
+  keywords: ["B2B website design", "industrial website", "factory website preview", "multilingual website"],
 });
 
-const copy = {
+type Lang = "en" | "es" | "th" | "zh" | "ar";
+
+const copy: Record<Lang, {
+  navWork: string; navTemplates: string; navVideo: string; navContact: string; navCta: string;
+  kicker: string; h1a: string; h1b: string; h1em: string; intro: string; cta: string; secondary: string;
+  heroExample: string; workKicker: string; workH: string; workSub: string; workNote: string; choose: string; openDemo: string;
+  caseKicker: string; caseH: string; caseSub: string;
+  anthaiBadge: string; anthaiBody: string; anthaiLink: string;
+  newmedaBadge: string; newmedaBody: string; newmedaLink: string;
+  stepsKicker: string; stepsH: string;
+  steps: [string, string][];
+  videoKicker: string; videoH: string; videoBody: string; videoPoints: string[];
+  finalKicker: string; finalH: string; finalBody: string; finalCta: string;
+  footerNote: string; demoWord: string;
+}> = {
   en: {
-    eyebrow: "SourceRating Studio",
-    h1: "Your company, on a screen buyers trust.",
-    sub: "Send your profile, logo and photos. We build a free private preview from your own material.",
-    cta: "Get a free website preview",
-    cta2: "See examples",
-    galleryTitle: "Tap a demo. It opens like a real site.",
-    galleryNote: "Demo companies are fictional - layout samples only, clearly labelled.",
-    howTitle: "Three steps",
+    navWork: "Work", navTemplates: "Templates", navVideo: "Video", navContact: "Contact", navCta: "Get a free preview",
+    kicker: "Digital presence for B2B",
+    h1a: "More than", h1b: "a website.", h1em: "Yours to grow.",
+    intro: "A professional website for factories, traders and engineering companies - built from your own material, in your language, ready for real buyers.",
+    cta: "Get a free website preview", secondary: "Explore designs",
+    heroExample: "Real client preview: NEWMEDA Materials",
+    workKicker: "01 / Template collection", workH: "Open a demo. It behaves like a real site.",
+    workSub: "Six industry directions, each with its own navigation, products, services and contact pages.",
+    workNote: "Demo companies are fictional and labelled. Your preview uses your own approved content and identity.",
+    choose: "Choose this direction", openDemo: "Open demo",
+    caseKicker: "02 / Actual work", caseH: "Real sites, live today.",
+    caseSub: "Only work with confirmed permission is shown as a case.",
+    anthaiBadge: "Actual site · Live", anthaiBody: "Engineering testing, steel structures and industrial procurement - multilingual, project-led design.", anthaiLink: "Visit an-thai.com",
+    newmedaBadge: "Actual client preview · Live", newmedaBody: "Precast concrete supplies and steel coils: specification-led product pages with an RFQ cart, in English and Spanish.", newmedaLink: "Open the NEWMEDA preview",
+    stepsKicker: "03 / How it works", stepsH: "From your material to a private preview.",
     steps: [
-      ["1", "Send your material", "Email or form: company name, logo, profile or PDF, photos, products, services, contacts, language. Never passwords."],
-      ["2", "Private preview", "We return a private link (14 days, noindex) built only from facts you supplied."],
-      ["3", "Approve, then go live", "You approve every claim first. Nothing is published without your sign-off."],
+      ["Send your material", "Company name, logo, profile or PDF, photos, product and service lists, contacts, preferred language. Never passwords."],
+      ["Review a private preview", "A private, expiring link built only from facts you supplied. Every claim is checked before publishing."],
+      ["Approve, then launch", "You approve the design and every claim first. Nothing goes live without your sign-off."],
     ],
-    sendTitle: "What to send",
-    sendItems: ["Company name", "Logo", "Company profile or PDF", "Photos (factory, products, team)", "Products & services list", "Contact details", "Preferred language: EN / ES now"],
-    caseTitle: "Actual work",
-    caseBody: "An-Thai Engineering - our sister company's live site: engineering testing, steel and industrial procurement.",
-    caseLink: "Visit an-thai.com",
-    caseLabel: "Actual site - live",
-    videoTitle: "Video add-on",
-    videoBody: "Product and factory films start with a script and storyboard preview. You approve the storyboard and a fixed quote before any rendering starts - no surprise costs.",
-    videoFrames: ["Storyboard 1 - opening", "Storyboard 2 - process", "Storyboard 3 - contact"],
-    langNote: "English and Spanish now. Thai, Chinese and Arabic planned.",
-    creditNote: "Demo photos: IAEA (CC BY 2.0) - Shixart1985 (CC BY 2.0) - AgainErick, Arosset, Watty62 (CC BY-SA 4.0) - SourceRating own asset. Full ledger in docs/studio/ASSET-LICENSES.md.",
-    mailboxNote: "Email intake mailbox is being provisioned. Until then, use the request form - it reaches the same queue.",
+    videoKicker: "04 / Video add-on", videoH: "Films that start on paper.",
+    videoBody: "Product and factory films begin with a script and storyboard. You approve the storyboard and a fixed quote before any rendering starts - no surprise costs, no rendering from an email alone.",
+    videoPoints: ["Script and storyboard preview first", "Fixed quote approved before production", "Your real footage and products, properly licensed"],
+    finalKicker: "Ready to start?", finalH: "Tell us about your company.", finalBody: "Pick a direction above, send your material, and receive a private preview - free, with no login and no upfront payment.", finalCta: "Get a free website preview",
+    footerNote: "Operated by AnThai Ventures LLC", demoWord: "Demo",
   },
   es: {
-    eyebrow: "SourceRating Studio",
-    h1: "Su empresa, en una pantalla en la que los compradores confían.",
-    sub: "Envíe su perfil, logotipo y fotos. Creamos una vista previa privada y gratuita solo con su material.",
-    cta: "Obtener una vista previa gratuita",
-    cta2: "Ver ejemplos",
-    galleryTitle: "Toque una demo. Se abre como un sitio real.",
-    galleryNote: "Las empresas de demostración son ficticias: solo muestras de diseño, claramente identificadas.",
-    howTitle: "Tres pasos",
+    navWork: "Trabajo", navTemplates: "Plantillas", navVideo: "Video", navContact: "Contacto", navCta: "Vista previa gratuita",
+    kicker: "Presencia digital B2B",
+    h1a: "Más que", h1b: "un sitio web.", h1em: "Suyo para crecer.",
+    intro: "Un sitio web profesional para fábricas, comerciantes y empresas de ingeniería: creado con su propio material, en su idioma, listo para compradores reales.",
+    cta: "Obtener una vista previa gratuita", secondary: "Ver diseños",
+    heroExample: "Vista previa real de cliente: NEWMEDA Materials",
+    workKicker: "01 / Colección de plantillas", workH: "Abra una demo. Se comporta como un sitio real.",
+    workSub: "Seis direcciones por industria, cada una con su navegación, productos, servicios y páginas de contacto.",
+    workNote: "Las empresas de demostración son ficticias y están identificadas. Su vista previa usa su propio contenido aprobado.",
+    choose: "Elegir esta dirección", openDemo: "Abrir demo",
+    caseKicker: "02 / Trabajo real", caseH: "Sitios reales, en vivo hoy.",
+    caseSub: "Solo se muestra como caso el trabajo con permiso confirmado.",
+    anthaiBadge: "Sitio real · En vivo", anthaiBody: "Ensayos de ingeniería, estructuras de acero y compras industriales: diseño multilingüe centrado en proyectos.", anthaiLink: "Visitar an-thai.com",
+    newmedaBadge: "Vista previa real de cliente · En vivo", newmedaBody: "Suministros de hormigón prefabricado y bobinas de acero: páginas de producto con especificaciones y carrito de RFQ, en inglés y español.", newmedaLink: "Abrir la vista previa de NEWMEDA",
+    stepsKicker: "03 / Cómo funciona", stepsH: "De su material a una vista previa privada.",
     steps: [
-      ["1", "Envíe su material", "Correo o formulario: nombre, logotipo, perfil o PDF, fotos, productos, servicios, contactos, idioma. Nunca contraseñas."],
-      ["2", "Vista previa privada", "Recibe un enlace privado (14 días, sin indexación) creado solo con los datos que usted envió."],
-      ["3", "Apruebe y publique", "Usted aprueba cada afirmación antes. Nada se publica sin su aprobación."],
+      ["Envíe su material", "Nombre, logotipo, perfil o PDF, fotos, listas de productos y servicios, contactos, idioma preferido. Nunca contraseñas."],
+      ["Revise una vista previa privada", "Un enlace privado con caducidad, creado solo con los datos que usted envió. Cada afirmación se revisa antes de publicar."],
+      ["Apruebe y lance", "Usted aprueba el diseño y cada afirmación primero. Nada se publica sin su aprobación."],
     ],
-    sendTitle: "Qué enviar",
-    sendItems: ["Nombre de la empresa", "Logotipo", "Perfil o PDF de la empresa", "Fotos (fábrica, productos, equipo)", "Lista de productos y servicios", "Datos de contacto", "Idioma preferido: EN / ES ahora"],
-    caseTitle: "Trabajo real",
-    caseBody: "An-Thai Engineering: el sitio en vivo de nuestra empresa hermana: ensayos de ingeniería, acero y compras industriales.",
-    caseLink: "Visitar an-thai.com",
-    caseLabel: "Sitio real - en vivo",
-    videoTitle: "Video adicional",
-    videoBody: "Los videos de productos y fábricas comienzan con un guion y una vista previa del guion gráfico. Usted aprueba el guion gráfico y un presupuesto fijo antes de producir nada.",
-    videoFrames: ["Guion gráfico 1 - apertura", "Guion gráfico 2 - proceso", "Guion gráfico 3 - contacto"],
-    langNote: "Inglés y español ahora. Tailandés, chino y árabe en planificación.",
-    creditNote: "Fotos de demostración: IAEA (CC BY 2.0) - Shixart1985 (CC BY 2.0) - AgainErick, Arosset, Watty62 (CC BY-SA 4.0) - activo propio de SourceRating.",
-    mailboxNote: "El buzón de correo está en aprovisionamiento. Hasta entonces use el formulario: llega a la misma cola.",
+    videoKicker: "04 / Video adicional", videoH: "Videos que empiezan en papel.",
+    videoBody: "Los videos de productos y fábricas comienzan con un guion y un guion gráfico. Usted aprueba el guion gráfico y un presupuesto fijo antes de producir nada: sin costos sorpresa.",
+    videoPoints: ["Guion y guion gráfico primero", "Presupuesto fijo aprobado antes de producir", "Su material real, con licencia adecuada"],
+    finalKicker: "¿Listo para empezar?", finalH: "Cuéntenos sobre su empresa.", finalBody: "Elija una dirección, envíe su material y reciba una vista previa privada: gratis, sin registro y sin pago inicial.", finalCta: "Obtener una vista previa gratuita",
+    footerNote: "Operado por AnThai Ventures LLC", demoWord: "Demo",
   },
-} as const;
+  th: {
+    navWork: "ผลงาน", navTemplates: "เทมเพลต", navVideo: "วิดีโอ", navContact: "ติดต่อ", navCta: "รับตัวอย่างฟรี",
+    kicker: "การปรากฏตัวดิจิทัลสำหรับ B2B",
+    h1a: "มากกว่า", h1b: "เว็บไซต์.", h1em: "ของคุณที่จะเติบโต",
+    intro: "เว็บไซต์มืออาชีพสำหรับโรงงาน ผู้ค้า และบริษัทวิศวกรรม สร้างจากสื่อของคุณเอง ในภาษาของคุณ พร้อมสำหรับผู้ซื้อจริง",
+    cta: "รับตัวอย่างเว็บไซต์ฟรี", secondary: "ดูดีไซน์",
+    heroExample: "ตัวอย่างลูกค้าจริง: NEWMEDA Materials",
+    workKicker: "01 / คอลเลกชันเทมเพลต", workH: "เปิดเดโม มันทำงานเหมือนเว็บไซต์จริง",
+    workSub: "หกทิศทางตามอุตสาหกรรม แต่ละแบบมีเมนู สินค้า บริการ และหน้าติดต่อของตัวเอง",
+    workNote: "บริษัทเดโมเป็นเรื่องสมมติและมีป้ายกำกับ ตัวอย่างของคุณใช้เนื้อหาและอัตลักษณ์ที่คุณอนุมัติ",
+    choose: "เลือกทิศทางนี้", openDemo: "เปิดเดโม",
+    caseKicker: "02 / ผลงานจริง", caseH: "เว็บไซต์จริง เปิดใช้งานวันนี้",
+    caseSub: "แสดงเฉพาะงานที่ได้รับอนุญาตยืนยันเท่านั้น",
+    anthaiBadge: "เว็บไซต์จริง · ใช้งานอยู่", anthaiBody: "การทดสอบทางวิศวกรรม โครงสร้างเหล็ก และการจัดซื้ออุตสาหกรรม ดีไซน์หลายภาษาเน้นโครงการ", anthaiLink: "เยี่ยมชม an-thai.com",
+    newmedaBadge: "ตัวอย่างลูกค้าจริง · ใช้งานอยู่", newmedaBody: "วัสดุคอนกรีตสำเร็จรูปและเหล coils หน้าเสนอสินค้าเชิงสเปกพร้อมตะกร้า RFQ ภาษาอังกฤษและสเปน", newmedaLink: "เปิดตัวอย่าง NEWMEDA",
+    stepsKicker: "03 / วิธีทำงาน", stepsH: "จากสื่อของคุณสู่ตัวอย่างส่วนตัว",
+    steps: [
+      ["ส่งสื่อของคุณ", "ชื่อบริษัท โลโก้ โปรไฟล์หรือ PDF รูปภาพ รายการสินค้าและบริการ ผู้ติดต่อ ภาษาที่ต้องการ ห้ามส่งรหัสผ่าน"],
+      ["ตรวจตัวอย่างส่วนตัว", "ลิงก์ส่วนตัวที่มีวันหมดอายุ สร้างจากข้อเท็จจริงที่คุณส่งเท่านั้น ทุกคำกล่าวอ้างถูกตรวจสอบก่อนเผยแพร่"],
+      ["อนุมัติแล้วเปิดตัว", "คุณอนุมัติการออกแบบและทุกคำกล่าวอ้างก่อน ไม่มีอะไรเปิดโดยไม่ได้รับความเห็นชอบจากคุณ"],
+    ],
+    videoKicker: "04 / วิดีโอเสริม", videoH: "ภาพยนตร์ที่เริ่มบนกระดาษ",
+    videoBody: "ภาพยนตร์สินค้าและโรงงานเริ่มจากบทและสตอรี่บอร์ด คุณอนุมัติสตอรี่บอร์ดและราคาคงที่ก่อนเริ่มผลิต ไม่มีค่าใช้จ่ายไม่คาดฝัน",
+    videoPoints: ["บทและสตอรี่บอร์ดก่อนเสมอ", "ราคาคงที่อนุมัติก่อนผลิต", "ภาพจริงของคุณ มีสิทธิ์ใช้ถูกต้อง"],
+    finalKicker: "พร้อมเริ่มต้น?", finalH: "เล่าเกี่ยวกับบริษัทของคุณ", finalBody: "เลือกทิศทางด้านบน ส่งสื่อของคุณ และรับตัวอย่างส่วนตัว ฟรี ไม่ต้องสมัคร ไม่ต้องชำระเงินล่วงหน้า", finalCta: "รับตัวอย่างเว็บไซต์ฟรี",
+    footerNote: "ดำเนินการโดย AnThai Ventures LLC", demoWord: "เดโม",
+  },
+  zh: {
+    navWork: "案例", navTemplates: "模板", navVideo: "视频", navContact: "联系", navCta: "免费预览",
+    kicker: "B2B 数字形象",
+    h1a: "不只是", h1b: "一个网站。", h1em: "任您成长。",
+    intro: "为工厂、贸易商和工程公司打造的专业网站——使用您自己的资料，以您的语言，为真实买家而建。",
+    cta: "免费获取网站预览", secondary: "查看设计",
+    heroExample: "真实客户预览：NEWMEDA Materials",
+    workKicker: "01 / 模板系列", workH: "打开一个演示，像真实网站一样运行。",
+    workSub: "六个行业方向，各有自己的导航、产品、服务和联系页面。",
+    workNote: "演示公司为虚构并有标注。您的预览使用您批准的内容与品牌。",
+    choose: "选择此方向", openDemo: "打开演示",
+    caseKicker: "02 / 真实案例", caseH: "今天上线的真实网站。",
+    caseSub: "仅展示已确认授权的真实案例。",
+    anthaiBadge: "真实网站 · 在线", anthaiBody: "工程测试、钢结构与工业采购——多语言、项目导向设计。", anthaiLink: "访问 an-thai.com",
+    newmedaBadge: "真实客户预览 · 在线", newmedaBody: "预制混凝土材料与钢卷：规格导向的产品页与询价车，英文与西班牙文。", newmedaLink: "打开 NEWMEDA 预览",
+    stepsKicker: "03 / 工作方式", stepsH: "从您的资料到私密预览。",
+    steps: [
+      ["发送您的资料", "公司名称、标志、简介或 PDF、照片、产品与服务清单、联系方式、首选语言。切勿发送密码。"],
+      ["查看私密预览", "仅由您提供的事实生成的限时私密链接。发布前核查每项声明。"],
+      ["批准后上线", "由您先批准设计与每项声明。未经批准不会发布。"],
+    ],
+    videoKicker: "04 / 视频附加服务", videoH: "从纸面开始的影片。",
+    videoBody: "产品与工厂影片从脚本和分镜开始。您先批准分镜与固定报价，再开始制作——没有意外费用。",
+    videoPoints: ["先审脚本与分镜", "批准固定报价后才制作", "使用您真实且已获授权的素材"],
+    finalKicker: "准备开始？", finalH: "介绍一下您的公司。", finalBody: "选择上方方向，发送资料，即可获得私密预览——免费，无需注册，无需预付款。", finalCta: "免费获取网站预览",
+    footerNote: "由 AnThai Ventures LLC 运营", demoWord: "演示",
+  },
+  ar: {
+    navWork: "أعمالنا", navTemplates: "القوالب", navVideo: "الفيديو", navContact: "اتصل بنا", navCta: "معاينة مجانية",
+    kicker: "الحضور الرقمي للشركات",
+    h1a: "أكثر من", h1b: "مجرد موقع.", h1em: "موقعك لينمو.",
+    intro: "موقع احترافي للمصانع والتجار وشركات الهندسة — مبني من موادك الخاصة وبلغتك، وجاهز للمشترين الحقيقيين.",
+    cta: "احصل على معاينة مجانية للموقع", secondary: "استكشف التصاميم",
+    heroExample: "معاينة حقيقية لعميل: NEWMEDA Materials",
+    workKicker: "01 / مجموعة القوالب", workH: "افتح نموذجًا تجريبيًا. يعمل كموقع حقيقي.",
+    workSub: "ستة اتجاهات صناعية، لكل منها تنقله ومنتجاته وخدماته وصفحات اتصاله الخاصة.",
+    workNote: "الشركات التجريبية خيالية ومُعلّمة بوضوح. معاينتك تستخدم محتواك وهويتك المعتمدة.",
+    choose: "اختر هذا الاتجاه", openDemo: "افتح النموذج",
+    caseKicker: "02 / أعمال حقيقية", caseH: "مواقع حقيقية، تعمل اليوم.",
+    caseSub: "لا نعرض إلا الأعمال ذات الإذن المؤكد.",
+    anthaiBadge: "موقع حقيقي · مباشر", anthaiBody: "اختبارات هندسية وهياكل فولاذية ومشتريات صناعية — تصميم متعدد اللغات يركز على المشاريع.", anthaiLink: "زيارة an-thai.com",
+    newmedaBadge: "معاينة عميل حقيقية · مباشرة", newmedaBody: "مواد خرسانة مسبقة الصنع ولفائف فولاذ: صفحات منتجات بالمواصفات مع سلة طلب أسعار، بالإنجليزية والإسبانية.", newmedaLink: "افتح معاينة NEWMEDA",
+    stepsKicker: "03 / كيف نعمل", stepsH: "من موادك إلى معاينة خاصة.",
+    steps: [
+      ["أرسل موادك", "اسم الشركة والشعار والملف التعريفي أو PDF والصور وقوائم المنتجات والخدمات وجهات الاتصال واللغة المفضلة. لا ترسل كلمات المرور أبدًا."],
+      ["راجع معاينة خاصة", "رابط خاص منتهي الصلاحية مبني فقط على الحقائق التي قدمتها. تُراجع كل ادعاء قبل النشر."],
+      ["وافق ثم أطلق", "أنت توافق على التصميم وكل ادعاء أولًا. لا يُنشر شيء دون موافقتك."],
+    ],
+    videoKicker: "04 / خدمة الفيديو الإضافية", videoH: "أفلام تبدأ على الورق.",
+    videoBody: "تبدأ أفلام المنتجات والمصانع بنص ولوحات قصصية. توافق على اللوحات وسعر ثابت قبل بدء أي إنتاج — دون تكاليف مفاجئة.",
+    videoPoints: ["نص ولوحات قصصية أولًا", "سعر ثابت معتمد قبل الإنتاج", "لقطاتك الحقيقية بترخيص صحيح"],
+    finalKicker: "جاهز للبدء؟", finalH: "حدثنا عن شركتك.", finalBody: "اختر اتجاهًا أعلاه وأرسل موادك واحصل على معاينة خاصة — مجانًا، دون تسجيل أو دفع مقدم.", finalCta: "احصل على معاينة مجانية للموقع",
+    footerNote: "تديره AnThai Ventures LLC", demoWord: "تجريبي",
+  },
+};
+
+const LANGS: { code: Lang; label: string; href: string }[] = [
+  { code: "en", label: "EN", href: "/studio" },
+  { code: "es", label: "ES", href: "/studio?lang=es" },
+  { code: "th", label: "ไทย", href: "/studio?lang=th" },
+  { code: "zh", label: "中文", href: "/studio?lang=zh" },
+  { code: "ar", label: "العربية", href: "/studio?lang=ar" },
+];
 
 export default async function StudioPage({
   searchParams,
@@ -76,136 +180,157 @@ export default async function StudioPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const params = await searchParams;
-  const lang = params.lang === "es" ? "es" : "en";
+  const lang: Lang = (["en", "es", "th", "zh", "ar"] as Lang[]).includes(params.lang as Lang)
+    ? (params.lang as Lang)
+    : "en";
   const t = copy[lang];
 
   return (
-    <div className="bg-white text-gray-950">
-      <section className="relative overflow-hidden bg-[#0c1f1a] text-white">
-        <div className="absolute inset-0 opacity-40">
-          <Image src="/images/hero-factory-audit.png" alt="" fill className="object-cover" priority sizes="100vw" />
+    <div className="ws-page ws-studio" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+      <div className="ws-nav">
+        <Link href="/studio" className="ws-logo">S<span>.</span><span>STUDIO</span></Link>
+        <nav aria-label="Studio">
+          <a href="#work">{t.navWork}</a>
+          <a href="#templates">{t.navTemplates}</a>
+          <a href="#video">{t.navVideo}</a>
+          <a href="#contact">{t.navContact}</a>
+        </nav>
+        <div className="flex items-center gap-3">
+          <span className="ws-languages" style={{ marginTop: 0 }}>
+            {LANGS.map((l) => (
+              <Link key={l.code} href={l.href} lang={l.code} aria-current={l.code === lang ? "page" : undefined} className="ws-langlink">
+                {l.label}
+              </Link>
+            ))}
+          </span>
+          <Link href="/studio/request" className="ws-nav-cta">{t.navCta} <ArrowUpRight size={15} /></Link>
         </div>
-        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-20 sm:px-8 sm:pb-24 sm:pt-28">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">{t.eyebrow}</p>
-          <h1 className="mt-4 max-w-2xl text-4xl font-black leading-[1.05] sm:text-6xl">{t.h1}</h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/85">{t.sub}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/studio/request" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-base font-bold text-[#0c1f1a] hover:bg-emerald-100">
-              {t.cta} <ArrowRight className="h-5 w-5" />
-            </Link>
-            <a href="#gallery" className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-base font-semibold hover:bg-white/10">
-              {t.cta2}
-            </a>
-          </div>
-          <p className="mt-5 flex max-w-xl items-start gap-2 text-sm text-white/70">
-            <Mail className="mt-0.5 h-4 w-4 shrink-0" /> {t.mailboxNote}
-          </p>
-          <p className="mt-3 text-sm text-white/60">
-            EN · <Link href="/studio?lang=es" className="underline underline-offset-4">ES</Link> · TH / ZH / AR ({lang === "es" ? "planificado" : "planned"})
-          </p>
-        </div>
-      </section>
+      </div>
 
-      <section id="gallery" className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <h2 className="text-3xl font-black sm:text-4xl">{t.galleryTitle}</h2>
-        <p className="mt-2 text-gray-600">{t.galleryNote}</p>
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {STUDIO_TEMPLATES.map((tpl) => (
-            <Link
-              key={tpl.slug}
-              href={`/studio/demo/${tpl.slug}`}
-              className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              <div className="relative aspect-[16/10] overflow-hidden">
-                <Image src={tpl.image} alt={tpl.industryEn} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
-                <span className="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-white">DEMO</span>
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-gray-900">
-                  <Smartphone className="h-3.5 w-3.5" /> Mobile-first
-                </span>
-              </div>
-              <div className="p-5">
-                <h3 className="text-lg font-bold">{lang === "es" ? tpl.industryEs : tpl.industryEn}</h3>
-                <p className="mt-1 text-sm text-gray-600">{tpl.demoCompany}</p>
-                <p className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-emerald-800">
-                  {lang === "es" ? "Abrir demo" : "Open demo"} <ArrowRight className="h-4 w-4" />
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-[#f4f6f4] py-14 sm:py-20">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-2">
+      <div className="ws-wrap">
+        <section className="ws-hero">
           <div>
-            <h2 className="text-3xl font-black">{t.howTitle}</h2>
-            <ol className="mt-6 space-y-5">
-              {t.steps.map(([num, title, body]) => (
-                <li key={num} className="flex gap-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0c1f1a] text-base font-black text-white">{num}</span>
-                  <div>
-                    <h3 className="font-bold">{title}</h3>
-                    <p className="mt-1 text-gray-600">{body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-            <h2 className="text-2xl font-black">{t.sendTitle}</h2>
-            <ul className="mt-5 space-y-3">
-              {t.sendItems.map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-gray-800">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" /> {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 flex items-start gap-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-              {lang === "es"
-                ? "Nunca envíe contraseñas ni datos bancarios. Su material se usa solo para su vista previa."
-                : "Never send passwords or bank details. Your material is used only for your preview."}
-            </p>
-            <p className="mt-4 text-sm text-gray-600">{t.langNote}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <div className="grid gap-10 lg:grid-cols-2">
-          <article className="rounded-2xl border border-gray-200 p-6 sm:p-8">
-            <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-900">{t.caseLabel}</span>
-            <h2 className="mt-4 text-2xl font-black">{t.caseTitle}: An-Thai Engineering</h2>
-            <p className="mt-3 text-gray-600">{t.caseBody}</p>
-            <a href="https://an-thai.com/" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 font-bold text-emerald-800 underline underline-offset-4">
-              {t.caseLink} <ArrowRight className="h-4 w-4" />
-            </a>
-            <p className="mt-3 text-xs leading-relaxed text-gray-500">
-              {lang === "es"
-                ? "Verificado en vivo el 2026-12-15. Solo se muestran trabajos reales con permiso confirmado; el resto son demos identificadas."
-                : "Verified live on 2026-12-15. Only real work with confirmed permission is shown as a case; everything else is a labelled demo."}
-            </p>
-          </article>
-
-          <article className="rounded-2xl bg-[#0c1f1a] p-6 text-white sm:p-8">
-            <Clapperboard className="h-8 w-8 text-emerald-300" />
-            <h2 className="mt-4 text-2xl font-black">{t.videoTitle}</h2>
-            <p className="mt-3 text-white/80">{t.videoBody}</p>
-            <div className="mt-6 grid grid-cols-3 gap-3">
-              {t.videoFrames.map((frame, i) => (
-                <figure key={frame} className="rounded-xl border border-white/15 bg-white/5 p-3">
-                  <div className="grid aspect-video place-items-center rounded-lg bg-white/10 text-center text-[11px] font-bold leading-tight text-white/80">
-                    {frame.split(" - ")[0]}
-                  </div>
-                  <figcaption className="mt-2 text-[11px] leading-snug text-white/60">{frame}</figcaption>
-                  {i === 0 ? <p className="mt-1 text-[10px] text-white/40">Sample storyboard - fictional project</p> : null}
-                </figure>
-              ))}
+            <p className="ws-kicker"><span /> {t.kicker}</p>
+            <h1>{t.h1a}<br />{t.h1b}<br /><em>{t.h1em}</em></h1>
+            <p className="ws-intro">{t.intro}</p>
+            <div className="ws-actions">
+              <Link href="/studio/request" className="ws-primary">{t.cta} <ArrowRight size={18} /></Link>
+              <a href="#templates" className="ws-secondary">{t.secondary} <ArrowUpRight size={16} /></a>
             </div>
-          </article>
-        </div>
-        <p className="mt-10 text-xs leading-relaxed text-gray-500">{t.creditNote}</p>
-      </section>
+          </div>
+          <div className="ws-hero-art">
+            <div className="ws-browser">
+              <div className="ws-browser-bar"><span /><span /><span /><div>NEWMEDA / PRECAST & STEEL</div><ArrowUpRight size={13} /></div>
+              <Image src="/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg" alt="Structural steel project photography on a client website preview" width={960} height={250} priority style={{ width: "100%", height: 250, objectFit: "cover" }} />
+              <div className="ws-browser-content">
+                <small>PRECAST · STEEL · SPECIFICATIONS</small>
+                <b>Built around real work.</b>
+                <div className="ws-browser-lines"><i /><i /><i /></div>
+              </div>
+            </div>
+            <a className="ws-example-link" href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer">
+              {t.heroExample} <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </section>
+
+        <section id="work" className="ws-section">
+          <div className="ws-section-heading">
+            <div><p className="ws-kicker">{t.caseKicker}</p><h2>{t.caseH}</h2></div>
+            <p>{t.caseSub}</p>
+          </div>
+          <div className="ws-cases">
+            <article className="ws-case">
+              <span className="ws-case-badge">{t.anthaiBadge}</span>
+              <h3>An-Thai Engineering</h3>
+              <p>{t.anthaiBody}</p>
+              <a className="ws-case-link" href="https://an-thai.com/" target="_blank" rel="noreferrer">{t.anthaiLink} <ArrowUpRight size={16} /></a>
+            </article>
+            <article className="ws-case">
+              <span className="ws-case-badge">{t.newmedaBadge}</span>
+              <h3>NEWMEDA Materials Co., Limited</h3>
+              <p>{t.newmedaBody}</p>
+              <a className="ws-case-link" href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer">{t.newmedaLink} <ArrowUpRight size={16} /></a>
+            </article>
+          </div>
+        </section>
+
+        <section id="templates" className="ws-section">
+          <div className="ws-section-heading">
+            <div><p className="ws-kicker">{t.workKicker}</p><h2>{t.workH}</h2></div>
+            <p>{t.workSub}</p>
+          </div>
+          <div className="ws-work-grid">
+            {STUDIO_TEMPLATES.map((tpl) => (
+              <article key={tpl.slug} className="ws-work">
+                <Link href={`/studio/demo/${tpl.slug}`} className="ws-work-image" style={{ background: tpl.accent }}>
+                  <div className="ws-mini-browser">
+                    <div className="ws-mini-top"><b>{tpl.demoCompany.replace(" (demo)", "").toUpperCase()}</b><span>Products&nbsp;&nbsp;Contact</span></div>
+                    <Image src={tpl.image} alt="" width={480} height={148} loading="lazy" style={{ width: "100%", height: 148, objectFit: "cover" }} />
+                    <div className="ws-mini-title" style={{ background: tpl.accent }}>{tpl.demoTaglineEn}</div>
+                  </div>
+                  <span className="ws-open"><ArrowUpRight size={20} /></span>
+                </Link>
+                <div className="ws-work-meta">
+                  <div>
+                    <p>{tpl.industryEn} · {t.demoWord}</p>
+                    <h3>{lang === "es" ? tpl.industryEs : tpl.industryEn}</h3>
+                  </div>
+                  <Link href={`/studio/request?template=${tpl.slug}`} className="ws-select">{t.choose} <ArrowRight size={15} /></Link>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="ws-note">{t.workNote}</p>
+        </section>
+
+        <section className="ws-section">
+          <div className="ws-section-heading">
+            <div><p className="ws-kicker">{t.stepsKicker}</p><h2>{t.stepsH}</h2></div>
+          </div>
+          <div className="ws-steps">
+            {t.steps.map(([title, body], i) => (
+              <article key={title}>
+                <p className="ws-kicker">0{i + 1}</p>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="video" className="ws-section">
+          <div className="ws-section-heading">
+            <div><p className="ws-kicker">{t.videoKicker}</p><h2>{t.videoH}</h2></div>
+            <p>{t.videoBody}</p>
+          </div>
+          <ul style={{ background: "#e7ece5", padding: "27px 28px", listStyle: "none" }}>
+            {t.videoPoints.map((point) => (
+              <li key={point} style={{ display: "flex", alignItems: "start", gap: 11, padding: "12px 0", borderBottom: "1px solid #d1dacf", fontSize: 15, lineHeight: 1.5 }}>
+                <Check size={18} style={{ color: "#137c60", flexShrink: 0, marginTop: 2 }} /> {point}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="contact" className="ws-final" style={{ marginTop: 0, marginBottom: 56 }}>
+          <div>
+            <p className="ws-kicker">{t.finalKicker}</p>
+            <h2>{t.finalH}</h2>
+            <p>{t.finalBody}</p>
+          </div>
+          <Link href="/studio/request" className="ws-primary">{t.finalCta} <ArrowRight size={18} /></Link>
+        </section>
+
+        <footer className="ws-footer">
+          <div><b>SourceRating Studio</b><p>{t.footerNote}</p></div>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/">SourceRating</Link>
+          <span style={{ maxWidth: 420 }}>
+            Photos: IAEA CC BY 2.0 · Shixart1985 CC BY 2.0 · AgainErick, Arosset, Watty62 CC BY-SA 4.0 · SourceRating own assets.
+          </span>
+        </footer>
+      </div>
     </div>
   );
 }

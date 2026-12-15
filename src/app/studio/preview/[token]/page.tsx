@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTemplate } from "@/lib/studio/core";
 import { loadJob } from "@/lib/studio/store";
 import { verifyPreviewTokenNow } from "@/lib/studio/token";
+import "../../studio.css";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,13 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
 
   if (!verified || !job) {
     return (
-      <main className="mx-auto max-w-xl px-5 py-24 text-center">
+      <div className="ws-page"><main className="mx-auto max-w-xl px-5 py-24 text-center">
         <h1 className="text-3xl font-black">Preview unavailable</h1>
         <p className="mt-4 text-gray-600">
           This private preview link is invalid or has expired (previews last 14 days). Reply to your SourceRating Studio email to request a fresh link - please do not share this link publicly.
         </p>
         <Link href="/studio" className="mt-8 inline-block rounded-full bg-[#0c1f1a] px-6 py-3 font-bold text-white">Back to SourceRating Studio</Link>
-      </main>
+      </main></div>
     );
   }
 
@@ -43,7 +44,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
   const expires = new Date(job.previewExpiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <main className="min-h-screen bg-white text-gray-950">
+    <div className="ws-page"><main className="min-h-screen bg-white text-gray-950">
       <div className="bg-[#0c1f1a] px-5 py-3 text-center text-sm font-semibold text-white">
         Private preview - expires {expires}. Draft for your approval: claims marked &ldquo;to be confirmed&rdquo; are not published.
       </div>
@@ -82,6 +83,6 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
         </section>
         <p className="mt-8 text-xs text-gray-400">Private preview by SourceRating Studio. This page is unguessable, unindexed and expires automatically.{tpl ? ` Photo: ${tpl.imageCredit}.` : ""}</p>
       </div>
-    </main>
+    </main></div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listJobs, studioStorageMode } from "@/lib/studio/store";
 import { isPreviewExpired, isPastRetention } from "@/lib/studio/core";
+import "../studio.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,22 +23,22 @@ export default async function StudioAdminPage({
 
   if (!expected) {
     return (
-      <main className="mx-auto max-w-2xl px-5 py-24">
+      <div className="ws-page"><main className="mx-auto max-w-2xl px-5 py-24">
         <h1 className="text-3xl font-black">Job dashboard not configured</h1>
         <p className="mt-4 leading-relaxed text-gray-600">
           Set <code className="rounded bg-gray-100 px-1.5 py-0.5">STUDIO_ADMIN_TOKEN</code> in the server environment to enable this dashboard.
           Jobs are never listed publicly. Storage mode: <strong>{studioStorageMode()}</strong>.
         </p>
-      </main>
+      </main></div>
     );
   }
 
   if (!key || key !== expected) {
     return (
-      <main className="mx-auto max-w-2xl px-5 py-24 text-center">
+      <div className="ws-page"><main className="mx-auto max-w-2xl px-5 py-24 text-center">
         <h1 className="text-3xl font-black">Access denied</h1>
         <p className="mt-4 text-gray-600">A valid dashboard key is required.</p>
-      </main>
+      </main></div>
     );
   }
 
@@ -45,7 +46,7 @@ export default async function StudioAdminPage({
   const nowIso = new Date().toISOString();
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12">
+    <div className="ws-page"><main className="mx-auto max-w-5xl px-5 py-12">
       <h1 className="text-3xl font-black">Studio jobs</h1>
       <p className="mt-2 text-sm text-gray-600">
         Storage: {studioStorageMode()} · {jobs.length} job(s). Preview TTL 14 days; retention 90 days, then delete.
@@ -81,6 +82,6 @@ export default async function StudioAdminPage({
           ))}
         </div>
       )}
-    </main>
+    </main></div>
   );
 }

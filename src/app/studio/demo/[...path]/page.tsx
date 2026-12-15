@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Mail, Phone } from "lucide-react";
-import { getTemplate, STUDIO_TEMPLATES, type RenderModel, type StudioTemplate } from "@/lib/studio/core";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTemplate, STUDIO_TEMPLATES, type StudioTemplate, type TemplateSlug } from "@/lib/studio/core";
 import { generatePageMetadata } from "@/lib/metadata";
+import "../../studio.css";
 
 export function generateStaticParams() {
   return STUDIO_TEMPLATES.flatMap((t) => [
@@ -15,25 +16,60 @@ export function generateStaticParams() {
   ]);
 }
 
+// Three materially different design families, reused across industries
+// (recovered from the Dec-12 website-services design system and adapted).
+type Family = "project" | "split" | "catalog";
+
+const FAMILY: Record<TemplateSlug, Family> = {
+  "construction-steel": "project",
+  "building-materials-precast": "project",
+  "engineering-testing": "split",
+  "professional-services": "split",
+  "industrial-equipment": "catalog",
+  trading: "catalog",
+};
+
+const SPECS: Record<TemplateSlug, [string, string][]> = {
+  "engineering-testing": [
+    ["Accreditation scope", "Listed per method, on request"],
+    ["Test methods", "ASTM · EN · ISO · GB as applicable"],
+    ["Reports", "Traceable to sample and instrument"],
+    ["Turnaround", "Confirmed at quotation"],
+  ],
+  "industrial-equipment": [
+    ["Machines", "CNC centers · press brakes"],
+    ["Tolerance focus", "Documented per model"],
+    ["Delivery", "FOB / CIF quotation on request"],
+    ["Support", "Spare parts program"],
+  ],
+  trading: [
+    ["Product lines", "Steel coils · sections · fasteners"],
+    ["Inspection", "Pre-shipment checks available"],
+    ["Documents", "Full export pack per shipment"],
+    ["Markets", "Quoted per destination"],
+  ],
+  "construction-steel": [
+    ["Fabrication", "Cutting · welding · coating"],
+    ["Traceability", "Heat-number linked certificates"],
+    ["Standards", "EN 10204 3.1 documentation"],
+    ["Delivery", "Project-lot packing and marking"],
+  ],
+  "building-materials-precast": [
+    ["Elements", "Panels · slabs · custom molds"],
+    ["Curing", "Controlled, documented cycle"],
+    ["QC", "Batch records per element"],
+    ["Delivery", "Site-sequenced loads"],
+  ],
+  "professional-services": [
+    ["Engagements", "Scoped, written, fixed-fee options"],
+    ["Reporting", "Evidence-based, plain language"],
+    ["Languages", "EN · ES · TH · ZH · AR review"],
+    ["Scheduling", "Confirmed at engagement"],
+  ],
+};
+
 const SECTIONS = ["", "products", "services", "contact"] as const;
 type Section = (typeof SECTIONS)[number];
-
-function modelFor(tpl: StudioTemplate): RenderModel {
-  return {
-    templateSlug: tpl.slug,
-    companyName: tpl.demoCompany,
-    tagline: tpl.demoTaglineEn,
-    language: "en",
-    sections: [
-      { key: "products", title: "Products", items: tpl.demoProducts },
-      { key: "services", title: "Services", items: tpl.demoServices },
-    ],
-    contactLine: "Demo contact - details shown only after a real order",
-    isDraft: false,
-    approvalRequired: false,
-    approvalReasons: [],
-  };
-}
 
 export async function generateMetadata({
   params,
@@ -47,11 +83,64 @@ export async function generateMetadata({
   const suffix = section ? ` - ${section[0].toUpperCase()}${section.slice(1)}` : "";
   return generatePageMetadata({
     title: `${tpl.demoCompany.replace(" (demo)", "")} (Demo)${suffix}`,
-    description: `${tpl.demoTaglineEn} Demo template by SourceRating Studio - fictional company for layout only.`,
+    description: `${tpl.demoTaglineEn} Illustrative template by SourceRating Studio - fictional company.`,
     path: `/studio/demo/${tpl.slug}${section ? `/${section}` : ""}`,
     ogImage: tpl.image,
     noIndex: true,
   });
+}
+
+function Header({ tpl, section }: { tpl: StudioTemplate; section: Section }) {
+  const base = `/studio/demo/${tpl.slug}`;
+  const nav: [string, string, Section][] = [
+    ["Home", base, ""],
+    ["Products", `${base}/products`, "products"],
+    ["Services", `${base}/services`, "services"],
+    ["Contact", `${base}/contact`, "contact"],
+  ];
+  const links = nav.map(([label, href, key]) => (
+    <Link key={key} href={href} aria-current={section === key ? "page" : undefined}>
+      {label}
+    </Link>
+  ));
+  return (
+    <div style={{ background: tpl.accent, color: "#fff" }}>
+      <div className="dc-exit">
+        <span><span className="dc-badge">DEMO</span>&nbsp; Fictional company - design sample by SourceRating Studio.</span>
+        <Link href="/studio">Exit demo <ArrowUpRight size={13} style={{ display: "inline" }} /></Link>
+      </div>
+      <header className="dc-head">
+        <Link href={base} className="dc-brand">
+          {tpl.demoCompany.replace(" (demo)", "")}
+          <small>{tpl.industryEn}</small>
+        </Link>
+        <nav className="dc-nav" aria-label="Demo site">{links}</nav>
+        <details className="dc-menu">
+          <summary>Menu</summary>
+          <nav aria-label="Demo site mobile">{links}</nav>
+        </details>
+      </header>
+    </div>
+  );
+}
+
+function Footer({ tpl }: { tpl: StudioTemplate }) {
+  const base = `/studio/demo/${tpl.slug}`;
+  return (
+    <footer style={{ background: "#101613", color: "#cfd8d2" }}>
+      <div className="dc-wrap dc-foot">
+        <p style={{ fontWeight: 800, color: "#fff" }}>{tpl.demoCompany.replace(" (demo)", "")}</p>
+        <p>Products · Services · Contact on this demo become your real pages with your material.</p>
+        <p style={{ marginTop: 10 }}>
+          <Link href={`${base}/products`} style={{ color: "#fff", fontWeight: 700 }}>Products</Link> ·{" "}
+          <Link href={`${base}/services`} style={{ color: "#fff", fontWeight: 700 }}>Services</Link> ·{" "}
+          <Link href={`${base}/contact`} style={{ color: "#fff", fontWeight: 700 }}>Contact</Link> ·{" "}
+          <Link href="/studio" style={{ color: "#fff", fontWeight: 700 }}>SourceRating Studio</Link>
+        </p>
+        <p style={{ marginTop: 12, opacity: 0.75 }}>Demo photography: {tpl.imageCredit}. Layout sample only - not a client website.</p>
+      </div>
+    </footer>
+  );
 }
 
 export default async function DemoPage({ params }: { params: Promise<{ path: string[] }> }) {
@@ -60,116 +149,155 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
   const section = (path[1] || "") as Section;
   if (!tpl || !SECTIONS.includes(section) || path.length > 2) notFound();
 
-  const model = modelFor(tpl);
+  const family = FAMILY[tpl.slug];
   const base = `/studio/demo/${tpl.slug}`;
-  const nav: [string, string][] = [
-    ["Home", base],
-    ["Products", `${base}/products`],
-    ["Services", `${base}/services`],
-    ["Contact", `${base}/contact`],
-  ];
-  const active = (href: string) => {
-    const seg = href === base ? "" : href.split("/").pop();
-    return seg === section;
-  };
+  const company = tpl.demoCompany.replace(" (demo)", "");
+  const items = section === "services" ? tpl.demoServices : tpl.demoProducts;
+  const specs = SPECS[tpl.slug];
 
   return (
-    <div className="min-h-screen bg-white text-gray-950">
-      <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-          <Link href={base} className="min-w-0">
-            <span className="block text-base font-black leading-tight" style={{ color: tpl.accent }}>
-              {model.companyName.replace(" (demo)", "")}
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Demo template - fictional company</span>
-          </Link>
-          <Link href="/studio" className="shrink-0 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-bold hover:bg-gray-50">
-            SourceRating Studio
-          </Link>
-        </div>
-        <nav aria-label="Demo site" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-5 pb-3">
-          {nav.map(([label, href]) => (
-            <Link
-              key={label}
-              href={href}
-              aria-current={active(href) ? "page" : undefined}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${active(href) ? "text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200"}`}
-              style={active(href) ? { backgroundColor: tpl.accent } : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </header>
+    <div className="ws-page" style={{ background: "#fff", color: "#14181a", fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <Header tpl={tpl} section={section} />
 
-      <main className="mx-auto max-w-5xl px-5 pb-16 pt-8">
-        {section === "" && (
-          <>
-            <div className="relative aspect-[16/9] overflow-hidden rounded-3xl sm:aspect-[21/9]">
-              <Image src={tpl.image} alt={tpl.industryEn} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 1024px" />
+      {section === "" && family === "project" && (
+        <>
+          <div className="dc-hero-project">
+            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={760} priority style={{ width: "100%", height: "min(560px,72vw)", objectFit: "cover" }} />
+            <div className="dc-hero-card" style={{ background: tpl.accent }}>
+              <p className="dc-kicker" style={{ color: "#ffd75e" }}>{tpl.industryEn}</p>
+              <h1>{tpl.demoTaglineEn}</h1>
+              <p style={{ lineHeight: 1.6, opacity: 0.92 }}>{tpl.demoAboutEn}</p>
+              <Link href={`${base}/products`} className="dc-cta" style={{ background: "#fff", color: tpl.accent }}>
+                View products <ArrowRight size={17} />
+              </Link>
             </div>
-            <h1 className="mt-8 text-4xl font-black leading-tight sm:text-5xl">{model.tagline}</h1>
-            <p className="mt-4 max-w-2xl text-lg text-gray-600">{tpl.demoAboutEn}</p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {model.sections.map((s) => (
-                <Link key={s.key} href={`${base}/${s.key}`} className="group rounded-2xl border border-gray-200 p-6 hover:shadow-md">
-                  <h2 className="text-xl font-bold">{s.title}</h2>
-                  <p className="mt-2 text-gray-600">{s.items.join(" · ")}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 font-bold" style={{ color: tpl.accent }}>
-                    View {s.title.toLowerCase()} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          </div>
+          <div className="dc-wrap">
+            <div className="dc-grid c2">
+              {[
+                ["Products", tpl.demoProducts.join(" · "), "products"],
+                ["Services", tpl.demoServices.join(" · "), "services"],
+              ].map(([title, body, key]) => (
+                <Link key={key} href={`${base}/${key}`} className="dc-card" style={{ display: "block", padding: 22 }}>
+                  <h3 style={{ fontSize: 20, fontWeight: 800 }}>{title}</h3>
+                  <p style={{ color: "#5a655f", lineHeight: 1.6, marginTop: 8 }}>{body}</p>
+                  <span style={{ display: "inline-flex", gap: 6, alignItems: "center", marginTop: 14, fontWeight: 800, color: tpl.accent }}>
+                    Open <ArrowRight size={16} />
                   </span>
                 </Link>
               ))}
             </div>
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {(section === "products" || section === "services") && (
-          <>
-            <h1 className="text-4xl font-black">
-              {section === "products" ? "Products" : "Services"} - {model.companyName.replace(" (demo)", "")}
-            </h1>
-            <p className="mt-3 text-gray-600">{tpl.demoAboutEn}</p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-              {model.sections.find((s) => s.key === section)?.items.map((item) => (
-                <li key={item} className="rounded-2xl border border-gray-200 p-6">
-                  <div className="relative mb-4 aspect-[16/8] overflow-hidden rounded-xl bg-gray-100">
-                    <Image src={tpl.image} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 50vw" />
-                  </div>
-                  <h2 className="text-lg font-bold">{item}</h2>
-                  <p className="mt-1 text-sm text-gray-600">Demo item - replaced with your real product or service.</p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        {section === "contact" && (
-          <>
-            <h1 className="text-4xl font-black">Contact</h1>
-            <p className="mt-3 max-w-xl text-gray-600">
-              Real customer previews show your own phone and email here. This demo uses no real contact details.
-            </p>
-            <div className="mt-8 space-y-4">
-              <p className="flex items-center gap-3 rounded-2xl border border-gray-200 p-5">
-                <Phone className="h-5 w-5" style={{ color: tpl.accent }} /> {model.contactLine}
-              </p>
-              <p className="flex items-center gap-3 rounded-2xl border border-gray-200 p-5">
-                <Mail className="h-5 w-5" style={{ color: tpl.accent }} /> Your contact email appears on your real preview.
-              </p>
-              <Link href="/studio/request" className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold text-white" style={{ backgroundColor: tpl.accent }}>
-                Get a free website preview <ArrowRight className="h-5 w-5" />
-              </Link>
+      {section === "" && family === "split" && (
+        <div className="dc-wrap">
+          <div className="dc-split">
+            <div>
+              <p className="dc-kicker" style={{ color: tpl.accent }}>{tpl.industryEn}</p>
+              <h1>{tpl.demoTaglineEn}</h1>
+              <p style={{ lineHeight: 1.65, color: "#4c5752", maxWidth: 520 }}>{tpl.demoAboutEn}</p>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <Link href={`${base}/services`} className="dc-cta" style={{ background: tpl.accent, color: "#fff" }}>
+                  Our services <ArrowRight size={17} />
+                </Link>
+                <Link href={`${base}/contact`} className="dc-cta" style={{ border: `2px solid ${tpl.accent}`, color: tpl.accent }}>
+                  Contact
+                </Link>
+              </div>
             </div>
-          </>
-        )}
-      </main>
+            <Image src={tpl.image} alt={tpl.industryEn} width={960} height={620} priority style={{ width: "100%", height: 380, objectFit: "cover", borderRadius: 6 }} />
+          </div>
+          <table className="dc-spec" style={{ marginBottom: 44 }}>
+            <tbody>
+              {specs.map(([k, v]) => (
+                <tr key={k}><th style={{ width: "38%" }}>{k}</th><td>{v}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <footer className="border-t border-gray-200 py-6">
-        <p className="mx-auto max-w-5xl px-5 text-xs leading-relaxed text-gray-500">
-          Demo by SourceRating Studio. Photo: {tpl.imageCredit}. Layout sample only - not a client website.
-        </p>
-      </footer>
+      {section === "" && family === "catalog" && (
+        <div className="dc-wrap">
+          <div className="dc-catalog-hero">
+            <p className="dc-kicker" style={{ color: tpl.accent }}>{tpl.industryEn}</p>
+            <h1>{tpl.demoTaglineEn}</h1>
+            <p style={{ lineHeight: 1.65, color: "#4c5752" }}>{tpl.demoAboutEn}</p>
+            <Link href={`${base}/products`} className="dc-cta" style={{ background: tpl.accent, color: "#fff" }}>
+              Browse products <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className="dc-grid c3">
+            {tpl.demoProducts.map((p) => (
+              <article key={p} className="dc-card">
+                <Image src={tpl.image} alt="" width={640} height={280} loading="lazy" style={{ width: "100%", height: 180, objectFit: "cover" }} />
+                <div className="dc-card-body">
+                  <h3>{p}</h3>
+                  <p>Full specifications, options and documents are published here on a real site.</p>
+                  <div className="dc-chips"><span>Spec sheet</span><span>RFQ</span></div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(section === "products" || section === "services") && (
+        <div className="dc-wrap">
+          <div style={{ padding: "36px 0 6px" }}>
+            <p className="dc-kicker" style={{ color: tpl.accent }}>{company}</p>
+            <h1 style={{ fontSize: "clamp(28px,4.5vw,44px)", fontWeight: 800, letterSpacing: "-.02em", marginTop: 8 }}>
+              {section === "products" ? "Products" : "Services"}
+            </h1>
+            <p style={{ color: "#5a655f", lineHeight: 1.65, maxWidth: 640, marginTop: 10 }}>{tpl.demoAboutEn}</p>
+          </div>
+          <div className={`dc-grid ${family === "catalog" ? "c3" : "c2"}`}>
+            {items.map((item, i) => (
+              <article key={item} className="dc-card">
+                <Image src={tpl.image} alt="" width={640} height={280} loading="lazy" style={{ width: "100%", height: 180, objectFit: "cover" }} />
+                <div className="dc-card-body">
+                  <p className="dc-kicker" style={{ color: tpl.accent }}>0{i + 1}</p>
+                  <h3>{item}</h3>
+                  <p>Demo entry - replaced with your real {section === "products" ? "product, specifications and documents" : "service, scope and deliverables"}.</p>
+                  <div className="dc-chips">
+                    <span>{specs[i % specs.length][1]}</span>
+                    <span>Enquire</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          <table className="dc-spec" style={{ marginBottom: 48 }}>
+            <tbody>
+              {specs.map(([k, v]) => (
+                <tr key={k}><th style={{ width: "38%" }}>{k}</th><td>{v}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {section === "contact" && (
+        <div className="dc-wrap" style={{ padding: "40px 20px 56px" }}>
+          <p className="dc-kicker" style={{ color: tpl.accent }}>{company}</p>
+          <h1 style={{ fontSize: "clamp(28px,4.5vw,44px)", fontWeight: 800, marginTop: 8 }}>Contact</h1>
+          <p style={{ color: "#5a655f", lineHeight: 1.65, maxWidth: 620, marginTop: 12 }}>
+            On a real customer site this page carries the company phone, email and enquiry form. This demo uses no real contact details.
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 22 }}>
+            <Link href="/studio/request" className="dc-cta" style={{ background: tpl.accent, color: "#fff" }}>
+              Get a free website preview <ArrowRight size={17} />
+            </Link>
+            <Link href={base} className="dc-cta" style={{ border: `2px solid ${tpl.accent}`, color: tpl.accent }}>
+              Back to demo home
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <Footer tpl={tpl} />
     </div>
   );
 }
