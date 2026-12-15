@@ -507,14 +507,17 @@ export default {
         shellUrl.pathname = "/studio/preview/preview.html";
         assetReq = new Request(shellUrl.toString(), req);
       }
-      // Follow asset clean-URL redirects internally so the browser URL
-      // (which may carry a preview token) is preserved.
+      // Follow asset clean-URL redirects internally ONLY for the preview
+      // rewrite, so the browser URL (carrying the token) is preserved.
+      // Normal routes: return the asset response as-is (browser follows).
       let assetRes = await env.ASSETS.fetch(assetReq);
-      let hops = 0;
-      while ([301, 302, 307, 308].includes(assetRes.status) && hops++ < 3) {
-        const loc = assetRes.headers.get("Location");
-        if (!loc) break;
-        assetRes = await env.ASSETS.fetch(new Request(new URL(loc, req.url).toString(), req));
+      if (assetReq !== req) {
+        let hops = 0;
+        while ([301, 302, 307, 308].includes(assetRes.status) && hops++ < 3) {
+          const loc = assetRes.headers.get("Location");
+          if (!loc) break;
+          assetRes = await env.ASSETS.fetch(new Request(new URL(loc, req.url).toString(), req));
+        }
       }
       if (assetRes.status !== 404) {
         const headers = new Headers(assetRes.headers);
