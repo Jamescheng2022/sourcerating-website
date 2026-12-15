@@ -507,7 +507,7 @@ export default {
         const res = await fetchAsset("/studio/preview/preview.html");
         if (res.status === 200) return serveBuffer(await res.arrayBuffer(), "text/html; charset=utf-8");
       } else if (isDocument) {
-        const clean = url.pathname.replace(/^\/+/, "");
+        const clean = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
         const candidates = clean === "" ? ["/index.html"] : [`/${clean}.html`, `/${clean}/index.html`, url.pathname];
         for (const candidate of candidates) {
           const res = await fetchAsset(candidate);
