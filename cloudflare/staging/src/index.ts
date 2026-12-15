@@ -500,7 +500,7 @@ export default {
     // routes like /studio/admin; synthetic fetches serve content directly).
     if (env.ASSETS && !url.pathname.startsWith("/api/")) {
       const isDocument = (req.headers.get("Sec-Fetch-Dest") || "") === "document" || (req.headers.get("Accept") || "").includes("text/html");
-      const fetchAsset = async (path: string) => env.ASSETS!.fetch(new Request(new URL(path, url.origin).toString(), { headers: { Accept: "text/html,application/xhtml+xml" } }));
+      const fetchAsset = async (path: string) => env.ASSETS!.fetch(new Request(new URL(path, url.origin).toString(), { headers: { "x-assets-internal": "1" } }));
       const serveBuffer = (buf: ArrayBuffer, contentType: string) =>
         new Response(buf, { status: 200, headers: { "Content-Type": contentType, "X-Robots-Tag": "noindex, nofollow, noarchive" } });
       if (/^\/studio\/preview\/[^/]+\/?$/.test(url.pathname) || url.pathname === "/studio/preview" || url.pathname === "/studio/preview/") {
