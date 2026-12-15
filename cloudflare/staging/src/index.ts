@@ -18,6 +18,7 @@ import {
 export interface Env {
   DB: D1Database;
   FILES: R2Bucket;
+  ASSETS?: Fetcher;
   STUDIO_PREVIEW_SECRET?: string;
   STUDIO_ADMIN_TOKEN?: string;
   STAGING_ACCESS_KEY?: string;
@@ -375,6 +376,26 @@ export default {
       return new Response(obj.body, { headers: { "Content-Type": mimeFor(name), "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
     }
 
+    // Static UI (statically exported app) served from Workers Assets.
+    // Preview tokens are dynamic: serve the prerendered placeholder shell.
+    if (env.ASSETS && !url.pathname.startsWith("/api/")) {
+      let assetReq = req;
+      if (/^\/studio\/preview\/[^/]+\/?$/.test(url.pathname)) {
+        const shellUrl = new URL(req.url);
+        shellUrl.pathname = "/studio/preview/preview.html";
+        assetReq = new Request(shellUrl.toString(), req);
+      } else if (url.pathname === "/studio/preview" || url.pathname === "/studio/preview/") {
+        const shellUrl = new URL(req.url);
+        shellUrl.pathname = "/studio/preview/preview.html";
+        assetReq = new Request(shellUrl.toString(), req);
+      }
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      if (assetRes.status !== 404) {
+        const headers = new Headers(assetRes.headers);
+        headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+        return new Response(assetRes.body, { status: assetRes.status, headers });
+      }
+    }
     return json({ error: "Not found.", service: "sr-studio-staging", routes: ["/api/studio/intake", "/api/studio/admin/jobs", "/api/studio/admin/action", "/api/studio/preview-data", "/api/studio/preview-action", "/api/studio/preview-file", "/api/studio/admin-file", "/api/studio/ingest/email"] }, 404, req);
   },
 

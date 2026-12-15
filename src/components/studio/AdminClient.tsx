@@ -8,18 +8,31 @@ import { AdminActions } from "./AdminActions";
 export function AdminClient({ adminKey, configured }: { adminKey: string; configured: boolean }) {
   const [jobs, setJobs] = useState<StudioJob[] | null>(null);
   const [error, setError] = useState("");
+  const [effectiveKey, setEffectiveKey] = useState(adminKey);
+  const [effectiveConfigured, setEffectiveConfigured] = useState(configured);
 
   useEffect(() => {
-    if (!configured) return;
-    apiFetch(`/api/studio/admin/jobs?key=${encodeURIComponent(adminKey)}`, {
-      headers: { "x-studio-admin-key": adminKey },
+    // Static builds have no server env: take the key from the URL (?key=…).
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("key") || "";
+      if (fromUrl) {
+        setEffectiveKey(fromUrl);
+        setEffectiveConfigured(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    if (!effectiveConfigured || !effectiveKey) return;
+    apiFetch(`/api/studio/admin/jobs?key=${encodeURIComponent(effectiveKey)}`, {
+      headers: { "x-studio-admin-key": effectiveKey },
     })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unauthorized"))))
       .then((data) => setJobs(data.jobs as StudioJob[]))
       .catch(() => setError("unauthorized"));
-  }, [adminKey, configured]);
+  }, [effectiveKey, effectiveConfigured]);
 
-  if (!configured) {
+  if (!effectiveConfigured) {
     return (
       <main className="mx-auto max-w-2xl px-5 py-24">
         <h1 className="text-3xl font-black">Job dashboard not configured</h1>
@@ -69,7 +82,7 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
                 <div><dt className="inline font-semibold">Delete after: </dt><dd className="inline">{new Date(job.deleteAfter).toLocaleDateString("en-GB")}</dd></div>
               </dl>
               <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-                <AdminActions jobId={job.id} adminKey={adminKey} />
+                <AdminActions jobId={job.id} adminKey={effectiveKey} />
                 {job.outbox ? (
                   <p className="text-sm text-gray-700"><strong>Email:</strong> {job.outbox.status} · attempts {job.outbox.attempts} · to {job.outbox.to}{job.outbox.error ? ` · ${job.outbox.error}` : ""}</p>
                 ) : null}
@@ -78,7 +91,7 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
                     <strong>Materials:</strong>{" "}
                     {job.acceptedAttachments.map((name) => (
                       <span key={name} style={{ marginInlineEnd: 10, display: "inline-block" }}>
-                        <a href={apiUrl(`/api/studio/admin-file?key=${encodeURIComponent(adminKey)}&jobId=${job.id}&name=${encodeURIComponent(name)}`)} style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{name}</a>
+                        <a href={apiUrl(`/api/studio/admin-file?key=${encodeURIComponent(effectiveKey)}&jobId=${job.id}&name=${encodeURIComponent(name)}`)} style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{name}</a>
                       </span>
                     ))}
                   </p>

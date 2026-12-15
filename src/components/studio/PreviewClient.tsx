@@ -7,7 +7,9 @@ import { getTemplate, type StudioJob } from "@/lib/studio/core";
 import { apiFetch, apiUrl } from "@/lib/studio/api-base";
 import { PreviewActions } from "./PreviewActions";
 
-export function PreviewClient({ token }: { token: string }) {
+export function PreviewClient({ token: tokenProp }: { token: string }) {
+  // Static exports prerender a placeholder token; the real token is the URL segment.
+  const token = tokenProp !== "preview" ? tokenProp : (typeof window !== "undefined" ? window.location.pathname.split("/").filter(Boolean).pop() || tokenProp : tokenProp);
   const [job, setJob] = useState<StudioJob | null>(null);
   const [error, setError] = useState(false);
 

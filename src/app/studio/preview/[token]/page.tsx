@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { PreviewClient } from "@/components/studio/PreviewClient";
 import "../../studio.css";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return [{ token: "preview" }];
+}
 
 export const metadata: Metadata = {
   title: "Private preview | SourceRating Studio",
