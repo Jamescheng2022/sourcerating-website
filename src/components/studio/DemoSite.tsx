@@ -415,7 +415,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                   </article>
                 ))}
               </div>
-              <Link href={`${prefix}/request`} className="mx-glass-cta">{dict.dGetPreview}</Link>
+              <Link href={`${prefix}/request?template=${tpl.slug}`} className="mx-glass-cta">{dict.dGetPreview}</Link>
             </div>
           </div>
         </>
@@ -472,7 +472,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{company}</p>
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, margin: "8px 0" }}>{dict.dContact}</h1>
             <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620 }}>{dict.dContactBody}</p>
-            <Link href={`${prefix}/request`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
+            <Link href={`${prefix}/request?template=${tpl.slug}`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
               {dict.dGetPreview} <ArrowRight size={17} />
             </Link>
           </div>

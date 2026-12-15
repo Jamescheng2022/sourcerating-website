@@ -28,3 +28,13 @@ STUDIO_MAIL_MODE = "sandbox"
 STUDIO_ENABLED = "true"
 STUDIO_ENVIRONMENT = "staging"
 MAIL_INGEST_ENABLED = "false"
+# Stamped by scripts/studio/deploy-worker.mjs from the committed git SHA.
+# A manual deploy keeps the placeholder and /api/studio/version reports it,
+# which makes an unverified deployment obvious instead of silently "unknown".
+STUDIO_BUILD_SHA = "unset"
+
+# Exposes the Cloudflare Worker version id to /api/studio/version so a
+# deployment can be identified without any custom bookkeeping.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+

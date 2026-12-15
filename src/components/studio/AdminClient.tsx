@@ -5,18 +5,16 @@ import type { StudioJob } from "@/lib/studio/core";
 import { apiFetch, apiUrl } from "@/lib/studio/api-base";
 import { AdminActions } from "./AdminActions";
 
-export function AdminClient({ adminKey, configured }: { adminKey: string; configured: boolean }) {
+export function AdminClient({ configured }: { configured: boolean }) {
   const [jobs, setJobs] = useState<StudioJob[] | null>(null);
   const [error, setError] = useState("");
-  const effectiveKey = adminKey;
   const [effectiveConfigured] = useState(configured);
 
   useEffect(() => {
-    // Always attempt: worker deployments authenticate via session cookie,
-    // local app via the server-passed admin key header.
-    apiFetch(`/api/studio/admin/jobs${effectiveKey ? `?key=${encodeURIComponent(effectiveKey)}` : ""}`, {
-      headers: effectiveKey ? { "x-studio-admin-key": effectiveKey } : {},
-    })
+    // Authentication is the server-side session cookie (staging Worker).
+    // The admin token header stays available for scripts/machines only; the
+    // browser never carries it and it is never placed in a URL.
+    apiFetch("/api/studio/admin/jobs")
       .then(async (r) => {
         if (r.status === 503) throw new Error("unconfigured");
         if (!r.ok) throw new Error("unauthorized");
@@ -24,14 +22,14 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
       })
       .then((data) => setJobs(data.jobs as StudioJob[]))
       .catch((e) => setError(e instanceof Error ? e.message : "unauthorized"));
-  }, [effectiveKey]);
+  }, []);
 
   if (!effectiveConfigured && error === "unconfigured") {
     return (
       <main className="mx-auto max-w-2xl px-5 py-24">
-        <h1 className="text-3xl font-black">Job dashboard not configured</h1>
+        <h1 className="text-3xl font-black">Job dashboard not available</h1>
         <p className="mt-4 leading-relaxed text-gray-600">
-          Set <code className="rounded bg-gray-100 px-1.5 py-0.5">STUDIO_ADMIN_TOKEN</code> in the server environment to enable this dashboard. Jobs are never listed publicly.
+          This deployment has no durable Studio backend, so the dashboard is disabled. The Studio service runs on its isolated staging Worker, where access is a server-side administrator session.
         </p>
       </main>
     );
@@ -40,9 +38,9 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
     return (
       <main className="mx-auto max-w-2xl px-5 py-24 text-center">
         <h1 className="text-3xl font-black">Access denied</h1>
-        <p className="mt-4 text-gray-600">A valid dashboard key or admin sign-in is required.</p>
+        <p className="mt-4 text-gray-600">A valid administrator sign-in is required.</p>
         <p className="mt-6">
-          <a href="/auth/login?next=/studio/admin" style={{ fontWeight: 800, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 4 }}>Sign in (staging admin)</a>
+          <a href="/auth/login?next=/studio/admin" style={{ fontWeight: 800, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 4 }}>Sign in</a>
         </p>
       </main>
     );
@@ -79,7 +77,7 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
                 <div><dt className="inline font-semibold">Delete after: </dt><dd className="inline">{new Date(job.deleteAfter).toLocaleDateString("en-GB")}</dd></div>
               </dl>
               <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-                <AdminActions jobId={job.id} adminKey={effectiveKey} />
+                <AdminActions jobId={job.id} />
                 {job.outbox ? (
                   <p className="text-sm text-gray-700"><strong>Email:</strong> {job.outbox.status} · attempts {job.outbox.attempts} · to {job.outbox.to}{job.outbox.error ? ` · ${job.outbox.error}` : ""}</p>
                 ) : null}
@@ -88,7 +86,7 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
                     <strong>Materials:</strong>{" "}
                     {job.acceptedAttachments.map((name) => (
                       <span key={name} style={{ marginInlineEnd: 10, display: "inline-block" }}>
-                        <a href={apiUrl(`/api/studio/admin-file?key=${encodeURIComponent(effectiveKey)}&jobId=${job.id}&name=${encodeURIComponent(name)}`)} style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{name}</a>
+                        <a href={apiUrl(`/api/studio/admin-file?jobId=${job.id}&name=${encodeURIComponent(name)}`)} style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{name}</a>
                       </span>
                     ))}
                   </p>

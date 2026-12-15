@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { apiFetch } from "@/lib/studio/api-base";
 
-export function AdminActions({ jobId, adminKey }: { jobId: string; adminKey: string }) {
+export function AdminActions({ jobId }: { jobId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>("");
 
   async function act(action: string) {
     setBusy(true);
     setMessage("");
+    // Auth is the server-side session cookie; the CSRF header is added by
+    // apiFetch from the sr_csrf cookie. No admin key is ever sent from the
+    // browser or placed in a URL.
     const res = await apiFetch("/api/studio/admin/action", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-studio-admin-key": adminKey },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobId, action }),
     }).catch(() => null);
     const body = await res?.json().catch(() => null);

@@ -1,6 +1,11 @@
 import type { MetadataRoute } from "next";
 import { blogPosts } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
+import { studioEnabled } from "@/lib/studio/availability";
+
+// Metadata routes are generated at build time; declaring them static keeps the
+// same file valid for the staging static export (`output: "export"`).
+export const dynamic = "force-static";
 
 const staticRoutes = [
   ["/", "weekly", 1],
@@ -22,13 +27,19 @@ const staticRoutes = [
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages: MetadataRoute.Sitemap = staticRoutes.map(
-    ([path, changeFrequency, priority]) => ({
-      url: `${siteConfig.url}${path}`,
-      changeFrequency,
-      priority,
-    }),
-  );
+  // The Studio service is advertised only when it is actually enabled with a
+  // durable backend; otherwise the demo pages stay reachable but unlisted.
+  const studioRoutes = new Set(["/studio", "/studio/request"]);
+  const enabled = studioEnabled();
+  const pages: MetadataRoute.Sitemap = staticRoutes
+    .filter(([path]) => enabled || !studioRoutes.has(path))
+    .map(
+      ([path, changeFrequency, priority]) => ({
+        url: `${siteConfig.url}${path}`,
+        changeFrequency,
+        priority,
+      }),
+    );
 
   const posts: MetadataRoute.Sitemap = blogPosts.map((post) => ({
     url: `${siteConfig.url}/blog/${post.slug}`,

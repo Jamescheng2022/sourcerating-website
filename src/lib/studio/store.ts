@@ -5,14 +5,11 @@ import type { StudioJob } from "./core";
 // Local dry-run storage adapter. Production must replace this with the
 // private R2 bucket + D1 (or equivalent) adapter documented in
 // docs/studio/README.md; the job JSON shape is storage-agnostic.
-
-export function studioStorageMode(): string {
-  return process.env.STUDIO_STORAGE_MODE || "local-dry-run";
-}
-
-export function studioEnabled(): boolean {
-  return process.env.STUDIO_ENABLED !== "false";
-}
+//
+// Fail-closed policy (explicit opt-in + durable backend) lives in
+// ./availability so the sitemap, Footer and route handlers can share it
+// without pulling node:fs into their module graph.
+export { studioEnabled, studioStorageMode, studioStorageIsDurable } from "./availability";
 
 function dataDir(): string {
   return process.env.STUDIO_DATA_DIR || path.join(process.cwd(), "data", "studio-jobs");

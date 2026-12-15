@@ -96,15 +96,20 @@ test("duplicate Message-IDs are idempotent across batches", () => {
   assert.equal(second.duplicates.length, 2);
 });
 
-test("office files accepted with ZIP magic, mismatched office content quarantined", () => {
+test("office files require a real OOXML package, mismatched office content quarantined", () => {
+  // Round 12: a bare ZIP magic is no longer enough. Real .docx/.xlsx/.pptx
+  // start with the [Content_Types].xml entry at byte 30 of the archive.
+  const contentTypes = Buffer.from("[Content_Types].xml", "utf8").toString("hex");
+  const ooxml = "504b0304" + "00".repeat(26) + contentTypes;
   const { accepted, quarantined } = validateAttachments([
-    { name: "catalog.docx", sizeBytes: 5000, headHex: "504b0304" },
-    { name: "prices.xlsx", sizeBytes: 5000, headHex: "504b0304" },
+    { name: "catalog.docx", sizeBytes: 5000, headHex: ooxml },
+    { name: "prices.xlsx", sizeBytes: 5000, headHex: ooxml },
     { name: "fake.pptx", sizeBytes: 5000, headHex: "4d5a9000" },
+    { name: "ziponly.docx", sizeBytes: 5000, headHex: "504b0304" },
     { name: "data.csv", sizeBytes: 500, headHex: "" },
   ]);
   assert.deepEqual(accepted.map((f) => f.name), ["catalog.docx", "prices.xlsx", "data.csv"]);
-  assert.deepEqual(quarantined.map((q) => q.name), ["fake.pptx"]);
+  assert.deepEqual(quarantined.map((q) => q.name), ["fake.pptx", "ziponly.docx"]);
 });
 
 test("workflow transitions are idempotent and versioned", () => {

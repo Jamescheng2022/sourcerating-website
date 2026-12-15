@@ -50,8 +50,17 @@ export async function POST(request: Request) {
   if (!studioEnabled()) {
     return NextResponse.json({ error: "Studio intake is temporarily paused. Please try again later." }, { status: 503 });
   }
-  const contentLength = Number(request.headers.get("content-length") || "0");
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  const declaredHeader = request.headers.get("content-length");
+  if (declaredHeader === null) {
+    // Chunked/undeclared bodies would be buffered before the cumulative cap
+    // could be enforced. Fail closed (same rule as the Worker).
+    return NextResponse.json({ error: "Content-Length is required for submissions (max 25 MB)." }, { status: 411 });
+  }
+  const contentLength = Number(declaredHeader);
+  if (!Number.isFinite(contentLength) || contentLength < 0) {
+    return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
+  }
+  if (contentLength > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "The submission is too large (max 25 MB)." }, { status: 413 });
   }
   if (!sameOrigin(request)) {
@@ -70,11 +79,18 @@ export async function POST(request: Request) {
   try {
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
+      let totalFileBytes = 0;
       for (const [key, value] of form.entries()) {
         if (key === "files") {
           if (value instanceof File && value.size > 0) {
+            totalFileBytes += value.size;
+            if (totalFileBytes > 25 * 1024 * 1024) {
+              return NextResponse.json({ error: "The submission is too large (max 25 MB)." }, { status: 413 });
+            }
             const bytes = new Uint8Array(await value.arrayBuffer());
-            const headHex = [...bytes.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+            // 160 bytes covers the OOXML check ([Content_Types].xml starts at
+            // byte 30 of a real .docx/.xlsx/.pptx) as well as all magic bytes.
+            const headHex = [...bytes.slice(0, 160)].map((b) => b.toString(16).padStart(2, "0")).join("");
             attachments.push({ name: value.name.slice(0, 200), sizeBytes: value.size, headHex });
             rawFiles.push({ name: value.name.slice(0, 200), bytes });
           }

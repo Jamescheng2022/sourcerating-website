@@ -27,16 +27,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function LocalizedRequestPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ template?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const code = locale as LocaleCode;
   const dict = getDict(code);
-  const { template } = await searchParams;
+  // `?template=` is resolved in StudioRequestForm on the client: this page is
+  // prerendered for the static export, where server searchParams are not
+  // available. The form still preselects from the URL and the saved draft.
   return (
     <div className="ws-page ws-studio" dir={localeDir(code)} lang={code} style={{ background: "#f6f5f1" }}>
       <header className="st-nav">
@@ -56,7 +56,7 @@ export default async function LocalizedRequestPage({
       </section>
       <section className="mx-auto max-w-3xl px-5 py-12">
         <Suspense fallback={null}>
-          <StudioRequestForm locale={code} initialTemplate={template} privacyHref={`/studio/${code}/privacy`} />
+          <StudioRequestForm locale={code} privacyHref={`/studio/${code}/privacy`} />
         </Suspense>
       </section>
     </div>

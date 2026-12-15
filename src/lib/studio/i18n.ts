@@ -29,6 +29,129 @@ export function localeDir(code: LocaleCode): "ltr" | "rtl" {
   return RTL_LOCALES.includes(code) ? "rtl" : "ltr";
 }
 
+// Preview chrome strings (not part of the marketing dictionary). Placeholders
+// in braces are replaced by the preview component; this keeps every visible
+// string in the private preview localized, including RTL locales.
+export interface PreviewChrome {
+  banner: string;
+  revisionLine: string;
+  confirmPrefix: string;
+  footer: string;
+  lastNote: string;
+  photo: string;
+}
+
+export const PREVIEW_CHROME: Record<LocaleCode, PreviewChrome> = {
+  en: {
+    banner: "Private preview · expires {date}",
+    revisionLine: "Revision {revision} · Prepared from material you supplied on {date}.",
+    confirmPrefix: "Before publishing we will confirm with you:",
+    footer: "Private preview by SourceRating Studio. This page is unguessable, unindexed and expires automatically.",
+    lastNote: "Your last note",
+    photo: "Photo: {credit}.",
+  },
+  es: {
+    banner: "Vista previa privada · caduca el {date}",
+    revisionLine: "Revisión {revision} · Preparado con el material que envió el {date}.",
+    confirmPrefix: "Antes de publicar, confirmaremos con usted:",
+    footer: "Vista previa privada de SourceRating Studio. Esta página no se puede adivinar, no está indexada y caduca automáticamente.",
+    lastNote: "Su última nota",
+    photo: "Foto: {credit}.",
+  },
+  zh: {
+    banner: "私人预览 · 有效期至 {date}",
+    revisionLine: "版本 {revision} · 根据您于 {date} 提供的材料制作。",
+    confirmPrefix: "发布前我们将与您确认：",
+    footer: "SourceRating Studio 私人预览。此页面无法猜测、不会被索引，并会自动过期。",
+    lastNote: "您最近的备注",
+    photo: "图片：{credit}。",
+  },
+  ar: {
+    banner: "معاينة خاصة · تنتهي في {date}",
+    revisionLine: "المراجعة {revision} · أُعدّت من المواد التي قدّمتها في {date}.",
+    confirmPrefix: "قبل النشر سنؤكد معك:",
+    footer: "معاينة خاصة من SourceRating Studio. هذه الصفحة غير قابلة للتخمين وغير مفهرسة وتنتهي تلقائيًا.",
+    lastNote: "ملاحظتك الأخيرة",
+    photo: "الصورة: {credit}.",
+  },
+  fa: {
+    banner: "پیش‌نمایش خصوصی · انقضا در {date}",
+    revisionLine: "نسخه {revision} · تهیه‌شده از مطالبی که در {date} ارسال کردید.",
+    confirmPrefix: "پیش از انتشار با شما تأیید می‌کنیم:",
+    footer: "پیش‌نمایش خصوصی از SourceRating Studio. این صفحه غیرقابل حدس، ایندکس‌نشده و خودکار منقضی می‌شود.",
+    lastNote: "آخرین یادداشت شما",
+    photo: "عکس: {credit}.",
+  },
+  ru: {
+    banner: "Личное превью · действует до {date}",
+    revisionLine: "Ревизия {revision} · Подготовлено из материалов, отправленных {date}.",
+    confirmPrefix: "Перед публикацией мы согласуем с вами:",
+    footer: "Личное превью SourceRating Studio. Эту страницу нельзя угадать, она не индексируется и истекает автоматически.",
+    lastNote: "Ваша последняя заметка",
+    photo: "Фото: {credit}.",
+  },
+  th: {
+    banner: "ตัวอย่างส่วนตัว · หมดอายุ {date}",
+    revisionLine: "ฉบับแก้ไข {revision} · จัดทำจากวัสดุที่คุณส่งเมื่อ {date}",
+    confirmPrefix: "ก่อนเผยแพร่ เราจะยืนยันกับคุณ:",
+    footer: "ตัวอย่างส่วนตัวโดย SourceRating Studio หน้านี้คาดเดาไม่ได้ ไม่ถูกจัดทำดัชนี และหมดอายุอัตโนมัติ",
+    lastNote: "บันทึกล่าสุดของคุณ",
+    photo: "ภาพ: {credit}",
+  },
+  pt: {
+    banner: "Pré-visualização privada · expira em {date}",
+    revisionLine: "Revisão {revision} · Preparado com o material que enviou em {date}.",
+    confirmPrefix: "Antes de publicar, confirmaremos consigo:",
+    footer: "Pré-visualização privada da SourceRating Studio. Esta página não é adivinhável, não está indexada e expira automaticamente.",
+    lastNote: "A sua última nota",
+    photo: "Foto: {credit}.",
+  },
+  fr: {
+    banner: "Aperçu privé · expire le {date}",
+    revisionLine: "Révision {revision} · Préparé à partir des éléments que vous avez envoyés le {date}.",
+    confirmPrefix: "Avant publication, nous confirmerons avec vous :",
+    footer: "Aperçu privé par SourceRating Studio. Cette page n'est pas devinable, n'est pas indexée et expire automatiquement.",
+    lastNote: "Votre dernière note",
+    photo: "Photo : {credit}.",
+  },
+  tr: {
+    banner: "Özel önizleme · {date} tarihinde sona erer",
+    revisionLine: "Revizyon {revision} · {date} tarihinde gönderdiğiniz materyalden hazırlandı.",
+    confirmPrefix: "Yayınlamadan önce sizinle teyit edeceğiz:",
+    footer: "SourceRating Studio özel önizlemesi. Bu sayfa tahmin edilemez, dizine eklenmez ve otomatik olarak sona erer.",
+    lastNote: "Son notunuz",
+    photo: "Fotoğraf: {credit}.",
+  },
+  ur: {
+    banner: "نجی پیشگی جھلک · {date} کو ختم",
+    revisionLine: "نظرثانی {revision} · آپ کی {date} کو بھیجی گئی معلومات سے تیار شدہ۔",
+    confirmPrefix: "اشاعت سے پہلے ہم آپ سے تصدیق کریں گے:",
+    footer: "SourceRating Studio کی نجی پیشگی جھلک۔ یہ صفحہ اندازہ نہیں لگایا جا سکتا، انڈیکس نہیں ہوتا اور خودکار طور پر ختم ہو جاتا ہے۔",
+    lastNote: "آپ کا آخری نوٹ",
+    photo: "تصویر: {credit}",
+  },
+  id: {
+    banner: "Pratinjau privat · kedaluwarsa {date}",
+    revisionLine: "Revisi {revision} · Disiapkan dari materi yang Anda kirim pada {date}.",
+    confirmPrefix: "Sebelum menerbitkan, kami akan mengonfirmasi dengan Anda:",
+    footer: "Pratinjau privat oleh SourceRating Studio. Halaman ini tidak dapat ditebak, tidak terindeks, dan kedaluwarsa otomatis.",
+    lastNote: "Catatan terakhir Anda",
+    photo: "Foto: {credit}.",
+  },
+  vi: {
+    banner: "Bản xem trước riêng tư · hết hạn {date}",
+    revisionLine: "Bản sửa đổi {revision} · Chuẩn bị từ tài liệu bạn gửi ngày {date}.",
+    confirmPrefix: "Trước khi xuất bản, chúng tôi sẽ xác nhận với bạn:",
+    footer: "Bản xem trước riêng tư của SourceRating Studio. Trang này không thể đoán, không được lập chỉ mục và tự động hết hạn.",
+    lastNote: "Ghi chú cuối của bạn",
+    photo: "Ảnh: {credit}.",
+  },
+};
+
+export function getPreviewChrome(code: LocaleCode): PreviewChrome {
+  return PREVIEW_CHROME[code] ?? PREVIEW_CHROME.en;
+}
+
 export interface StudioDict {
   navWork: string; navTemplates: string; navIncluded: string; navPricing: string; navBrief: string; navCta: string;
   heroKicker: string; heroTitleA: string; heroTitleB: string; heroSub: string; heroCta1: string; heroCta2: string;
@@ -71,8 +194,8 @@ const base: Record<LocaleCode, StudioDict> = {
     galKicker: "Template collection", galTitle: "Open a demo. It behaves like a real site.",
     galSub: "Real rendered previews of the six live demos - desktop and mobile.", openDemo: "Open demo", choose: "Choose this direction", demoWord: "Demo",
     caseKicker: "Actual work", caseTitle: "Real sites, live today.",
-    anthaiBadge: "Công ty trong tập đoàn · Trang trực tuyến", anthaiBody: "Engineering testing, steel structures and industrial procurement - multilingual, project-led design.", anthaiLink: "Visit an-thai.com",
-    newmedaBadge: "Dự án của tập đoàn · Trang xem trước trực tuyến", newmedaBody: "Precast concrete supplies and steel coils: specification-led product pages with an RFQ cart, in English and Spanish.", newmedaLink: "Open the NEWMEDA preview",
+    anthaiBadge: "Group company · Live site", anthaiBody: "Engineering testing, steel structures and industrial procurement - multilingual, project-led design.", anthaiLink: "Visit an-thai.com",
+    newmedaBadge: "Group project · Preview site", newmedaBody: "Precast concrete supplies and steel coils: specification-led product pages with an RFQ cart, in English and Spanish.", newmedaLink: "Open the NEWMEDA preview",
     incKicker: "What's included", incTitle: "One website, properly launched",
     inc1t: "Design & build", inc1b: "A mobile-first website from a proven template, adapted to your brand, products and projects.",
     inc2t: "Multilingual content", inc2b: "Your content in the languages your buyers read - including full right-to-left layouts for Arabic, Persian and Urdu.",
@@ -128,7 +251,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "How it is used",
     privUse: "Solely to prepare your free preview, contact you about it, and compile statistics stripped of personal data. It is never sold or used for advertising.",
     privStoreH: "Storage, access and retention",
-    privStore: "Submissions are stored in access-controlled storage available only to the small Studio team. Preview links expire after 14 days; job data is deleted after 90 days. This Cloudflare preview build collects nothing at all — submissions are disabled here.",
+    privStore: "Submissions are stored in access-controlled storage available only to the small Studio team. Preview links expire after 14 days; job data is deleted after 90 days.",
     privEmailH: "Email handling",
     privEmail: "We reply only to the email address you submitted from. Our production mailbox and verified sender are being provisioned; until then this preview page is the only way to view the service, and the live form (in the main application) is the way to send a request.",
     privOwnerH: "Decisions still owned by us",
@@ -223,7 +346,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Cómo se usa",
     privUse: "Únicamente para preparar su vista previa gratuita, contactarle sobre ella y elaborar estadísticas sin datos personales. Nunca se vende ni se usa para publicidad.",
     privStoreH: "Almacenamiento, acceso y retención",
-    privStore: "Las solicitudes se guardan en almacenamiento con acceso controlado, solo para el pequeño equipo de Studio. Los enlaces de vista previa caducan a los 14 días; los datos del trabajo se eliminan a los 90 días. Esta versión de vista previa de Cloudflare no recopila nada: los envíos están desactivados aquí.",
+    privStore: "Las solicitudes se guardan en almacenamiento con acceso controlado, solo para el pequeño equipo de Studio. Los enlaces de vista previa caducan a los 14 días; los datos del trabajo se eliminan a los 90 días.",
     privEmailH: "Manejo del correo",
     privEmail: "Respondemos solo a la dirección desde la que envió. Nuestro buzón de producción y remitente verificado están en aprovisionamiento; hasta entonces esta página de vista previa es la única forma de ver el servicio, y el formulario en vivo (en la aplicación principal) es la vía para enviar una solicitud.",
     privOwnerH: "Decisiones aún pendientes",
@@ -318,7 +441,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "用途",
     privUse: "仅用于制作您的免费预览、就此与您联系，并编制不含个人数据的统计。绝不出售，也不用于广告。",
     privStoreH: "存储、访问与保留",
-    privStore: "提交内容存储在访问受控的存储中，仅 Studio 小团队可访问。预览链接 14 天后过期；任务数据 90 天后删除。本 Cloudflare 预览构建不收集任何内容——此处提交已禁用。",
+    privStore: "提交内容存储在访问受控的存储中，仅 Studio 小团队可访问。预览链接 14 天后过期；任务数据 90 天后删除。",
     privEmailH: "邮件处理",
     privEmail: "我们仅回复您提交时使用的邮箱。我们的正式邮箱与已验证发件人正在开通中；在那之前，本预览页面是查看服务的唯一方式，正式应用中的表单是提交申请的途径。",
     privOwnerH: "仍由我们决定的事项",
@@ -413,7 +536,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "كيف تُستخدم",
     privUse: "فقط لإعداد معاينتك المجانية والاتصال بك بشأنها وإعداد إحصاءات خالية من البيانات الشخصية. لا تُباع أبدًا ولا تُستخدم في الإعلان.",
     privStoreH: "التخزين والوصول والاحتفاظ",
-    privStore: "تُحفظ الطلبات في تخزين خاضع للتحكم في الوصول، متاح فقط لفريق Studio الصغير. تنتهي روابط المعاينة بعد 14 يومًا؛ وتُحذف بيانات المهمة بعد 90 يومًا. نموذج معاينة Cloudflare هذا لا يجمع شيئًا إطلاقًا — الإرسالات معطلة هنا.",
+    privStore: "تُحفظ الطلبات في تخزين خاضع للتحكم في الوصول، متاح فقط لفريق Studio الصغير. تنتهي روابط المعاينة بعد 14 يومًا؛ وتُحذف بيانات المهمة بعد 90 يومًا.",
     privEmailH: "معالجة البريد",
     privEmail: "نرد فقط على العنوان الذي أرسلت منه. صندوق بريد الإنتاج وهوية المرسل الموثقة قيد التوفير؛ وحتى ذلك الحين هذه صفحة المعاينة هي الطريقة الوحيدة لمشاهدة الخدمة، والنموذج الحي (في التطبيق الرئيسي) هو وسيلة إرسال طلب.",
     privOwnerH: "قرارات ما زالت بيدنا",
@@ -508,7 +631,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "نحوه استفاده",
     privUse: "فقط برای تهیه پیش‌نمایش رایگان شما، تماس درباره آن و آمار بدون داده شخصی. هرگز فروخته نمی‌شود و برای تبلیغات استفاده نمی‌شود.",
     privStoreH: "ذخیره‌سازی، دسترسی و نگهداری",
-    privStore: "درخواست‌ها در ذخیره‌سازی کنترل‌شده از نظر دسترسی نگهداری می‌شوند و فقط تیم کوچک Studio به آنها دسترسی دارد. لینک‌های پیش‌نمایش پس از ۱۴ روز منقضی می‌شوند؛ داده‌های کار پس از ۹۰ روز حذف می‌شوند. این نسخه پیش‌نمایش Cloudflare هیچ چیزی جمع‌آوری نمی‌کند — ارسال در اینجا غیرفعال است.",
+    privStore: "درخواست‌ها در ذخیره‌سازی کنترل‌شده از نظر دسترسی نگهداری می‌شوند و فقط تیم کوچک Studio به آنها دسترسی دارد. لینک‌های پیش‌نمایش پس از ۱۴ روز منقضی می‌شوند؛ داده‌های کار پس از ۹۰ روز حذف می‌شوند.",
     privEmailH: "مدیریت ایمیل",
     privEmail: "فقط به نشانی‌ای پاسخ می‌دهیم که از آن ارسال کرده‌اید. صندوق پستی تولید و فرستنده تأییدشده ما در حال راه‌اندازی است؛ تا آن زمان این صفحه پیش‌نمایش تنها راه مشاهده خدمت است و فرم زنده (در برنامه اصلی) راه ارسال درخواست.",
     privOwnerH: "تصمیم‌های باقی‌مانده",
@@ -603,7 +726,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Как используется",
     privUse: "Только для подготовки вашего бесплатного превью, связи с вами по нему и статистики без персональных данных. Никогда не продаётся и не используется в рекламе.",
     privStoreH: "Хранение, доступ и срок",
-    privStore: "Заявки хранятся в хранилище с контролируемым доступом, доступном только небольшой команде Studio. Ссылки превью истекают через 14 дней; данные задания удаляются через 90 дней. Эта сборка превью Cloudflare ничего не собирает — отправка здесь отключена.",
+    privStore: "Заявки хранятся в хранилище с контролируемым доступом, доступном только небольшой команде Studio. Ссылки превью истекают через 14 дней; данные задания удаляются через 90 дней.",
     privEmailH: "Обработка почты",
     privEmail: "Мы отвечаем только на адрес, с которого вы отправили. Наш производственный ящик и подтверждённый отправитель сейчас настраиваются; до тех пор эта страница превью — единственный способ увидеть сервис, а живая форма (в основном приложении) — способ отправить заявку.",
     privOwnerH: "Решения, которые ещё предстоит принять",
@@ -698,7 +821,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "ใช้เพื่ออะไร",
     privUse: "เพื่อจัดทำตัวอย่างฟรี ติดต่อเกี่ยวกับตัวอย่าง และสถิติที่ไม่มีข้อมูลส่วนบุคคลเท่านั้น ไม่ขายและไม่ใช้ในการโฆษณา",
     privStoreH: "การจัดเก็บ การเข้าถึง และระยะเวลาเก็บ",
-    privStore: "คำขอถูกจัดเก็บในพื้นที่ควบคุมการเข้าถึง เฉพาะทีม Studio ขนาดเล็กเท่านั้น ลิงก์ตัวอย่างหมดอายุใน 14 วัน ข้อมูลงานถูกลบใน 90 วัน เวอร์ชันตัวอย่าง Cloudflare นี้ไม่เก็บข้อมูลใดเลย การส่งถูกปิดใช้งานที่นี่",
+    privStore: "คำขอถูกจัดเก็บในพื้นที่ควบคุมการเข้าถึง เฉพาะทีม Studio ขนาดเล็กเท่านั้น ลิงก์ตัวอย่างหมดอายุใน 14 วัน ข้อมูลงานถูกลบใน 90 วัน",
     privEmailH: "การจัดการอีเมล",
     privEmail: "เราตอบกลับเฉพาะที่อยู่อีเมลที่คุณส่งมา กล่องจดหมายโปรดักชันและผู้ส่งที่ยืนยันแล้วกำลังจัดตั้ง จนกว่าจะแล้วเสร็จ หน้านี้เป็นวิธีเดียวในการดูบริการ และฟอร์มสด (ในแอปหลัก) คือช่องทางส่งคำขอ",
     privOwnerH: "การตัดสินใจที่เรายังต้องทำ",
@@ -793,7 +916,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Como é usado",
     privUse: "Somente para preparar seu preview gratuito, contatá-lo sobre ele e compilar estatísticas sem dados pessoais. Nunca é vendido nem usado em publicidade.",
     privStoreH: "Armazenamento, acesso e retenção",
-    privStore: "As solicitações ficam em armazenamento com acesso controlado, apenas para a pequena equipe do Studio. Links de preview expiram em 14 dias; os dados do trabalho são excluídos após 90 dias. Esta build de preview do Cloudflare não coleta nada — os envios estão desativados aqui.",
+    privStore: "As solicitações ficam em armazenamento com acesso controlado, apenas para a pequena equipe do Studio. Links de pré-visualização expiram em 14 dias; os dados do trabalho são excluídos após 90 dias.",
     privEmailH: "Tratamento de e-mail",
     privEmail: "Respondemos apenas ao endereço de onde você enviou. Nossa caixa de produção e remetente verificado estão sendo provisionados; até lá, esta página de preview é a única forma de ver o serviço, e o formulário ativo (no aplicativo principal) é o caminho para enviar uma solicitação.",
     privOwnerH: "Decisões ainda nossas",
@@ -888,7 +1011,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Utilisation",
     privUse: "Uniquement pour préparer votre aperçu gratuit, vous contacter à son sujet et produire des statistiques sans données personnelles. Jamais vendu ni utilisé à des fins publicitaires.",
     privStoreH: "Stockage, accès et conservation",
-    privStore: "Les demandes sont stockées dans un stockage à accès contrôlé, réservé à la petite équipe Studio. Les liens d'aperçu expirent après 14 jours ; les données du travail sont supprimées après 90 jours. Cette build d'aperçu Cloudflare ne collecte rien du tout — les envois y sont désactivés.",
+    privStore: "Les demandes sont stockées dans un stockage à accès contrôlé, réservé à la petite équipe Studio. Les liens d'aperçu expirent après 14 jours ; les données du travail sont supprimées après 90 jours.",
     privEmailH: "Traitement des e-mails",
     privEmail: "Nous répondons uniquement à l'adresse depuis laquelle vous avez envoyé. Notre boîte de production et notre expéditeur vérifié sont en cours de provisionnement ; jusque-là, cette page d'aperçu est le seul moyen de voir le service, et le formulaire actif (dans l'application principale) est le moyen d'envoyer une demande.",
     privOwnerH: "Décisions encore à nous",
@@ -983,7 +1106,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Nasıl kullanılır",
     privUse: "Yalnızca ücretsiz önizlemenizi hazırlamak, sizinle iletişim kurmak ve kişisel verisiz istatistikler derlemek için. Asla satılmaz veya reklamda kullanılmaz.",
     privStoreH: "Depolama, erişim ve saklama",
-    privStore: "Talepler yalnızca küçük Studio ekibinin erişebildiği kontrollü depolamada saklanır. Önizleme bağlantıları 14 gün sonra sona erer; iş verileri 90 gün sonra silinir. Bu Cloudflare önizleme derlemesi hiçbir şey toplamaz — gönderimler burada devre dışıdır.",
+    privStore: "Talepler yalnızca küçük Studio ekibinin erişebildiği kontrollü depolamada saklanır. Önizleme bağlantıları 14 gün sonra sona erer; iş verileri 90 gün sonra silinir.",
     privEmailH: "E-posta işleme",
     privEmail: "Yalnızca gönderdiğiniz adrese yanıt veririz. Üretim posta kutumuz ve doğrulanmış göndericimiz hazırlanıyor; o zamana dek bu önizleme sayfası hizmeti görmenin tek yoludur ve canlı form (ana uygulamada) talep gönderme yoludur.",
     privOwnerH: "Henüz bize ait kararlar",
@@ -1078,7 +1201,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "استعمال کیسے ہوتا ہے",
     privUse: "صرف آپ کی مفت پیشگی جھلک تیار کرنے، اس بارے میں رابطہ کرنے اور ذاتی ڈیٹا کے بغیر شماریات مرتب کرنے کے لیے۔ کبھی فروخت نہیں ہوتا اور اشتہارات میں استعمال نہیں ہوتا۔",
     privStoreH: "ذخیرہ، رسائی اور برقرار رکھنا",
-    privStore: "درخواستیں رسائی کنٹرول شدہ اسٹوریج میں رکھی جاتی ہیں، صرف چھوٹی Studio ٹیم کے لیے۔ پیشگی جھلک کے لنکس 14 دن بعد ختم ہو جاتے ہیں؛ کام کا ڈیٹا 90 دن بعد حذف کر دیا جاتا ہے۔ یہ Cloudflare پیشگی بلڈ کچھ جمع نہیں کرتا — یہاں جمع کرانا غیر فعال ہے۔",
+    privStore: "درخواستیں رسائی کنٹرول شدہ اسٹوریج میں رکھی جاتی ہیں، صرف چھوٹی Studio ٹیم کے لیے۔ پیشگی جھلک کے لنک 14 دن بعد ختم ہو جاتے ہیں؛ کام کا ڈیٹا 90 دن بعد حذف کر دیا جاتا ہے۔",
     privEmailH: "ای میل کی پروسیسنگ",
     privEmail: "ہم صرف اسی ایڈریس پر جواب دیتے ہیں جس سے آپ نے بھیجا۔ ہمارا پروڈکشن میل باکس اور تصدیق شدہ بھیجنے والا فراہم کیا جا رہا ہے؛ اس وقت تک یہ پیشگی صفحہ خدمت دیکھنے کا واحد ذریعہ ہے، اور براہ راست فارم (مرکزی ایپ میں) درخواست بھیجنے کا راستہ ہے۔",
     privOwnerH: "ابھی ہمارے فیصلے باقی ہیں",
@@ -1173,7 +1296,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Bagaimana digunakan",
     privUse: "Hanya untuk menyiapkan pratinjau gratis Anda, menghubungi Anda tentang hal itu, dan menyusun statistik tanpa data pribadi. Tidak pernah dijual atau digunakan untuk iklan.",
     privStoreH: "Penyimpanan, akses, dan retensi",
-    privStore: "Pengajuan disimpan dalam penyimpanan terkendali akses, hanya untuk tim Studio kecil. Tautan pratinjau kedaluwarsa setelah 14 hari; data pekerjaan dihapus setelah 90 hari. Build pratinjau Cloudflare ini tidak mengumpulkan apa pun — pengiriman dinonaktifkan di sini.",
+    privStore: "Pengajuan disimpan dalam penyimpanan terkendali akses, hanya untuk tim Studio kecil. Tautan pratinjau kedaluwarsa setelah 14 hari; data pekerjaan dihapus setelah 90 hari.",
     privEmailH: "Penanganan email",
     privEmail: "Kami hanya membalas ke alamat yang Anda gunakan untuk mengirim. Kotak surat produksi dan pengirim terverifikasi kami sedang disediakan; hingga saat itu halaman pratinjau ini adalah satu-satunya cara melihat layanan, dan formulir langsung (di aplikasi utama) adalah jalurnya untuk mengirim permintaan.",
     privOwnerH: "Keputusan yang masih menjadi milik kami",
@@ -1268,7 +1391,7 @@ const base: Record<LocaleCode, StudioDict> = {
     privUseH: "Cách sử dụng",
     privUse: "Chỉ để chuẩn bị bản xem trước miễn phí, liên hệ với bạn về việc đó và tổng hợp thống kê không có dữ liệu cá nhân. Không bao giờ bán hoặc dùng cho quảng cáo.",
     privStoreH: "Lưu trữ, truy cập và lưu giữ",
-    privStore: "Yêu cầu được lưu trong bộ nhớ kiểm soát truy cập, chỉ đội Studio nhỏ được vào. Liên kết xem trước hết hạn sau 14 ngày; dữ liệu công việc bị xóa sau 90 ngày. Bản dựng xem trước Cloudflare này không thu thập gì cả — gửi bài bị tắt tại đây.",
+    privStore: "Yêu cầu được lưu trong bộ nhớ kiểm soát truy cập, chỉ đội Studio nhỏ được vào. Liên kết xem trước hết hạn sau 14 ngày; dữ liệu công việc bị xóa sau 90 ngày.",
     privEmailH: "Xử lý email",
     privEmail: "Chúng tôi chỉ trả lời địa chỉ bạn đã gửi từ đó. Hộp thư sản xuất và người gửi đã xác minh của chúng tôi đang được cấp; cho đến lúc đó trang xem trước này là cách duy nhất để xem dịch vụ, và biểu mẫu trực tiếp (trong ứng dụng chính) là cách gửi yêu cầu.",
     privOwnerH: "Quyết định vẫn thuộc về chúng tôi",

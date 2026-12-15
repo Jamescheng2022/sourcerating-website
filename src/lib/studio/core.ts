@@ -4,7 +4,41 @@
 // generates executable code from customer input. The renderer consumes only
 // the structured, verified facts produced below.
 
-export type StudioLanguage = "en" | "es" | "th" | "zh" | "ar";
+import { getDemoContent } from "./demo-i18n.ts";
+
+// The render model is localized for every Studio locale (13), not only en/es.
+import type { LocaleCode } from "./i18n";
+export type StudioLanguage = LocaleCode;
+
+// Section labels for the deterministic renderer, in every Studio locale.
+// Kept in the pure core (no runtime dependency on the marketing dictionary) so
+// the render model can be built and tested without the UI layer.
+export interface RenderLabels {
+  products: string;
+  services: string;
+  toConfirm: string;
+  contactConfirm: string;
+}
+
+export const RENDER_LABELS: Record<LocaleCode, RenderLabels> = {
+  en: { products: "Products", services: "Services", toConfirm: "To be confirmed with the company.", contactConfirm: "Contact details to be confirmed." },
+  es: { products: "Productos", services: "Servicios", toConfirm: "Por confirmar con la empresa.", contactConfirm: "Datos de contacto por confirmar." },
+  zh: { products: "产品", services: "服务", toConfirm: "待与公司确认。", contactConfirm: "联系方式待确认。" },
+  ar: { products: "المنتجات", services: "الخدمات", toConfirm: "سيتم التأكيد مع الشركة.", contactConfirm: "بيانات الاتصال ستُؤكَّد." },
+  fa: { products: "محصولات", services: "خدمات", toConfirm: "با شرکت تأیید خواهد شد.", contactConfirm: "اطلاعات تماس تأیید خواهد شد." },
+  ru: { products: "Продукция", services: "Услуги", toConfirm: "Будет подтверждено компанией.", contactConfirm: "Контактные данные будут подтверждены." },
+  th: { products: "สินค้า", services: "บริการ", toConfirm: "จะยืนยันกับบริษัท", contactConfirm: "ข้อมูลติดต่อจะยืนยัน" },
+  pt: { products: "Produtos", services: "Serviços", toConfirm: "A confirmar com a empresa.", contactConfirm: "Dados de contacto a confirmar." },
+  fr: { products: "Produits", services: "Services", toConfirm: "À confirmer avec l'entreprise.", contactConfirm: "Coordonnées à confirmer." },
+  tr: { products: "Ürünler", services: "Hizmetler", toConfirm: "Şirketle teyit edilecek.", contactConfirm: "İletişim bilgileri teyit edilecek." },
+  ur: { products: "مصنوعات", services: "خدمات", toConfirm: "کمپنی سے تصدیق ہوگی۔", contactConfirm: "رابطہ تفصیلات کی تصدیق ہوگی۔" },
+  id: { products: "Produk", services: "Layanan", toConfirm: "Akan dikonfirmasi dengan perusahaan.", contactConfirm: "Detail kontak akan dikonfirmasi." },
+  vi: { products: "Sản phẩm", services: "Dịch vụ", toConfirm: "Sẽ xác nhận với công ty.", contactConfirm: "Thông tin liên hệ sẽ được xác nhận." },
+};
+
+export function getRenderLabels(code: LocaleCode): RenderLabels {
+  return RENDER_LABELS[code] ?? RENDER_LABELS.en;
+}
 
 export type TemplateSlug =
   | "engineering-testing"
@@ -141,18 +175,23 @@ const MAGIC: Record<string, string[]> = {
   png: ["89504e47"],
   jpg: ["ffd8ff"],
   jpeg: ["ffd8ff"],
-  docx: ["504b0304"], // ZIP container (Office Open XML)
-  xlsx: ["504b0304"],
-  pptx: ["504b0304"],
   // webp checked specially: RIFF....WEBP
 };
+
+// Office Open XML files are ZIP containers, but a bare ZIP magic is not enough:
+// the first local entry of a real OOXML package is [Content_Types].xml.
+const OOXML_EXTENSIONS = ["docx", "xlsx", "pptx"];
+const OOXML_CONTENT_TYPES_HEX = "5b436f6e74656e745f54797065735d2e786d6c"; // [Content_Types].xml
+const OOXML_FIRST_ENTRY_OFFSET = 30 * 2; // 30-byte local file header -> hex offset
 
 export const ACCEPTED_EXTENSIONS = ["pdf", "png", "jpg", "jpeg", "webp", "txt", "csv", "docx", "xlsx", "pptx"];
 
 export interface AttachmentInput {
   name: string;
   sizeBytes: number;
-  // Hex of the first bytes of the file (at least 12 bytes when available).
+  // Hex of the first bytes of the file. OOXML validation needs at least 49
+  // bytes (30-byte local header + "[Content_Types].xml"); callers should pass
+  // the first 160 bytes when available.
   headHex?: string;
 }
 
@@ -196,12 +235,25 @@ export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecisi
       continue;
     }
     const head = (file.headHex || "").toLowerCase();
+    const isText = ext === "txt" || ext === "csv";
+    if (!isText && head.length < 8) {
+      // No bypass: binary types must carry enough header bytes to verify.
+      quarantined.push({ name: file.name, reason: "File content could not be verified." });
+      continue;
+    }
     if (ext === "webp") {
-      if (head && !(head.startsWith("52494646") && head.slice(16, 24) === "57454250")) {
+      if (!(head.startsWith("52494646") && head.slice(16, 24) === "57454250")) {
         quarantined.push({ name: file.name, reason: "File content does not match its extension." });
         continue;
       }
-    } else if (ext !== "txt" && ext !== "csv" && head) {
+    } else if (OOXML_EXTENSIONS.includes(ext)) {
+      const isZip = head.startsWith("504b0304");
+      const firstEntry = head.slice(OOXML_FIRST_ENTRY_OFFSET, OOXML_FIRST_ENTRY_OFFSET + OOXML_CONTENT_TYPES_HEX.length);
+      if (!isZip || firstEntry !== OOXML_CONTENT_TYPES_HEX) {
+        quarantined.push({ name: file.name, reason: "File content does not match its extension." });
+        continue;
+      }
+    } else if (!isText) {
       const expected = MAGIC[ext];
       if (expected && !expected.some((m) => head.startsWith(m))) {
         quarantined.push({ name: file.name, reason: "File content does not match its extension." });
@@ -346,8 +398,9 @@ export interface RenderModel {
 }
 
 export function buildRenderModel(template: StudioTemplate, facts: ExtractedFacts): RenderModel {
-  const lang: StudioLanguage = facts.language === "en" || facts.language === "es" ? facts.language : "en";
-  const t = (en: string, es: string) => (lang === "es" ? es : en);
+  const lang: StudioLanguage = facts.language;
+  const labels = getRenderLabels(lang);
+  const demoContent = getDemoContent(lang, template.slug);
 
   const approvalReasons: string[] = [];
   if (facts.missingFields.length > 0) approvalReasons.push(`Missing: ${facts.missingFields.join(", ")}`);
@@ -357,23 +410,23 @@ export function buildRenderModel(template: StudioTemplate, facts: ExtractedFacts
   const sections: RenderSection[] = [
     {
       key: "products",
-      title: t("Products", "Productos"),
-      items: facts.products.length ? facts.products : [t("To be confirmed with the company.", "Por confirmar con la empresa.")],
+      title: labels.products,
+      items: facts.products.length ? facts.products : [labels.toConfirm],
     },
     {
       key: "services",
-      title: t("Services", "Servicios"),
-      items: facts.services.length ? facts.services : [t("To be confirmed with the company.", "Por confirmar con la empresa.")],
+      title: labels.services,
+      items: facts.services.length ? facts.services : [labels.toConfirm],
     },
   ];
 
   return {
     templateSlug: template.slug,
     companyName: facts.companyName || `${template.demoCompany} - draft`,
-    tagline: template.demoTaglineEn,
+    tagline: demoContent.tagline,
     language: lang,
     sections,
-    contactLine: facts.contactPhone || facts.contactEmail || t("Contact details to be confirmed.", "Datos de contacto por confirmar."),
+    contactLine: facts.contactPhone || facts.contactEmail || labels.contactConfirm,
     isDraft: facts.missingFields.length > 0,
     approvalRequired: approvalReasons.length > 0,
     approvalReasons,
@@ -420,6 +473,8 @@ export interface OutboxEntry {
   createdAt: string;
   updatedAt: string;
   error?: string;
+  /** Earliest time the durable retry scan may attempt this entry again. */
+  nextAttemptAt?: string;
 }
 
 export interface StudioJob {
@@ -521,6 +576,21 @@ export function isPastRetention(job: StudioJob, nowIso: string): boolean {
   return new Date(nowIso).getTime() >= new Date(job.deleteAfter).getTime();
 }
 
+/**
+ * A preview token is usable only for the current revision of a job that has
+ * not been revoked, rejected or otherwise closed. Regenerating a job clears
+ * the revocation flag and increments the revision, so old tokens stay dead
+ * while newly issued tokens become valid again.
+ */
+export function isPreviewTokenStale(
+  job: Pick<StudioJob, "revision" | "previewRevokedAt" | "status">,
+  verified: { revision?: number },
+): boolean {
+  if (job.previewRevokedAt) return true;
+  if (job.status === "rejected") return true;
+  return verified.revision !== job.revision;
+}
+
 // --- Workflow transitions (pure; persistence/sending live in adapters) -----
 
 export type JobAction =
@@ -574,7 +644,15 @@ export function applyTransition(
       if (from === "rejected" || from === "approved") return invalid(`Cannot regenerate a job in status ${from}.`);
       const revision = job.revision + 1;
       push("preview-ready", revision);
-      return done({ status: "preview-ready", revision, previewExpiresAt: addDays(opts.nowIso, PREVIEW_TTL_DAYS) });
+      // A new revision is a deliberate re-issue: clear an earlier revocation so
+      // the freshly generated link is usable, while the revision bump keeps
+      // every older token invalid.
+      return done({
+        status: "preview-ready",
+        revision,
+        previewRevokedAt: undefined,
+        previewExpiresAt: addDays(opts.nowIso, PREVIEW_TTL_DAYS),
+      });
     }
     case "deliver": {
       if (from === "delivered") return done({}, false, job.outbox ?? undefined);
@@ -604,7 +682,9 @@ export function applyTransition(
       if (!ob) return invalid("No delivery email exists for this job yet.");
       if (ob.attempts >= MAX_OUTBOX_ATTEMPTS) return invalid("Delivery attempts exhausted; create a new revision to deliver again.");
       if (ob.status === "captured" || ob.status === "sent") return done({}, false, ob);
-      const updated: OutboxEntry = { ...ob, status: "queued", attempts: ob.attempts + 1, updatedAt: opts.nowIso, error: undefined };
+      // Re-queue only. The attempt counter increments exactly once, inside the
+      // delivery path, so a retry cannot consume two attempts.
+      const updated: OutboxEntry = { ...ob, status: "queued", updatedAt: opts.nowIso, error: undefined, nextAttemptAt: undefined };
       push(from);
       return done({ outbox: updated }, true, updated);
     }

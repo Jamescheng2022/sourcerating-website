@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/data/site-config";
+import { studioEnabled } from "@/lib/studio/availability";
 
 export function Footer() {
   const { email } = siteConfig.contact;
@@ -15,7 +16,9 @@ export function Footer() {
       </div>
       <div>
         <Link href="/about">About the author</Link>
-        <Link href="/studio">Studio - free website preview</Link>
+        {/* Fail-closed: the Studio service is linked only when enabled with a
+            durable backend; the demo pages remain reachable by URL. */}
+        {studioEnabled() ? <Link href="/studio">Studio - free website preview</Link> : null}
         <a href={`mailto:${email}`}>Contact</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
