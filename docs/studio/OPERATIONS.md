@@ -62,6 +62,52 @@ Single staging topology: the `sr-studio-staging` Worker serves the static UI (Wo
 
 Reproducible staging deploy: pinned `wrangler@4.173.1` (devDependency). Build the static export from a temp copy of this branch (export config + preview patches as in TEST-REPORT-R9), copy output to `cloudflare/staging/out/`, run banner/postprocess scripts with the commit SHA, then `wrangler deploy --config cloudflare/staging/wrangler.toml`. Rollback: `wrangler rollback` (previous versions retained by Cloudflare) or redeploy the prior commit’s assets; D1 migrations are additive.
 
+Superseded in Round 12 — see below.
+
+## Reproducible build, deployment identity, rollback (Round 12)
+
+The temp-copy/patch deploy is gone. The export mode is a committed switch and the
+build records the exact commit that produced the assets.
+
+1. Land the change; make sure the tree is clean (`git status` empty).
+2. `npm run studio:build` (or `node scripts/studio/build-worker.mjs`). It refuses a
+   dirty tree or a SHA that is not `HEAD`, builds with `STUDIO_STATIC_EXPORT=true`,
+   and writes `cloudflare/staging/out/build-meta.json`
+   (`buildSha`, `builtAt`, `node`, `dirty`, commit subject).
+3. Apply additive migrations to staging **before** deploying when the schema grew:
+   `npx wrangler d1 migrations apply sr-studio-staging --remote --config cloudflare/staging/wrangler.toml`.
+   Round 12 adds `0003_outbox_retry_metadata.sql` (`next_attempt_at`, `last_error`).
+4. `npm run studio:deploy` (or `node scripts/studio/deploy-worker.mjs`, plus
+   `--dry-run` to stop before uploading). It refuses to run unless the built SHA
+   equals `HEAD`, the build was clean, the config is `sr-studio-staging` and mail
+   ingest matches the flag; it deploys with `--var STUDIO_BUILD_SHA:<sha>`, then
+   reads `/api/studio/version` and fails if `buildSha` or `mailIngest` differ.
+5. Verify: `curl https://sr-studio-staging.rivercheng1021.workers.dev/api/studio/version`
+   must show `buildSha` equal to the deployed commit and a non-null
+   `workerVersion` (from the `CF_VERSION_METADATA` binding).
+6. Rollback: `npx wrangler rollback --config cloudflare/staging/wrangler.toml`
+   (Cloudflare retains previous versions), or redeploy the previous commit’s
+   assets with the same two scripts. D1 migrations are additive; no down-migration
+   is needed for a rollback of the Worker code.
+
+**Exported surface:** the Worker serves the Studio UI. The build parks
+`src/app/api` (route handlers are incompatible with `output: "export"`; the Worker
+implements `/api/*` itself), `src/app/page.tsx` and `src/app/blog` (their feeds are
+server-rendered from query parameters) in private `_`-folders for the duration of
+the build and restores them afterwards. `/` therefore 302s to `/studio` on the
+Worker. Marketing pages continue to be served by the main site, not by the staging
+Worker.
+
+**Admin auth change:** the browser dashboard authenticates with the staging session
+cookie only. `x-studio-admin-key` is a machine/script credential and is never
+accepted from a URL query string or a JSON body.
+
+**Outbox semantics:** one row per job revision (`<jobId>-r<revision>`), bounded scan
+(20/run), compare-and-set claim, one attempt increment per send, backoff 5/10/20/40/
+60 min, `exhausted` after 5 failures, `superseded` for older revisions, and the row
+id sent as the provider `Idempotency-Key`.
+
+
 ## Owner blockers (separate from done work)
 
 - Dedicated mailbox + sender verification (SPF/DKIM) before real email delivery.

@@ -26,7 +26,7 @@ the contract for that adapter. No new paid resource is provisioned by this MVP.
 | `/studio/request` | Intake form (company, email, template, language, products/services, optional logo/PDF/photos, consent). |
 | `POST /api/studio/intake` | Guarded intake: kill switch, same-origin, rate limit, 25 MB cap, honeypot, consent required. |
 | `/studio/preview/<token>` | Private per-customer preview: HMAC token, 14-day expiry, `noindex`. |
-| `/studio/admin?key=…` | Minimal job dashboard (BCC-style adapter), gated by `STUDIO_ADMIN_TOKEN`. |
+| `/studio/admin` | Minimal job dashboard. Browser access uses the staging session cookie; scripts may send `x-studio-admin-key` (never a URL/body key). Disabled unless Studio is enabled with durable storage. |
 
 ## Email-driven pipeline (production design, dry-run proven)
 
