@@ -46,7 +46,15 @@ Isolated staging is live and separate from the public visual preview:
 - **Cost/plan:** created on existing free-tier account resources; no billing upgrade, no paid plan change made
 - **Rollback:** `wrangler rollback` / redeploy prior version; delete staging resources only by explicit owner request. The public visual preview (`sr-studio-preview.pages.dev`, submit-disabled) is a separate Pages project and is untouched
 
-Staging UI limitation: the access key is baked into the staging JS bundle (staging-grade gate for synthetic data only). Production must replace this with Cloudflare Access or equivalent before any real data.
+Staging UI limitation (superseded in Round 10): the access key previously baked into the staging JS bundle has been **rotated out** — see the security remediation section below. Production must still prefer Cloudflare Access (or equivalent verified-identity auth) before any real data.
+
+## Security remediation (Round 10, deployed)
+
+- **Fail-closed staging auth:** the Worker now gates all pages/API behind a server-side session (Secure, HttpOnly, SameSite=Lax, 8h HMAC-signed cookie). Anonymous requests get 302 → `/auth/login` (pages) or 401 (API). Distinct roles: staging user (intake/view) vs admin (dashboard/actions). Cookie-session POSTs require the `x-csrf-token` double-submit header; login is rate-limited. Customer preview routes remain token-authenticated only (no session needed, noindex).
+- **Rotated credentials:** staging access key deleted; preview secret, admin token rotated; new dedicated user/admin passwords + session secret set via `wrangler secret put`. Old keys/tokens are invalid. A git-history audit found **no secret values in any commit** (the previously committed `.wrangler` tmp bundles contained code only; they have been untracked and `.gitignore` fixed to UTF-8 with `**/.wrangler/`).
+- **No embedded credentials:** client JS contains no staging key (verified in deployed chunks); API base is same-origin.
+- **Cron evidence:** remote seeded past-due job was deleted by the registered `*/15` cron (verified via D1 query); outbox retry verified in local emulation and by seeded remote failed row processing.
+- **Public visual preview:** unchanged submit-disabled Pages deployment (banner SHA `0f6e561`, R7-final visual build), `noindex, nofollow, noarchive`.
 
 ## Owner blockers (separate from done work)
 
