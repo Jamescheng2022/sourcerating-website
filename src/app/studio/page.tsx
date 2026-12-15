@@ -240,17 +240,27 @@ export default async function StudioPage({
             <p>{t.caseSub}</p>
           </div>
           <div className="ws-cases">
-            <article className="ws-case">
-              <span className="ws-case-badge">{t.anthaiBadge}</span>
-              <h3>An-Thai Engineering</h3>
-              <p>{t.anthaiBody}</p>
-              <a className="ws-case-link" href="https://an-thai.com/" target="_blank" rel="noreferrer">{t.anthaiLink} <ArrowUpRight size={16} /></a>
+            <article className="ws-case" style={{ padding: 0, overflow: "hidden" }}>
+              <a href="https://an-thai.com/" target="_blank" rel="noreferrer" aria-label={t.anthaiLink}>
+                <Image src="/studio-cases/anthai-desktop.jpg" alt="An-Thai Engineering website screenshot" width={1440} height={900} loading="lazy" style={{ width: "100%", height: 220, objectFit: "cover", objectPosition: "top", display: "block" }} />
+              </a>
+              <div style={{ padding: "20px 26px 26px" }}>
+                <span className="ws-case-badge">{t.anthaiBadge}</span>
+                <h3>An-Thai Engineering</h3>
+                <p>{t.anthaiBody}</p>
+                <a className="ws-case-link" href="https://an-thai.com/" target="_blank" rel="noreferrer">{t.anthaiLink} <ArrowUpRight size={16} /></a>
+              </div>
             </article>
-            <article className="ws-case">
-              <span className="ws-case-badge">{t.newmedaBadge}</span>
-              <h3>NEWMEDA Materials Co., Limited</h3>
-              <p>{t.newmedaBody}</p>
-              <a className="ws-case-link" href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer">{t.newmedaLink} <ArrowUpRight size={16} /></a>
+            <article className="ws-case" style={{ padding: 0, overflow: "hidden" }}>
+              <a href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer" aria-label={t.newmedaLink}>
+                <Image src="/studio-cases/newmeda-desktop.jpg" alt="NEWMEDA Materials website screenshot" width={1440} height={900} loading="lazy" style={{ width: "100%", height: 220, objectFit: "cover", objectPosition: "top", display: "block" }} />
+              </a>
+              <div style={{ padding: "20px 26px 26px" }}>
+                <span className="ws-case-badge">{t.newmedaBadge}</span>
+                <h3>NEWMEDA Materials Co., Limited</h3>
+                <p>{t.newmedaBody}</p>
+                <a className="ws-case-link" href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer">{t.newmedaLink} <ArrowUpRight size={16} /></a>
+              </div>
             </article>
           </div>
         </section>
@@ -266,7 +276,7 @@ export default async function StudioPage({
                 <Link href={`/studio/demo/${tpl.slug}`} className="ws-work-image" style={{ background: tpl.accent }}>
                   <div className="ws-mini-browser">
                     <div className="ws-mini-top"><b>{tpl.demoCompany.replace(" (demo)", "").toUpperCase()}</b><span>Products&nbsp;&nbsp;Contact</span></div>
-                    <Image src={tpl.image} alt="" width={480} height={148} loading="lazy" style={{ width: "100%", height: 148, objectFit: "cover" }} />
+                    <Image src={tpl.image} alt="" width={480} height={148} loading="eager" style={{ width: "100%", height: 148, objectFit: "cover" }} />
                     <div className="ws-mini-title" style={{ background: tpl.accent }}>{tpl.demoTaglineEn}</div>
                   </div>
                   <span className="ws-open"><ArrowUpRight size={20} /></span>
