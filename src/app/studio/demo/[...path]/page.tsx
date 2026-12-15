@@ -69,20 +69,32 @@ const SPECS: Record<TemplateSlug, [string, string][]> = {
   ],
 };
 
-// Distinct licensed/own images rotated per item (pool documented in
-// docs/studio/ASSET-LICENSES.md) so no demo page repeats one photo.
-const IMG_POOL = [
-  "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg",
-  "/images/blog/coc-mill-sheet-port-inspection-desktop.jpg",
-  "/images/blog/coc-mill-sheet-xrf-analyzer-desktop.jpg",
-  "/images/blog/seller-invoice-records-desktop.jpg",
-  "/images/blog/seller-invoice-factory-desktop.jpg",
-  "/images/blog/seller-invoice-port-desktop.jpg",
-  "/images/precast-inspection.png",
-  "/images/hero-factory-audit.png",
-];
+// Industry-accurate imagery per product/service (documented licenses in
+// docs/studio/ASSET-LICENSES.md; sources recorded in
+// src/data/editorial-media.json and docs/editorial/evidence/).
+const P = "/assets/photography";
+const ITEM_IMAGES: Record<TemplateSlug, string[]> = {
+  "engineering-testing": [`${P}/86382741.jpg`, `${P}/42140609.jpg`, `${P}/calibration-sticker-measurement-tolerance-cover.jpg`],
+  "industrial-equipment": [`${P}/51872404.jpg`, "/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/25685217.jpg`],
+  trading: ["/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
+  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/6730428.jpg`, "/images/hero-factory-audit.png"],
+  "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", "/images/hero-factory-audit.png"],
+  "professional-services": [`${P}/154183182.jpg`, `${P}/29746274.jpg`, `${P}/185090384.jpg`],
+};
+const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
+  "engineering-testing": [`${P}/110834399.jpg`, `${P}/15925055.jpg`, `${P}/49889480.jpg`],
+  "industrial-equipment": ["/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/3521780.jpg`, "/images/blog/seller-invoice-factory-desktop.jpg"],
+  trading: ["/images/blog/coc-mill-sheet-port-inspection-desktop.jpg", "/images/blog/seller-invoice-records-desktop.jpg", `${P}/packing-list-weight-container-vgm-cover.jpg`],
+  "construction-steel": [`${P}/6730428.jpg`, "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
+  "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
+  "professional-services": [`${P}/80266869.jpg`, `${P}/154183182.jpg`, `${P}/185090384.jpg`],
+};
+const HERO_OVERRIDE: Partial<Record<TemplateSlug, string>> = {
+  "construction-steel": "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg",
+  "professional-services": `${P}/80266869.jpg`,
+};
 const POOL_CREDIT =
-  "IAEA CC BY 2.0 · Arosset CC BY-SA 4.0 · CBP public domain · AgainErick/Watty62 CC BY-SA 4.0 · Shixart1985 CC BY 2.0 · SourceRating own assets";
+  "Photography: Wikimedia Commons contributors under CC BY / CC BY-SA / public domain as recorded in src/data/editorial-media.json and docs/editorial/evidence; IAEA; NASA; SourceRating own assets. Full ledger: docs/studio/ASSET-LICENSES.md";
 
 const SECTIONS = ["", "products", "services", "contact"] as const;
 type Section = (typeof SECTIONS)[number];
@@ -182,8 +194,10 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
   const company = tpl.demoCompany.replace(" (demo)", "");
   const items = section === "services" ? tpl.demoServices : tpl.demoProducts;
   const specs = SPECS[tpl.slug];
-  const offset = STUDIO_TEMPLATES.findIndex((t) => t.slug === tpl.slug);
-  const imgFor = (i: number) => IMG_POOL[(offset + i) % IMG_POOL.length];
+  const heroSrc = HERO_OVERRIDE[tpl.slug] || tpl.image;
+  const svcImgFor = (i: number) => SERVICE_IMAGES[tpl.slug][i % SERVICE_IMAGES[tpl.slug].length];
+  const imgFor = (i: number) =>
+    section === "services" ? svcImgFor(i) : ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length];
   const dark = mode === "obsidian" || mode === "heavy";
 
   const specTable = (
@@ -284,7 +298,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
       {section === "" && mode === "swiss" && (
         <>
           <div className="mx-swiss-hero">
-            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={720} priority style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1600} height={720} priority style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
             <div className="mx-swiss-title">
               <p className="mx-kick" style={{ color: "#ff4d00" }}>{company}</p>
               <h1 className="mx-huge">{tpl.demoTaglineEn}</h1>
@@ -312,7 +326,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
       {section === "" && mode === "obsidian" && (
         <div className="mx-wrap">
           <div className="mx-obs-hero">
-            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={700} priority style={{ width: "100%", height: "min(430px,58vw)", objectFit: "cover", borderRadius: 10 }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1600} height={700} priority style={{ width: "100%", height: "min(430px,58vw)", objectFit: "cover", borderRadius: 10 }} />
             <div className="mx-obs-title">
               <p className="mx-kick">{tpl.industryEn}</p>
               <h1 className="mx-huge">{tpl.demoTaglineEn}</h1>
@@ -337,7 +351,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
       {section === "" && mode === "euro" && (
         <>
           <div className="mx-euro-hero">
-            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={700} priority style={{ width: "100%", height: "min(440px,60vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1600} height={700} priority style={{ width: "100%", height: "min(440px,60vw)", objectFit: "cover" }} />
             <div className="mx-euro-title">
               <p className="mx-kick">{tpl.industryEn}</p>
               <h1 className="mx-huge">{tpl.demoTaglineEn}</h1>
@@ -376,7 +390,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
               <p style={{ fontFamily: "Arial", lineHeight: 1.65, color: "#4c5752" }}>{tpl.demoAboutEn}</p>
               <Link href={`${base}/services`} className="mx-cta" style={{ background: "#1c5c46", color: "#fff", fontFamily: "Arial" }}>Services <ArrowRight size={17} /></Link>
             </div>
-            <Image src={tpl.image} alt={tpl.industryEn} width={1100} height={680} priority style={{ width: "100%", height: 340, objectFit: "cover" }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1100} height={680} priority style={{ width: "100%", height: 340, objectFit: "cover" }} />
           </div>
           <div>
             {tpl.demoServices.map((s, i) => (
@@ -397,7 +411,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
       {section === "" && mode === "heavy" && (
         <>
           <div className="mx-heavy-hero">
-            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={720} priority style={{ width: "100%", height: "min(460px,62vw)", objectFit: "cover", filter: "grayscale(1) contrast(1.08)" }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1600} height={720} priority style={{ width: "100%", height: "min(460px,62vw)", objectFit: "cover", filter: "grayscale(1) contrast(1.08)" }} />
             <div className="mx-heavy-title">
               <h1 className="mx-huge">{tpl.demoTaglineEn.split(",").map((part, i) => (
                 <span key={i} style={i > 0 ? { color: "#f5b301" } : undefined}>{part.trim()}{i === 0 && tpl.demoTaglineEn.includes(",") ? <br /> : null}</span>
@@ -425,7 +439,7 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
       {section === "" && mode === "glass" && (
         <>
           <div className="mx-glass-hero">
-            <Image src={tpl.image} alt={tpl.industryEn} width={1600} height={900} priority style={{ width: "100%", height: "min(430px,66vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={tpl.industryEn} width={1600} height={900} priority style={{ width: "100%", height: "min(430px,66vw)", objectFit: "cover" }} />
           </div>
           <div className="mx-sheet">
             <nav className="mx-seg" aria-label="Demo sections">
@@ -453,6 +467,24 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
             </div>
           </div>
         </>
+      )}
+
+      {section === "" && (mode === "obsidian" || mode === "euro" || mode === "heavy" || mode === "glass") && (
+        <div className="mx-wrap" style={{ paddingTop: 8, paddingBottom: 40 }}>
+          <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : "#2563eb" }}>Services</p>
+          <div style={{ marginTop: 12 }}>
+            {tpl.demoServices.map((s, i) => (
+              <div key={s} className="mx-listrow">
+                <Image src={svcImgFor(i)} alt={s} width={184} height={116} loading="eager" style={{ width: 92, height: 58, objectFit: "cover", flexShrink: 0 }} />
+                <div style={{ flex: 1 }}>
+                  <h3 style={{ fontSize: 17, fontWeight: 800 }}>{s}</h3>
+                  <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55 }}>Scope, deliverables and documents published here on a real site.</p>
+                </div>
+                <Link href={`${base}/services`} aria-label={s} style={{ fontWeight: 800 }}>→</Link>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {(section === "products" || section === "services") && (

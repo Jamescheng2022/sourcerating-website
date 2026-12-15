@@ -19,6 +19,39 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 Source records: `src/data/photo-library.json` (schema `sourcerating.photo-library.v1`).
 
+## Expanded demo pool (round 5, industry-matched)
+
+All from Wikimedia Commons / public-domain sources already recorded in
+`src/data/editorial-media.json` captions and `docs/editorial/evidence/*-photo-rights-*.md`:
+
+| File | Subject | Author | License |
+|---|---|---|---|
+| `/assets/photography/86382741.jpg` | Bench XRF analyser | Encik Tekateki | CC BY-SA 4.0 |
+| `/assets/photography/110834399.jpg` | XRF screening laboratory | Dean Calma / IAEA | CC BY-SA 2.0 |
+| `/assets/photography/42140609.jpg` | Automated ultrasonic testing of steel tube | Andrzej Otrębski | CC BY-SA 4.0 |
+| `/assets/photography/49889480.jpg` | Weld gauge calibration check | Tatrankamzik | CC BY-SA 4.0 |
+| `/assets/photography/calibration-sticker-measurement-tolerance-cover.jpg` | Plug-gauge calibration (NASA lab) | NASA / Lauren Hughes | Public domain |
+| `/assets/photography/51872404.jpg` | Robotic welding cell | Ana 2016 | CC BY-SA 4.0 |
+| `/assets/photography/25685217.jpg` | Installed screening deck | Peter Craven | CC BY 2.0 |
+| `/assets/photography/3521780.jpg` | Fabric filter elements | Tetris L | Public domain |
+| `/images/blog/machinery-fat-automated-packing-station-desktop.jpg` | Automated packing station | Work With Sounds | CC BY-SA 4.0 |
+| `/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg` | Bridge bolted splice | Thermos | CC BY-SA 3.0 |
+| `/assets/photography/6730428.jpg` | Steel plate heat-number markings | (Wikimedia Commons) | Public domain |
+| `/assets/photography/plywood-crate-solid-wood-skids-ispm15-cover.jpg` | Plywood shipping cases | VCCmatt | CC BY-SA 4.0 |
+| `/assets/photography/packing-list-weight-container-vgm-cover.jpg` | Forklift container loading, Thailand | Goterrestrial | CC BY 4.0 |
+| `/assets/photography/71696178.jpg` | Precast pavement fabrication, reinforcement fitting | Federal Highway Administration | Public domain |
+| `/assets/photography/80266869.jpg` | Engineers reviewing drawings | PEO ACWA | CC BY 2.0 |
+| `/assets/photography/154183182.jpg` | Contracting paperwork | SrA Thomas Karol / USAF | Public domain |
+| `/assets/photography/29746274.jpg` | Contracting officer checking paperwork | SSgt Robert Barnett | Public domain |
+| `/assets/photography/185090384.jpg` | Handling technical drawing archives | Gilliane | CC BY-SA 4.0 |
+| `/assets/photography/15925055.jpg` | Dimensional inspection, bridge cable band | Goodwin Steel Castings | CC BY-SA 2.0 |
+
+Case screenshots (`public/studio-cases/*.jpg`) are captures of the owner's own
+group/client sites (an-thai.com, NEWMEDA preview domain) for portfolio display.
+Demo preview thumbnails (`public/studio-previews/*.jpg`) are captures of these
+fictional demo pages. The recovered private six-template source and its embedded
+images are **not** used or redistributed.
+
 Rules for future additions: own photography or explicitly commercially licensed
 assets only; record author, license and source URL here before use; never
 present a stock/demo image as the customer's factory, product or team.
