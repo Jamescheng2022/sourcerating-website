@@ -56,6 +56,12 @@ Staging UI limitation (superseded in Round 10): the access key previously baked 
 - **Cron evidence:** remote seeded past-due job was deleted by the registered `*/15` cron (verified via D1 query); outbox retry verified in local emulation and by seeded remote failed row processing.
 - **Public visual preview:** unchanged submit-disabled Pages deployment (banner SHA `0f6e561`, R7-final visual build), `noindex, nofollow, noarchive`.
 
+## Hosting topology (Round 11)
+
+Single staging topology: the `sr-studio-staging` Worker serves the static UI (Workers Assets, `run_worker_first`) **and** the API, backed by D1 `sr-studio-staging` + private R2 `sr-studio-staging-files` + cron. The Pages project `sr-studio-preview` is a frozen visual snapshot only (submit-disabled, banner SHA `0f6e561`) — it is not the functional staging environment and must not be treated as one. Production is disabled pending explicit approval: `STUDIO_ENABLED` kill switch pauses intake/admin/ingest (503), `STUDIO_ENVIRONMENT=staging` marks the deployment, and mailbox ingestion stays off (`MAIL_INGEST_ENABLED=false`; the `email()` handler no-ops until a dedicated mailbox is approved).
+
+Reproducible staging deploy: pinned `wrangler@4.173.1` (devDependency). Build the static export from a temp copy of this branch (export config + preview patches as in TEST-REPORT-R9), copy output to `cloudflare/staging/out/`, run banner/postprocess scripts with the commit SHA, then `wrangler deploy --config cloudflare/staging/wrangler.toml`. Rollback: `wrangler rollback` (previous versions retained by Cloudflare) or redeploy the prior commit’s assets; D1 migrations are additive.
+
 ## Owner blockers (separate from done work)
 
 - Dedicated mailbox + sender verification (SPF/DKIM) before real email delivery.
