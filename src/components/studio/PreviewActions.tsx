@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiFetch } from "@/lib/studio/api-base";
 
 export function PreviewActions({ token }: { token: string }) {
   const [note, setNote] = useState("");
@@ -10,7 +11,7 @@ export function PreviewActions({ token }: { token: string }) {
   async function act(action: "approve" | "request-revision") {
     setBusy(true);
     setMessage("");
-    const res = await fetch("/api/studio/preview-action", {
+    const res = await apiFetch("/api/studio/preview-action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, action, note }),

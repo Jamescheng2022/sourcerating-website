@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, FormEvent } from "react";
 import { Send, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES, getTemplate } from "@/lib/studio/core";
 import { getDict, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
+import { apiFetch } from "@/lib/studio/api-base";
 
 type FormState = "idle" | "loading" | "success" | "error";
 
@@ -123,7 +124,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
       return;
     }
 
-    const response = await fetch("/api/studio/intake", { method: "POST", body: data }).catch(() => null);
+    const response = await apiFetch("/api/studio/intake", { method: "POST", body: data }).catch(() => null);
     const body = await response?.json().catch(() => null);
     if (response?.ok && body?.ok) {
       form.reset();

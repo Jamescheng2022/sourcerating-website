@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiFetch } from "@/lib/studio/api-base";
 
 export function AdminActions({ jobId, adminKey }: { jobId: string; adminKey: string }) {
   const [busy, setBusy] = useState(false);
@@ -9,7 +10,7 @@ export function AdminActions({ jobId, adminKey }: { jobId: string; adminKey: str
   async function act(action: string) {
     setBusy(true);
     setMessage("");
-    const res = await fetch("/api/studio/admin/action", {
+    const res = await apiFetch("/api/studio/admin/action", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-studio-admin-key": adminKey },
       body: JSON.stringify({ jobId, action }),

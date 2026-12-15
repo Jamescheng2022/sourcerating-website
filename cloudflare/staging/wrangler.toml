@@ -1,0 +1,21 @@
+name = "sr-studio-staging"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sr-studio-staging"
+database_id = "2fc167c8-9d29-4bbf-99bc-9abc3a3e7b98"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "sr-studio-staging-files"
+
+[vars]
+STUDIO_MAIL_MODE = "sandbox"
