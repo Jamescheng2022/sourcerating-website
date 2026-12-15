@@ -8,31 +8,25 @@ import { AdminActions } from "./AdminActions";
 export function AdminClient({ adminKey, configured }: { adminKey: string; configured: boolean }) {
   const [jobs, setJobs] = useState<StudioJob[] | null>(null);
   const [error, setError] = useState("");
-  const [effectiveKey, setEffectiveKey] = useState(adminKey);
-  const [effectiveConfigured, setEffectiveConfigured] = useState(configured);
+  const effectiveKey = adminKey;
+  const [effectiveConfigured] = useState(configured);
 
   useEffect(() => {
-    // Static builds have no server env: take the key from the URL (?key=…).
-    try {
-      const fromUrl = new URLSearchParams(window.location.search).get("key") || "";
-      if (fromUrl) {
-        setEffectiveKey(fromUrl);
-        setEffectiveConfigured(true);
-      }
-    } catch { /* ignore */ }
-  }, []);
-
-  useEffect(() => {
-    if (!effectiveConfigured || !effectiveKey) return;
-    apiFetch(`/api/studio/admin/jobs?key=${encodeURIComponent(effectiveKey)}`, {
-      headers: { "x-studio-admin-key": effectiveKey },
+    // Always attempt: worker deployments authenticate via session cookie,
+    // local app via the server-passed admin key header.
+    apiFetch(`/api/studio/admin/jobs${effectiveKey ? `?key=${encodeURIComponent(effectiveKey)}` : ""}`, {
+      headers: effectiveKey ? { "x-studio-admin-key": effectiveKey } : {},
     })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unauthorized"))))
+      .then(async (r) => {
+        if (r.status === 503) throw new Error("unconfigured");
+        if (!r.ok) throw new Error("unauthorized");
+        return r.json();
+      })
       .then((data) => setJobs(data.jobs as StudioJob[]))
-      .catch(() => setError("unauthorized"));
-  }, [effectiveKey, effectiveConfigured]);
+      .catch((e) => setError(e instanceof Error ? e.message : "unauthorized"));
+  }, [effectiveKey]);
 
-  if (!effectiveConfigured) {
+  if (!effectiveConfigured && error === "unconfigured") {
     return (
       <main className="mx-auto max-w-2xl px-5 py-24">
         <h1 className="text-3xl font-black">Job dashboard not configured</h1>
@@ -46,7 +40,10 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
     return (
       <main className="mx-auto max-w-2xl px-5 py-24 text-center">
         <h1 className="text-3xl font-black">Access denied</h1>
-        <p className="mt-4 text-gray-600">A valid dashboard key is required.</p>
+        <p className="mt-4 text-gray-600">A valid dashboard key or admin sign-in is required.</p>
+        <p className="mt-6">
+          <a href="/auth/login?next=/studio/admin" style={{ fontWeight: 800, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 4 }}>Sign in (staging admin)</a>
+        </p>
       </main>
     );
   }

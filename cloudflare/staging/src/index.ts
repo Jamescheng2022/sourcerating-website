@@ -21,10 +21,83 @@ export interface Env {
   ASSETS?: Fetcher;
   STUDIO_PREVIEW_SECRET?: string;
   STUDIO_ADMIN_TOKEN?: string;
-  STAGING_ACCESS_KEY?: string;
+  STAGING_USER_PASSWORD?: string;
+  STAGING_ADMIN_PASSWORD?: string;
+  STAGING_SESSION_SECRET?: string;
   STUDIO_MAIL_MODE?: string;
   STUDIO_FROM_EMAIL?: string;
   RESEND_API_KEY?: string;
+}
+
+type Role = "user" | "admin";
+
+async function sha256(text: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)));
+}
+function timingSafeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+async function passwordEquals(candidate: string, expected: string): Promise<boolean> {
+  const [a, b] = await Promise.all([sha256(candidate), sha256(expected)]);
+  return timingSafeEqualBytes(a, b);
+}
+async function createSession(role: Role, secret: string): Promise<string> {
+  const payload = b64urlEncode(enc.encode(JSON.stringify({ role, exp: Date.now() + 8 * 3600 * 1000 })));
+  return `${payload}.${b64urlEncode(await hmac(payload, secret))}`;
+}
+async function verifySession(value: string, secret: string): Promise<{ role: Role } | null> {
+  const parts = value.split(".");
+  if (parts.length !== 2) return null;
+  const expected = await hmac(parts[0], secret);
+  const actual = b64urlDecode(parts[1]);
+  if (!timingSafeEqualBytes(actual, expected)) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[0]))) as { role?: string; exp?: number };
+    if (!data.exp || Date.now() >= data.exp) return null;
+    if (data.role !== "user" && data.role !== "admin") return null;
+    return { role: data.role };
+  } catch {
+    return null;
+  }
+}
+function parseCookies(req: Request): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (req.headers.get("Cookie") || "").split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+async function getSession(req: Request, env: Env): Promise<{ role: Role } | null> {
+  const secret = env.STAGING_SESSION_SECRET || "";
+  if (!secret) return null;
+  const raw = parseCookies(req)["sr_staging_session"] || "";
+  if (!raw) return null;
+  return verifySession(raw, secret);
+}
+function csrfOk(req: Request): boolean {
+  const cookies = parseCookies(req);
+  const header = req.headers.get("x-csrf-token") || "";
+  return Boolean(cookies["sr_csrf"]) && header.length > 0 && header === cookies["sr_csrf"];
+}
+const loginHits = new Map<string, { count: number; resetAt: number }>();
+function loginRateLimited(req: Request): boolean {
+  const ip = req.headers.get("cf-connecting-ip") || "unknown";
+  const now = Date.now();
+  const e = loginHits.get(ip);
+  if (!e || e.resetAt <= now) { loginHits.set(ip, { count: 1, resetAt: now + 900000 }); return false; }
+  e.count += 1;
+  return e.count > 10;
+}
+function safeNext(next: string | null): string {
+  if (next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) return next;
+  return "/studio/en";
+}
+function loginPage(error = false): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Staging sign-in — SourceRating Studio</title><style>body{margin:0;font-family:Arial,sans-serif;background:#0a1c2e;color:#fff;display:grid;place-items:center;min-height:100vh}.card{background:#fff;color:#14202b;padding:34px 30px;border-radius:14px;width:min(380px,90vw)}h1{font-size:22px;margin:0 0 6px}p{color:#53615a;font-size:14px}input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d2da;border-radius:8px;margin:14px 0}button{width:100%;padding:13px;border:0;border-radius:8px;background:#0a1c2e;color:#fff;font-weight:700;cursor:pointer}.err{background:#fdecec;color:#8b1a1a;padding:10px 12px;border-radius:8px;font-size:14px}</style></head><body><form class="card" method="post" action="/auth/login"><h1>SourceRating Studio staging</h1><p>Sign in with the staging password issued to you. This isolated staging environment contains synthetic test data only.</p>${error ? '<p class="err">Invalid password. Please try again.</p>' : ""}<input type="password" name="password" required autocomplete="current-password" aria-label="Password"><input type="hidden" name="next" value=""><button type="submit">Sign in</button></form><script>document.querySelector('input[name=next]').value=new URLSearchParams(location.search).get('next')||''</script></body></html>`;
 }
 
 // ---------- token (WebCrypto HMAC, wire-compatible with src/lib/studio/token.ts) ----------
@@ -81,15 +154,17 @@ function json(data: unknown, status = 200, req?: Request): Response {
   }
   return new Response(JSON.stringify(data), { status, headers });
 }
-function unauthorized(req: Request, env: Env): Response | null {
-  if (env.STAGING_ACCESS_KEY && req.headers.get("x-staging-key") !== env.STAGING_ACCESS_KEY) {
-    return json({ error: "Staging access required." }, 403, req);
-  }
-  return null;
-}
-function adminAuthorized(req: Request, env: Env, bodyKey?: string): boolean {
+function adminHeaderAuthorized(req: Request, env: Env, bodyKey?: string): boolean {
   if (!env.STUDIO_ADMIN_TOKEN) return false;
   return (req.headers.get("x-studio-admin-key") || bodyKey || "") === env.STUDIO_ADMIN_TOKEN;
+}
+// Admin access: admin session (cookie, CSRF-checked on POST) OR admin token header (scripts/machines).
+async function requireAdmin(req: Request, env: Env, bodyKey?: string): Promise<boolean> {
+  if (adminHeaderAuthorized(req, env, bodyKey)) return true;
+  const session = await getSession(req, env);
+  if (session?.role !== "admin") return false;
+  if (req.method !== "GET" && !csrfOk(req)) return false;
+  return true;
 }
 function safeName(name: string): string {
   const base = name.replace(/^.*[\\/]/, "").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
@@ -257,7 +332,7 @@ async function handleAdminAction(req: Request, env: Env): Promise<Response> {
   if (!env.STUDIO_ADMIN_TOKEN) return json({ error: "Admin not configured." }, 503, req);
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body.jobId !== "string" || typeof body.action !== "string") return json({ error: "jobId and action are required." }, 400, req);
-  if (!adminAuthorized(req, env, typeof body.key === "string" ? body.key : undefined)) return json({ error: "Unauthorized." }, 401, req);
+  if (!(await requireAdmin(req, env, typeof body.key === "string" ? body.key : undefined))) return json({ error: "Unauthorized." }, 401, req);
   const loaded = await getJob(env, body.jobId);
   if (!loaded) return json({ error: "Job not found." }, 404, req);
 
@@ -310,18 +385,60 @@ export default {
       if ((origin.endsWith(".pages.dev") && origin.includes("sr-studio-preview")) || origin.startsWith("http://localhost")) headers["Access-Control-Allow-Origin"] = origin;
       return new Response(null, { status: 204, headers });
     }
-    // File routes are authenticated by customer token / admin key in query
-    // (browser <img>/<a> cannot set headers); all other API routes require
-    // the staging access header.
-    const fileRoute = url.pathname === "/api/studio/preview-file" || url.pathname === "/api/studio/admin-file";
-    const gate = fileRoute ? null : unauthorized(req, env);
-    if (gate && url.pathname.startsWith("/api/studio/")) return gate;
+    // --- Staging session auth (fail closed) ---
+    const session = await getSession(req, env);
+    const isLogin = url.pathname === "/auth/login";
+    const isLogout = url.pathname === "/auth/logout";
+    const isCustomerRoute =
+      url.pathname === "/api/studio/preview-data" ||
+      url.pathname === "/api/studio/preview-file" ||
+      url.pathname === "/api/studio/preview-action" ||
+      /^\/studio\/preview\/[^/]+\/?$/.test(url.pathname);
+    const isPublicAsset = url.pathname.startsWith("/_next/") || url.pathname === "/favicon.ico";
+    if (isLogin && req.method === "GET") {
+      if (session) return Response.redirect(new URL(safeNext(url.searchParams.get("next")), url.origin), 302);
+      return new Response(loginPage(url.searchParams.get("error") === "1"), { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store" } });
+    }
+    if (isLogin && req.method === "POST") {
+      if (loginRateLimited(req)) return new Response(loginPage(true), { status: 429, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
+      const form = await req.formData().catch(() => null);
+      const password = form ? String(form.get("password") || "") : "";
+      const next = safeNext(form ? String(form.get("next") || "") : null);
+      const sessionSecret = env.STAGING_SESSION_SECRET || "";
+      let role: Role | null = null;
+      if (sessionSecret && env.STAGING_ADMIN_PASSWORD && (await passwordEquals(password, env.STAGING_ADMIN_PASSWORD))) role = "admin";
+      else if (sessionSecret && env.STAGING_USER_PASSWORD && (await passwordEquals(password, env.STAGING_USER_PASSWORD))) role = "user";
+      if (!role) return Response.redirect(new URL("/auth/login?error=1", url.origin), 302);
+      const cookie = await createSession(role, sessionSecret);
+      const csrf = b64urlEncode(crypto.getRandomValues(new Uint8Array(18)));
+      const headers = new Headers({ Location: new URL(next, url.origin).toString(), "X-Robots-Tag": "noindex, nofollow, noarchive" });
+      headers.append("Set-Cookie", `sr_staging_session=${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`);
+      headers.append("Set-Cookie", `sr_csrf=${csrf}; Path=/; Secure; SameSite=Lax; Max-Age=28800`);
+      return new Response(null, { status: 302, headers });
+    }
+    if (isLogout && req.method === "POST") {
+      const headers = new Headers({ Location: new URL("/auth/login", url.origin).toString() });
+      headers.append("Set-Cookie", "sr_staging_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+      headers.append("Set-Cookie", "sr_csrf=; Path=/; Secure; SameSite=Lax; Max-Age=0");
+      return new Response(null, { status: 302, headers });
+    }
+    if (!session && !isCustomerRoute && !isPublicAsset) {
+      if (url.pathname.startsWith("/api/")) return json({ error: "Authentication required." }, 401, req);
+      const next = encodeURIComponent(url.pathname + url.search);
+      return Response.redirect(new URL(`/auth/login?next=${next}`, url.origin), 302);
+    }
+    // CSRF: cookie-session state-changing requests must present the token.
+    if (session && req.method === "POST" && !isCustomerRoute && !csrfOk(req)) {
+      // Header-token (machine) callers without cookies are exempt: they send
+      // x-studio-admin-key, which browsers cannot forge cross-origin.
+      if (!req.headers.get("x-studio-admin-key")) return json({ error: "CSRF validation failed." }, 403, req);
+    }
 
     if (url.pathname === "/api/studio/intake" && req.method === "POST") return handleIntake(req, env);
 
     if (url.pathname === "/api/studio/admin/jobs" && req.method === "GET") {
       if (!env.STUDIO_ADMIN_TOKEN) return json({ error: "Admin not configured." }, 503, req);
-      if (!adminAuthorized(req, env, url.searchParams.get("key") || undefined)) return json({ error: "Unauthorized." }, 401, req);
+      if (!(await requireAdmin(req, env, url.searchParams.get("key") || undefined))) return json({ error: "Unauthorized." }, 401, req);
       const rows = await env.DB.prepare("SELECT data_json FROM jobs ORDER BY created_at DESC LIMIT 100").all<{ data_json: string }>();
       const jobs = rows.results.map((r) => JSON.parse(r.data_json));
       return json({ jobs }, 200, req);
@@ -329,7 +446,7 @@ export default {
     if (url.pathname === "/api/studio/admin/action" && req.method === "POST") return handleAdminAction(req, env);
 
     if (url.pathname === "/api/studio/admin-file" && req.method === "GET") {
-      if (!adminAuthorized(req, env, url.searchParams.get("key") || undefined)) return json({ error: "Unauthorized." }, 401, req);
+      if (!(await requireAdmin(req, env, url.searchParams.get("key") || undefined))) return json({ error: "Unauthorized." }, 401, req);
       const jobId = url.searchParams.get("jobId") || "";
       const name = safeName(url.searchParams.get("name") || "");
       const obj = await env.FILES.get(`${jobId}/${name}`);
@@ -338,6 +455,7 @@ export default {
     }
 
     if (url.pathname === "/api/studio/ingest/email" && req.method === "POST") {
+      if (!(await requireAdmin(req, env))) return json({ error: "Unauthorized." }, 401, req);
       const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body || typeof body.messageId !== "string" || typeof body.from !== "string") return json({ error: "messageId and from are required." }, 400, req);
       const files = (Array.isArray(body.attachments) ? body.attachments : []).map((a) => {
