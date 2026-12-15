@@ -34,6 +34,13 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     }
     return initialTemplate && getTemplate(initialTemplate) ? initialTemplate : "engineering-testing";
   });
+  const [submissionId] = useState(() => {
+    try {
+      return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `s-${Date.now()}`;
+    } catch {
+      return `s-${Date.now()}`;
+    }
+  });
   const [fields, setFields] = useState(() => {
     const empty = { company: "", email: "", phone: "", products: "", services: "", about: "" };
     if (typeof window !== "undefined") {
@@ -109,7 +116,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     const form = e.currentTarget;
     const data = new FormData(form);
     const files = data.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
-    const bad = files.filter((f) => !/\.(pdf|png|jpe?g|webp|txt)$/i.test(f.name) || f.size > 10 * 1024 * 1024);
+    const bad = files.filter((f) => !/\.(pdf|png|jpe?g|webp|txt|csv|docx|xlsx|pptx)$/i.test(f.name) || f.size > 10 * 1024 * 1024);
     if (bad.length > 0) {
       setState("error");
       setMessage(`${dict.fErrFiles} (${bad.map((f) => f.name).join(", ")})`);
@@ -150,6 +157,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
         <label htmlFor="studio-fax-number">Fax number</label>
         <input id="studio-fax-number" name="fax_number" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       </div>
+      <input type="hidden" name="submission_id" value={submissionId} readOnly />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
@@ -201,7 +209,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
 
       <div>
         <label htmlFor="files" className={labelCls}>{dict.fFiles}</label>
-        <input id="files" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" className={`${inputCls} bg-white`} />
+        <input id="files" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx" className={`${inputCls} bg-white`} />
         <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{dict.fFilesHelp} {dict.fFilesDraft}</p>
       </div>
 

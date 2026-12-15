@@ -8,6 +8,7 @@ import {
   processMailbox,
   messageToJob,
   isPreviewExpired,
+  applyTransition,
 } from "../../src/lib/studio/core.ts";
 import { createPreviewToken, verifyPreviewToken } from "../../src/lib/studio/token.ts";
 
@@ -93,6 +94,57 @@ test("duplicate Message-IDs are idempotent across batches", () => {
   assert.equal(first.jobs.length, 1);
   assert.equal(second.jobs.length, 0);
   assert.equal(second.duplicates.length, 2);
+});
+
+test("office files accepted with ZIP magic, mismatched office content quarantined", () => {
+  const { accepted, quarantined } = validateAttachments([
+    { name: "catalog.docx", sizeBytes: 5000, headHex: "504b0304" },
+    { name: "prices.xlsx", sizeBytes: 5000, headHex: "504b0304" },
+    { name: "fake.pptx", sizeBytes: 5000, headHex: "4d5a9000" },
+    { name: "data.csv", sizeBytes: 500, headHex: "" },
+  ]);
+  assert.deepEqual(accepted.map((f) => f.name), ["catalog.docx", "prices.xlsx", "data.csv"]);
+  assert.deepEqual(quarantined.map((q) => q.name), ["fake.pptx"]);
+});
+
+test("workflow transitions are idempotent and versioned", () => {
+  const job = messageToJob(
+    { messageId: "wf@test", from: "a@b.example", subject: "s", bodyText: "Company: Acme\nEmail: a@b.example\nPhone: +66 2 555 0100\nProducts:\n- Beams", attachments: [] },
+    tpl,
+    { nowIso: NOW },
+  );
+  assert.equal(job.status, "queued");
+  const approved = applyTransition(job, "approve", { nowIso: NOW, actor: "admin" });
+  assert.equal(approved.job.status, "preview-ready");
+  const again = applyTransition(approved.job, "approve", { nowIso: NOW, actor: "admin" });
+  assert.equal(again.applied, false);
+  assert.equal(again.job.status, "preview-ready");
+  const delivered = applyTransition(approved.job, "deliver", { nowIso: NOW, actor: "admin", previewLink: "https://x.test/p/TOKEN", mailMode: "sandbox" });
+  assert.equal(delivered.job.status, "delivered");
+  assert.equal(delivered.outbox.status, "captured");
+  assert.equal(delivered.outbox.to, "a@b.example");
+  const dupDeliver = applyTransition(delivered.job, "deliver", { nowIso: NOW, actor: "admin", previewLink: "https://x.test/p/TOKEN", mailMode: "sandbox" });
+  assert.equal(dupDeliver.applied, false);
+  const revision = applyTransition(delivered.job, "customer-revision", { nowIso: NOW, actor: "customer", note: "please change hero" });
+  assert.equal(revision.job.status, "changes-requested");
+  const regen = applyTransition(revision.job, "regenerate", { nowIso: NOW, actor: "admin" });
+  assert.equal(regen.job.revision, job.revision + 1);
+  assert.equal(regen.job.status, "preview-ready");
+  const custApprove = applyTransition(regen.job, "customer-approve", { nowIso: NOW, actor: "customer" });
+  assert.equal(custApprove.job.status, "approved");
+  const bad = applyTransition(custApprove.job, "deliver", { nowIso: NOW, actor: "admin", previewLink: "x", mailMode: "sandbox" });
+  assert.equal(bad.applied, false);
+  assert.ok(bad.error);
+  assert.ok(custApprove.job.audit.length >= 4);
+});
+
+test("selected template is carried from message to job (server-side)", () => {
+  const job = messageToJob(
+    { messageId: "tpl@test", from: "a@b.example", subject: "s", bodyText: "Company: Acme\nProducts:\n- X", attachments: [] },
+    getTemplate("trading"),
+    { nowIso: NOW },
+  );
+  assert.equal(job.templateSlug, "trading");
 });
 
 test("preview tokens are per-job, unguessable without secret, and expire", () => {

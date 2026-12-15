@@ -141,8 +141,13 @@ const MAGIC: Record<string, string[]> = {
   png: ["89504e47"],
   jpg: ["ffd8ff"],
   jpeg: ["ffd8ff"],
+  docx: ["504b0304"], // ZIP container (Office Open XML)
+  xlsx: ["504b0304"],
+  pptx: ["504b0304"],
   // webp checked specially: RIFF....WEBP
 };
+
+export const ACCEPTED_EXTENSIONS = ["pdf", "png", "jpg", "jpeg", "webp", "txt", "csv", "docx", "xlsx", "pptx"];
 
 export interface AttachmentInput {
   name: string;
@@ -168,8 +173,8 @@ export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecisi
 
   for (const file of inputs) {
     const ext = extensionOf(file.name);
-    if (!["pdf", "png", "jpg", "jpeg", "webp", "txt"].includes(ext)) {
-      quarantined.push({ name: file.name, reason: `File type .${ext || "?"} is not accepted. Send PDF or photos.` });
+    if (!ACCEPTED_EXTENSIONS.includes(ext)) {
+      quarantined.push({ name: file.name, reason: `File type .${ext || "?"} is not accepted. Send PDF, Office documents, photos or text.` });
       continue;
     }
     if (file.sizeBytes <= 0) {
@@ -196,7 +201,7 @@ export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecisi
         quarantined.push({ name: file.name, reason: "File content does not match its extension." });
         continue;
       }
-    } else if (ext !== "txt" && head) {
+    } else if (ext !== "txt" && ext !== "csv" && head) {
       const expected = MAGIC[ext];
       if (expected && !expected.some((m) => head.startsWith(m))) {
         quarantined.push({ name: file.name, reason: "File content does not match its extension." });
@@ -381,6 +386,38 @@ export interface IncomingMessage {
   attachments: AttachmentInput[];
 }
 
+export type JobStatus =
+  | "queued"
+  | "awaiting-approval"
+  | "preview-ready"
+  | "delivered"
+  | "changes-requested"
+  | "approved"
+  | "rejected";
+
+export interface AuditEntry {
+  at: string;
+  actor: "admin" | "customer" | "system";
+  action: string;
+  from: JobStatus;
+  to: JobStatus;
+  revision: number;
+  note?: string;
+}
+
+export interface OutboxEntry {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  link: string;
+  status: "queued" | "captured" | "failed" | "sent";
+  attempts: number;
+  createdAt: string;
+  updatedAt: string;
+  error?: string;
+}
+
 export interface StudioJob {
   id: string;
   messageId: string;
@@ -391,7 +428,10 @@ export interface StudioJob {
   acceptedAttachments: string[];
   quarantinedAttachments: { name: string; reason: string }[];
   renderModel: RenderModel;
-  status: "queued" | "awaiting-approval" | "preview-ready";
+  status: JobStatus;
+  audit?: AuditEntry[];
+  outbox?: OutboxEntry | null;
+  customerNote?: string;
   revision: number;
   createdAt: string;
   previewExpiresAt: string;
@@ -474,4 +514,100 @@ export function isPreviewExpired(job: StudioJob, nowIso: string): boolean {
 
 export function isPastRetention(job: StudioJob, nowIso: string): boolean {
   return new Date(nowIso).getTime() >= new Date(job.deleteAfter).getTime();
+}
+
+// --- Workflow transitions (pure; persistence/sending live in adapters) -----
+
+export type JobAction =
+  | "approve"
+  | "reject"
+  | "regenerate"
+  | "deliver"
+  | "retry-email"
+  | "customer-approve"
+  | "customer-revision";
+
+export interface TransitionResult {
+  job: StudioJob;
+  applied: boolean;
+  outbox?: OutboxEntry;
+  error?: string;
+}
+
+export function applyTransition(
+  job: StudioJob,
+  action: JobAction,
+  opts: { nowIso: string; actor: "admin" | "customer"; note?: string; previewLink?: string; mailMode?: "sandbox" | "resend" | "none" },
+): TransitionResult {
+  const from = job.status;
+  const audit: AuditEntry[] = [...(job.audit ?? [])];
+  const push = (to: JobStatus, revision = job.revision) => {
+    audit.push({ at: opts.nowIso, actor: opts.actor, action, from, to, revision, note: opts.note });
+  };
+  const done = (patch: Partial<StudioJob>, applied = true, outbox?: OutboxEntry): TransitionResult => ({
+    job: { ...job, ...patch, audit },
+    applied,
+    outbox,
+  });
+  const invalid = (msg: string): TransitionResult => ({ job, applied: false, error: msg });
+
+  switch (action) {
+    case "approve": {
+      if (from === "preview-ready" || from === "delivered") return done({}, false);
+      if (from === "awaiting-approval" || from === "queued") { push("preview-ready"); return done({ status: "preview-ready" }); }
+      return invalid(`Cannot approve a job in status ${from}.`);
+    }
+    case "reject": {
+      if (from === "rejected") return done({}, false);
+      if (from === "approved") return invalid("An approved job cannot be rejected; create a new revision instead.");
+      push("rejected"); return done({ status: "rejected" });
+    }
+    case "regenerate": {
+      if (from === "rejected" || from === "approved") return invalid(`Cannot regenerate a job in status ${from}.`);
+      const revision = job.revision + 1;
+      push("preview-ready", revision);
+      return done({ status: "preview-ready", revision, previewExpiresAt: addDays(opts.nowIso, PREVIEW_TTL_DAYS) });
+    }
+    case "deliver": {
+      if (from === "delivered") return done({}, false, job.outbox ?? undefined);
+      if (from !== "preview-ready") return invalid(`Cannot deliver a job in status ${from}; approve or regenerate first.`);
+      const mode = opts.mailMode ?? "sandbox";
+      const outbox: OutboxEntry = {
+        id: `${job.id}-r${job.revision}`,
+        to: job.submitterEmail,
+        subject: `Your SourceRating Studio preview — ${job.renderModel.companyName}`,
+        body: `Hello,\n\nYour private website preview (revision ${job.revision}) is ready:\n${opts.previewLink ?? ""}\n\nThis link is private and expires on ${job.previewExpiresAt}. Please reply to this email to request changes or approve the design.\n\n— SourceRating Studio`,
+        link: opts.previewLink ?? "",
+        status: mode === "sandbox" ? "captured" : "queued",
+        attempts: mode === "sandbox" ? 1 : 0,
+        createdAt: opts.nowIso,
+        updatedAt: opts.nowIso,
+      };
+      push("delivered");
+      return done({ status: "delivered", outbox }, true, outbox);
+    }
+    case "retry-email": {
+      const ob = job.outbox;
+      if (!ob) return invalid("No delivery email exists for this job yet.");
+      if (ob.status === "captured" || ob.status === "sent") return done({}, false, ob);
+      const updated: OutboxEntry = { ...ob, status: "queued", attempts: ob.attempts + 1, updatedAt: opts.nowIso, error: undefined };
+      push(from);
+      return done({ outbox: updated }, true, updated);
+    }
+    case "customer-approve": {
+      if (from === "approved") return done({}, false);
+      if (from === "delivered" || from === "preview-ready") { push("approved"); return done({ status: "approved" }); }
+      return invalid(`Cannot approve a preview in status ${from}.`);
+    }
+    case "customer-revision": {
+      if (from === "changes-requested") return done({}, false);
+      if (from === "delivered" || from === "preview-ready" || from === "approved") {
+        push("changes-requested");
+        return done({ status: "changes-requested", customerNote: opts.note });
+      }
+      return invalid(`Cannot request a revision in status ${from}.`);
+    }
+    default:
+      return invalid(`Unknown action.`);
+  }
 }

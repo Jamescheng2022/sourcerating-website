@@ -58,8 +58,56 @@ export async function listJobs(): Promise<StudioJob[]> {
 export async function deleteJob(jobId: string): Promise<boolean> {
   try {
     await fs.unlink(jobPath(jobId));
-    return true;
   } catch {
     return false;
   }
+  try {
+    await fs.rm(path.join(dataDir(), "files", jobId.replace(/[^a-zA-Z0-9-]/g, "")), { recursive: true, force: true });
+  } catch { /* files cleanup best-effort */ }
+  return true;
+}
+
+export function safeFileName(name: string): string {
+  const base = name.replace(/^.*[\\/]/, "").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+  return base.length > 0 ? base : "file";
+}
+
+function jobFilesDir(jobId: string): string {
+  return path.join(dataDir(), "files", jobId.replace(/[^a-zA-Z0-9-]/g, ""));
+}
+
+// Local adapter: private filesystem storage (production: private R2 bucket
+// behind the same interface; never a public bucket).
+export async function saveJobFile(jobId: string, name: string, bytes: Uint8Array): Promise<string> {
+  const dir = jobFilesDir(jobId);
+  await fs.mkdir(dir, { recursive: true });
+  const safe = safeFileName(name);
+  await fs.writeFile(path.join(dir, safe), bytes);
+  return safe;
+}
+
+export async function readJobFile(jobId: string, name: string): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(await fs.readFile(path.join(jobFilesDir(jobId), safeFileName(name))));
+  } catch {
+    return null;
+  }
+}
+
+export async function listJobFiles(jobId: string): Promise<string[]> {
+  try {
+    return (await fs.readdir(jobFilesDir(jobId))).sort();
+  } catch {
+    return [];
+  }
+}
+
+export async function findJobByMessageId(messageId: string): Promise<StudioJob | null> {
+  const jobs = await listJobs();
+  return jobs.find((j) => j.messageId === messageId) ?? null;
+}
+
+export async function appendOutboxLog(entry: unknown): Promise<void> {
+  await fs.mkdir(dataDir(), { recursive: true });
+  await fs.appendFile(path.join(dataDir(), "outbox-log.jsonl"), JSON.stringify(entry) + "\n", "utf8");
 }

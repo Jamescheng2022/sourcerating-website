@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTemplate } from "@/lib/studio/core";
 import { loadJob } from "@/lib/studio/store";
 import { verifyPreviewTokenNow } from "@/lib/studio/token";
+import { PreviewActions } from "@/components/studio/PreviewActions";
 import "../../studio.css";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,10 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
 
   const tpl = getTemplate(job.templateSlug);
   const accent = tpl?.accent || "#0c1f1a";
+  const imageFiles = job.acceptedAttachments.filter((n) => /\.(png|jpe?g|webp)$/i.test(n));
+  const logoFile = imageFiles.find((n) => /logo/i.test(n));
+  const photoFiles = imageFiles.filter((n) => n !== logoFile).slice(0, 6);
+  const fileUrl = (name: string) => `/api/studio/preview-file?token=${encodeURIComponent(token)}&name=${encodeURIComponent(name)}`;
   const expires = new Date(job.previewExpiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
   return (
@@ -49,15 +54,31 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
         Private preview - expires {expires}. Draft for your approval: claims marked &ldquo;to be confirmed&rdquo; are not published.
       </div>
       <header className="border-b border-gray-200">
-        <div className="mx-auto max-w-5xl px-5 py-5">
-          <p className="text-xl font-black sm:text-2xl" style={{ color: accent }}>{job.renderModel.companyName}</p>
-          <p className="mt-1 text-gray-600">{job.renderModel.tagline}</p>
+        <div className="mx-auto max-w-5xl px-5 py-5 flex items-center gap-4">
+          {logoFile ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fileUrl(logoFile)} alt="" style={{ height: 48, width: "auto", maxWidth: 180, objectFit: "contain" }} />
+          ) : null}
+          <div>
+            <p className="text-xl font-black sm:text-2xl" style={{ color: accent }}>{job.renderModel.companyName}</p>
+            <p className="mt-1 text-gray-600">{job.renderModel.tagline}</p>
+          </div>
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-5 py-8">
         <div className="relative aspect-[16/9] overflow-hidden rounded-3xl sm:aspect-[21/9]">
           {tpl ? <Image src={tpl.image} alt="" fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 1024px" /> : null}
         </div>
+        {photoFiles.length > 0 ? (
+          <section className="mt-8">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photoFiles.map((name) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={name} src={fileUrl(name)} alt="" style={{ width: "100%", height: 160, objectFit: "cover", borderRadius: 12 }} />
+              ))}
+            </div>
+          </section>
+        ) : null}
         {job.renderModel.sections.map((section) => (
           <section key={section.key} className="mt-10">
             <h2 className="text-2xl font-black">{section.title}</h2>
@@ -75,6 +96,11 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
             Revision {job.revision} · Prepared from material you supplied on {new Date(job.createdAt).toLocaleDateString("en-GB")}.
             Reply to your Studio email to request changes - a new revision keeps the same private address family with a fresh expiry.
           </p>
+          <p className="mt-3 text-sm font-semibold" aria-live="polite">
+            Status: {job.status}
+            {job.customerNote ? ` · Your last note: “${job.customerNote}”` : ""}
+          </p>
+          <PreviewActions token={token} />
           {job.renderModel.approvalReasons.length > 0 ? (
             <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">
               Before publishing we will confirm with you: {job.renderModel.approvalReasons.join(" ")}

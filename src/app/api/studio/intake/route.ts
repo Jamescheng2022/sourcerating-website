@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTemplate, messageToJob, type AttachmentInput } from "@/lib/studio/core";
-import { saveJob, studioEnabled } from "@/lib/studio/store";
+import { findJobByMessageId, safeFileName, saveJob, saveJobFile, studioEnabled } from "@/lib/studio/store";
+import { isLocale } from "@/lib/studio/i18n";
 import { isValidEmail } from "@/lib/request-guard";
 
 // Studio intake (form path of the email-driven pipeline).
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
 
   const fields: Record<string, string> = {};
   const attachments: AttachmentInput[] = [];
+  const rawFiles: { name: string; bytes: Uint8Array }[] = [];
   let honeypot = "";
 
   const contentType = request.headers.get("content-type") || "";
@@ -71,9 +73,10 @@ export async function POST(request: Request) {
       for (const [key, value] of form.entries()) {
         if (key === "files") {
           if (value instanceof File && value.size > 0) {
-            const head = new Uint8Array(await value.slice(0, 12).arrayBuffer());
-            const headHex = [...head].map((b) => b.toString(16).padStart(2, "0")).join("");
+            const bytes = new Uint8Array(await value.arrayBuffer());
+            const headHex = [...bytes.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
             attachments.push({ name: value.name.slice(0, 200), sizeBytes: value.size, headHex });
+            rawFiles.push({ name: value.name.slice(0, 200), bytes });
           }
         } else if (typeof value === "string") {
           fields[key] = value;
@@ -100,7 +103,7 @@ export async function POST(request: Request) {
   const email = clean(fields.email, 160);
   const phone = clean(fields.phone, 60);
   const template = getTemplate(clean(fields.template, 80)) || getTemplate("engineering-testing")!;
-  const language = fields.language === "es" ? "es" : "en";
+  const language = fields.language && isLocale(fields.language) ? fields.language : "en";
   const productsText = clean(fields.products, 2000);
   const servicesText = clean(fields.services, 2000);
   const about = clean(fields.about, 3000);
@@ -126,9 +129,17 @@ export async function POST(request: Request) {
   ].filter(Boolean).join("\n");
 
   const nowIso = new Date().toISOString();
+  const submissionId = clean(fields.submission_id, 80).replace(/[^a-zA-Z0-9-]/g, "");
+  const messageId = submissionId ? `form-${submissionId}` : `form-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  if (submissionId) {
+    const existing = await findJobByMessageId(messageId).catch(() => null);
+    if (existing) {
+      return NextResponse.json({ ok: true, duplicate: true, jobId: existing.id, status: existing.status, message: "Request already received." });
+    }
+  }
   const job = messageToJob(
     {
-      messageId: `form-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      messageId,
       from: email,
       subject: `Studio request: ${company}`,
       bodyText,
@@ -139,6 +150,11 @@ export async function POST(request: Request) {
   );
 
   await saveJob(job).catch(() => undefined);
+  // Persist only validated/accepted file bytes into private per-job storage.
+  for (const acceptedName of job.acceptedAttachments) {
+    const raw = rawFiles.find((f) => safeFileName(f.name) === safeFileName(acceptedName));
+    if (raw) await saveJobFile(job.id, raw.name, raw.bytes).catch(() => undefined);
+  }
 
   console.log(JSON.stringify({
     level: "info",

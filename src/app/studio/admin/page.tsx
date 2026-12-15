@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listJobs, studioStorageMode } from "@/lib/studio/store";
 import { isPreviewExpired, isPastRetention } from "@/lib/studio/core";
+import { AdminActions } from "@/components/studio/AdminActions";
 import "../studio.css";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +74,35 @@ export default async function StudioAdminPage({
                 <div><dt className="inline font-semibold">Files accepted: </dt><dd className="inline">{job.acceptedAttachments.join(", ") || "none"}</dd></div>
                 <div><dt className="inline font-semibold">Files quarantined: </dt><dd className="inline">{job.quarantinedAttachments.map((q) => `${q.name} (${q.reason})`).join("; ") || "none"}</dd></div>
               </dl>
+              <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                <AdminActions jobId={job.id} adminKey={key ?? ""} />
+                {job.outbox ? (
+                  <p className="text-sm text-gray-700">
+                    <strong>Email:</strong> {job.outbox.status} · attempts {job.outbox.attempts} · to {job.outbox.to}
+                    {job.outbox.error ? ` · ${job.outbox.error}` : ""}
+                  </p>
+                ) : null}
+                {job.acceptedAttachments.length > 0 ? (
+                  <p className="text-sm text-gray-700">
+                    <strong>Materials:</strong>{" "}
+                    {job.acceptedAttachments.map((name) => (
+                      <span key={name} style={{ marginInlineEnd: 10, display: "inline-block" }}>
+                        <a href={`/api/studio/admin-file?key=${encodeURIComponent(key ?? "")}&jobId=${job.id}&name=${encodeURIComponent(name)}`} style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{name}</a>
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
+                {job.audit && job.audit.length > 0 ? (
+                  <details>
+                    <summary style={{ fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Audit trail ({job.audit.length})</summary>
+                    <ul style={{ marginTop: 6, fontSize: 12.5, color: "#4c5a66", lineHeight: 1.7 }}>
+                      {job.audit.map((a, i) => (
+                        <li key={i}>{new Date(a.at).toLocaleString("en-GB")} · {a.actor} · {a.action}: {a.from} → {a.to} (rev {a.revision}){a.note ? ` · “${a.note}”` : ""}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
               {job.renderModel.approvalReasons.length > 0 ? (
                 <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
                   Approval needed: {job.renderModel.approvalReasons.join(" ")}

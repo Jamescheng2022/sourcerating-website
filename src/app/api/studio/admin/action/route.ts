@@ -1,0 +1,75 @@
+import { NextResponse } from "next/server";
+import { applyTransition, type JobAction } from "@/lib/studio/core";
+import { appendOutboxLog, loadJob, saveJob } from "@/lib/studio/store";
+import { createPreviewToken } from "@/lib/studio/token";
+
+function adminKey(request: Request, body: Record<string, unknown>): string {
+  const header = request.headers.get("x-studio-admin-key") || "";
+  const fromBody = typeof body.key === "string" ? body.key : "";
+  return header || fromBody;
+}
+
+async function attemptResend(outbox: { to: string; subject: string; body: string }): Promise<{ ok: boolean; error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.STUDIO_FROM_EMAIL;
+  if (!apiKey || !from) return { ok: false, error: "Sender not configured (STUDIO_FROM_EMAIL / RESEND_API_KEY)." };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [outbox.to], subject: outbox.subject, text: outbox.body }),
+    });
+    return res.ok ? { ok: true } : { ok: false, error: `Resend responded ${res.status}.` };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "send failed" };
+  }
+}
+
+export async function POST(request: Request) {
+  const expected = process.env.STUDIO_ADMIN_TOKEN;
+  if (!expected) {
+    return NextResponse.json({ error: "Admin dashboard is not configured (STUDIO_ADMIN_TOKEN unset)." }, { status: 503 });
+  }
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || typeof body.jobId !== "string" || typeof body.action !== "string") {
+    return NextResponse.json({ error: "jobId and action are required." }, { status: 400 });
+  }
+  if (adminKey(request, body) !== expected) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+  const job = await loadJob(body.jobId);
+  if (!job) return NextResponse.json({ error: "Job not found." }, { status: 404 });
+
+  const action = body.action as JobAction;
+  const validAdmin: JobAction[] = ["approve", "reject", "regenerate", "deliver", "retry-email"];
+  if (!validAdmin.includes(action)) {
+    return NextResponse.json({ error: "Unknown admin action." }, { status: 400 });
+  }
+  const note = typeof body.note === "string" ? body.note.slice(0, 500) : undefined;
+  const nowIso = new Date().toISOString();
+  const mailMode = process.env.STUDIO_MAIL_MODE === "resend" ? "resend" as const : process.env.STUDIO_MAIL_MODE === "none" ? "none" as const : "sandbox" as const;
+
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host") || "localhost:3000";
+  const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
+  const secret = process.env.STUDIO_PREVIEW_SECRET || (process.env.NODE_ENV !== "production" ? "studio-local-dev-secret-change-me" : "");
+  const link = secret
+    ? `${proto}://${host}/studio/preview/${createPreviewToken(job.id, secret, new Date(job.previewExpiresAt).getTime())}`
+    : "";
+
+  const result = applyTransition(job, action, { nowIso, actor: "admin", note, previewLink: link, mailMode });
+  if (result.error) {
+    return NextResponse.json({ error: result.error }, { status: 409 });
+  }
+  let updated = result.job;
+  let outbox = result.outbox;
+  if (outbox && (action === "deliver" || action === "retry-email") && mailMode === "resend") {
+    const sent = await attemptResend(outbox);
+    outbox = { ...outbox, status: sent.ok ? "sent" : "failed", attempts: outbox.attempts + 1, updatedAt: new Date().toISOString(), error: sent.error };
+    updated = { ...updated, outbox };
+  }
+  await saveJob(updated);
+  if (outbox) await appendOutboxLog({ at: nowIso, jobId: job.id, revision: updated.revision, ...outbox }).catch(() => undefined);
+
+  console.log(JSON.stringify({ level: "info", event: "studio_admin_action", jobId: job.id, action, applied: result.applied, status: updated.status, revision: updated.revision }));
+  return NextResponse.json({ ok: true, applied: result.applied, status: updated.status, revision: updated.revision, outbox: outbox ?? updated.outbox ?? null });
+}
