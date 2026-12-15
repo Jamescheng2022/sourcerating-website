@@ -15,6 +15,7 @@ export function Footer() {
       </div>
       <div>
         <Link href="/about">About the author</Link>
+        <Link href="/studio">Studio - free website preview</Link>
         <a href={`mailto:${email}`}>Contact</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>

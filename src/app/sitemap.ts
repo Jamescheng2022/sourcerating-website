@@ -13,6 +13,8 @@ const staticRoutes = [
   ["/case-studies", "monthly", 0.8],
   ["/about", "monthly", 0.75],
   ["/contact", "monthly", 0.9],
+  ["/studio", "monthly", 0.85],
+  ["/studio/request", "monthly", 0.8],
   ["/blog", "weekly", 0.7],
   ["/faq", "monthly", 0.7],
   ["/privacy", "yearly", 0.3],

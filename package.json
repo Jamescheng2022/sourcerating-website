@@ -10,7 +10,9 @@
     "generate:trust-assets": "node scripts/generate-trust-assets.mjs && node scripts/generate-professional-checklist.mjs",
     "lint": "eslint .",
     "check:publication": "node scripts/check-editorial-publication.mjs --all",
-    "test:publication": "node --test scripts/test-editorial-publication.mjs"
+    "test:publication": "node --test scripts/test-editorial-publication.mjs",
+    "test:studio": "node --test scripts/studio/test-studio.mjs",
+    "studio:dry-run": "node scripts/studio/dry-run.mjs"
   },
   "dependencies": {
     "@next/third-parties": "16.3.3",

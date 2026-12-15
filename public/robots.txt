@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /studio/preview/
+Disallow: /studio/admin/
 Sitemap: https://www.sourcerating.com/sitemap.xml
