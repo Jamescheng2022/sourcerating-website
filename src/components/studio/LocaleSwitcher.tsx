@@ -36,7 +36,7 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: L
     try {
       window.localStorage.setItem("sr-studio-locale", code);
     } catch { /* private mode */ }
-    window.location.assign(localePath(window.location.pathname, code));
+    window.location.assign(localePath(window.location.pathname, code) + window.location.search);
   }
 
   const filtered = LOCALES.filter(

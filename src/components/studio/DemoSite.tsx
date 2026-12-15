@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
+import { getDemoNote } from "@/lib/studio/demo-notes";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
 export type DemoSection = "" | "products" | "services" | "contact";
@@ -70,7 +71,7 @@ const ITEM_IMAGES: Record<TemplateSlug, string[]> = {
   "engineering-testing": [`${P}/86382741.jpg`, `${P}/42140609.jpg`, `${P}/calibration-sticker-measurement-tolerance-cover.jpg`],
   "industrial-equipment": [`${P}/51872404.jpg`, "/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/25685217.jpg`],
   trading: ["/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
-  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/6730428.jpg`, "/images/hero-factory-audit.png"],
+  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/hero-factory-audit.png"],
   "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", "/images/hero-factory-audit.png"],
   "professional-services": [`${P}/154183182.jpg`, `${P}/29746274.jpg`, `${P}/185090384.jpg`],
 };
@@ -78,7 +79,7 @@ const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
   "engineering-testing": [`${P}/110834399.jpg`, `${P}/15925055.jpg`, `${P}/49889480.jpg`],
   "industrial-equipment": ["/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/3521780.jpg`, "/images/blog/seller-invoice-factory-desktop.jpg"],
   trading: ["/images/blog/coc-mill-sheet-port-inspection-desktop.jpg", "/images/blog/seller-invoice-records-desktop.jpg", `${P}/packing-list-weight-container-vgm-cover.jpg`],
-  "construction-steel": [`${P}/6730428.jpg`, "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
+  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
   "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
   "professional-services": [`${P}/80266869.jpg`, `${P}/154183182.jpg`, `${P}/185090384.jpg`],
 };
@@ -86,9 +87,6 @@ const HERO_OVERRIDE: Partial<Record<TemplateSlug, string>> = {
   "construction-steel": "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg",
   "professional-services": `${P}/80266869.jpg`,
 };
-const POOL_CREDIT =
-  "Photography: Wikimedia Commons contributors under CC BY / CC BY-SA / public domain as recorded in src/data/editorial-media.json and docs/editorial/evidence; IAEA; NASA; SourceRating own assets. Full ledger: docs/studio/ASSET-LICENSES.md";
-
 export { MODE_STYLE_NAME };
 
 export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate; section: DemoSection; locale: LocaleCode; prefix: string }) {
@@ -103,6 +101,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   const svcImgFor = (i: number) => SERVICE_IMAGES[tpl.slug][i % SERVICE_IMAGES[tpl.slug].length];
   const imgFor = (i: number) => (section === "services" ? svcImgFor(i) : ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]);
   const dark = mode === "obsidian" || mode === "heavy";
+  const note = getDemoNote(locale, tpl.slug);
   const industryLabel =
     tpl.slug === "engineering-testing" ? dict.indEngineering
     : tpl.slug === "industrial-equipment" ? dict.indEquipment
@@ -130,7 +129,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   ) : (
     <div className="mx-spec" style={{ margin: "26px 0 8px" }}>
       {content.services.map((s) => (
-        <div key={s}><span style={{ fontWeight: 700 }}>{s}</span><span style={{ textAlign: "end" }}>{dict.dSpecNote}</span></div>
+        <div key={s}><span style={{ fontWeight: 700 }}>{s}</span><span style={{ textAlign: "end" }}>{note}</span></div>
       ))}
     </div>
   );
@@ -143,7 +142,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <article key={item} className="mx-swiss-cell">
               <p className="mx-swiss-num">0{i + 1}</p>
               <h3>{item}</h3>
-              <p>{dict.dSpecNote}</p>
+              <p>{note}</p>
             </article>
           ))}
         </div>
@@ -154,7 +153,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <article key={item} className="mx-hud-cell">
               <p className="mx-hud-num">0{i + 1}</p>
               <h3>{item}</h3>
-              <p>{dict.dSpecNote}</p>
+              <p>{note}</p>
             </article>
           ))}
         </div>
@@ -167,7 +166,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <div className="b">
                 <p className="mx-euro-num">0{i + 1}</p>
                 <h3>{item}</h3>
-                <p>{dict.dSpecNote}</p>
+                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -180,7 +179,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <Image src={imgFor(i)} alt={item} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
               <div style={{ flex: 1 }}>
                 <h3>0{i + 1} / {item}</h3>
-                <p>{dict.dSpecNote}</p>
+                <p>{note}</p>
               </div>
               <ArrowRight size={20} />
             </div>
@@ -195,7 +194,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <Image src={imgFor(i)} alt={item} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
               <div>
                 <h3>{item}</h3>
-                <p>{dict.dSpecNote}</p>
+                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -209,7 +208,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <div>
                 <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                 <h3>{item}</h3>
-                <p>{dict.dSpecNote}</p>
+                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -264,7 +263,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               {content.products.map((p, i) => (
                 <article key={p} className="mx-swiss-cell">
                   <p className="mx-swiss-num">0{i + 1}</p><h3>{p}</h3>
-                  <p>{dict.dSpecNote}</p>
+                  <p>{note}</p>
                 </article>
               ))}
             </div>
@@ -293,7 +292,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               {content.products.map((p, i) => (
                 <article key={p} className="mx-hud-cell">
                   <p className="mx-hud-num">0{i + 1}</p><h3>{p}</h3>
-                  <p>{dict.dSpecNote}</p>
+                  <p>{note}</p>
                 </article>
               ))}
             </div>
@@ -321,7 +320,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               {content.products.map((p, i) => (
                 <article key={p} className="mx-euro-card">
                   <Image src={imgFor(i)} alt={p} width={640} height={300} loading="eager" className="mx-thumb" />
-                  <div className="b"><p className="mx-euro-num">0{i + 1}</p><h3>{p}</h3><p>{dict.dSpecNote}</p></div>
+                  <div className="b"><p className="mx-euro-num">0{i + 1}</p><h3>{p}</h3><p>{note}</p></div>
                 </article>
               ))}
             </div>
@@ -353,7 +352,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                 <Image src={svcImgFor(i)} alt={s} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
                 <div style={{ flex: 1 }}>
                   <h3>0{i + 1} / {s}</h3>
-                  <p>{dict.dSpecNote}</p>
+                  <p>{note}</p>
                 </div>
                 <ArrowRight size={20} />
               </div>
@@ -379,7 +378,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <article key={p} className="mx-slab">
                 <span className="n">{i + 1}</span>
                 <Image src={imgFor(i)} alt={p} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
-                <div><h3>{p}</h3><p>{dict.dSpecNote}</p></div>
+                <div><h3>{p}</h3><p>{note}</p></div>
               </article>
             ))}
           </div>
@@ -411,7 +410,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                     <div>
                       <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                       <h3>{p}</h3>
-                      <p>{dict.dSpecNote}</p>
+                      <p>{note}</p>
                     </div>
                   </article>
                 ))}
@@ -431,7 +430,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                 <Image src={svcImgFor(i)} alt={s} width={184} height={116} loading="eager" style={{ width: 92, height: 58, objectFit: "cover", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: 17, fontWeight: 800 }}>{s}</h3>
-                  <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55 }}>{dict.dSpecNote}</p>
+                  <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55 }}>{note}</p>
                 </div>
                 <Link href={`${base}/services`} aria-label={s} style={{ fontWeight: 800 }}>→</Link>
               </div>
@@ -459,7 +458,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             {mode !== "glass" ? specTable : (
               <div style={{ margin: "18px 0 30px" }}>{content.services.map((s) => (
                 <div key={s} className="mx-glass-card" style={{ alignItems: "center" }}>
-                  <div style={{ flex: 1 }}><strong>{s}</strong><span style={{ display: "block", color: "#5a6b7a", fontSize: 13, marginTop: 2 }}>{dict.dSpecNote}</span></div>
+                  <div style={{ flex: 1 }}><strong>{s}</strong><span style={{ display: "block", color: "#5a6b7a", fontSize: 13, marginTop: 2 }}>{note}</span></div>
                 </div>
               ))}</div>
             )}
@@ -490,7 +489,12 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <Link href={`${base}/contact`} style={{ fontWeight: 700 }}>{dict.dContact}</Link> ·{" "}
             <Link href={prefix} style={{ fontWeight: 700 }}>SourceRating Studio</Link>
           </p>
-          <p style={{ marginTop: 12, opacity: 0.75 }}>{dict.dLayoutNote} {POOL_CREDIT}</p>
+          <p style={{ marginTop: 12, opacity: 0.75 }}>
+            {dict.dLayoutNote}{" "}
+            <Link href={`${prefix}/credits`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</Link>
+            {" · "}
+            <Link href={`${prefix}/privacy`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</Link>
+          </p>
         </div>
       </footer>
     </div>

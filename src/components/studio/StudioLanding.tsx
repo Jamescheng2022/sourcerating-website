@@ -4,14 +4,15 @@ import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { LocaleSwitcher } from "./LocaleSwitcher";
-import { MODE_STYLE_NAME } from "./DemoSite";
+import { getDemoContent } from "@/lib/studio/demo-i18n";
+import { MobileMenu } from "./MobileMenu";
 import { siteConfig } from "@/data/site-config";
 
 const INDUSTRIES = [
   { key: "indContracting" as const, img: "/assets/photography/80266869.jpg", alt: "Engineers reviewing drawings", slug: "construction-steel" },
   { key: "indTrade" as const, img: "/images/blog/seller-invoice-port-desktop.jpg", alt: "Container port", slug: "trading" },
   { key: "indManufacturing" as const, img: "/images/blog/seller-invoice-factory-desktop.jpg", alt: "Factory production line", slug: "industrial-equipment" },
-  { key: "indFreight" as const, img: "/assets/photography/packing-list-weight-container-vgm-cover.jpg", alt: "Forklift loading a container", slug: "trading" },
+  { key: "indAdvisory" as const, img: "/assets/photography/29746274.jpg", alt: "Advisory paperwork review", slug: "professional-services" },
 ];
 
 export function StudioLanding({ locale }: { locale: LocaleCode }) {
@@ -37,6 +38,19 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           <div className="flex items-center gap-2">
             <LocaleSwitcher locale={locale} searchLabel={t.langSearch} selectLabel={t.langSelect} />
             <Link href={`${prefix}/request`} className="st-nav-cta">{t.navCta} <ArrowUpRight size={15} /></Link>
+            <MobileMenu
+              menuLabel={t.dMenu}
+              closeLabel={t.dMenu}
+              links={[
+                { label: t.navTemplates, href: "#templates" },
+                { label: t.navWork, href: "#work" },
+                { label: t.navIncluded, href: "#included" },
+                { label: t.navPricing, href: "#pricing" },
+                { label: t.navBrief, href: `${prefix}/request` },
+                { label: t.navPrivacy, href: `${prefix}/privacy` },
+                { label: t.creditsLink, href: `${prefix}/credits` },
+              ]}
+            />
           </div>
         </div>
       </header>
@@ -67,7 +81,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           <div className="st-ind-grid">
             {INDUSTRIES.map((ind) => (
               <Link key={ind.key} href={`${prefix}/demo/${ind.slug}`} className="st-ind-card">
-                <Image src={ind.img} alt={ind.alt} width={700} height={933} loading="eager" className="st-ind-img" />
+                <Image src={ind.img} alt={t[ind.key]} width={700} height={933} loading="eager" className="st-ind-img" />
                 <span className="st-ind-cap">{t[ind.key]}</span>
               </Link>
             ))}
@@ -115,16 +129,18 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           <h2 className="st-h2">{t.galTitle}</h2>
           <p className="st-lead">{t.galSub}</p>
           <div className="st-gal-grid">
-            {STUDIO_TEMPLATES.map((tpl) => (
+            {[...STUDIO_TEMPLATES].sort((a, b) => {
+              const order: Record<string, number> = { "engineering-testing": 0, "industrial-equipment": 1, trading: 2, "professional-services": 3, "construction-steel": 4, "building-materials-precast": 5 };
+              return (order[a.slug] ?? 9) - (order[b.slug] ?? 9);
+            }).map((tpl) => (
               <article key={tpl.slug} className="st-gal-card">
                 <Link href={`${prefix}/demo/${tpl.slug}`} className="ws-shot" aria-label={`${tpl.demoCompany} - ${t.openDemo}`}>
                   <Image src={`/studio-previews/${tpl.slug}-desktop.jpg`} alt={`${tpl.demoCompany} desktop preview`} width={960} height={640} loading="eager" className="ws-shot-main" />
                   <Image src={`/studio-previews/${tpl.slug}-mobile.jpg`} alt="" width={390} height={1100} loading="eager" className="ws-shot-mobile" />
-                  <span className="ws-shot-tag">{MODE_STYLE_NAME[tpl.slug]}</span>
                 </Link>
                 <div className="st-gal-meta">
                   <div>
-                    <p>{MODE_STYLE_NAME[tpl.slug]} · {t.demoWord}</p>
+                    <p>{getDemoContent(locale, tpl.slug).tagline}</p>
                     <h3>{tpl.slug === "engineering-testing" ? t.indEngineering : tpl.slug === "industrial-equipment" ? t.indEquipment : tpl.slug === "trading" ? t.indTrading : tpl.slug === "construction-steel" ? t.indConstruction : tpl.slug === "building-materials-precast" ? t.indPrecast : t.indAdvisory}</h3>
                   </div>
                   <Link href={`${prefix}/request?template=${tpl.slug}`} className="st-choose">{t.choose} <ArrowRight size={15} /></Link>
@@ -195,7 +211,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
 
       <section id="contact" className="st-final">
         <div className="st-final-photo">
-          <Image src="/assets/photography/80268947.jpg" alt="" width={1100} height={700} loading="eager" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Image src="/assets/photography/29746274.jpg" alt="" width={1100} height={700} loading="eager" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
         <div className="st-final-in">
           <p className="st-kicker" style={{ color: "#c39a5b" }}>{t.finalKicker}</p>
@@ -220,12 +236,13 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
             <a href="#included">{t.navIncluded}</a>
             <a href="#pricing">{t.navPricing}</a>
             <Link href={`${prefix}/request`}>{t.navBrief}</Link>
-            <Link href="/privacy">Privacy</Link>
+            <Link href={`${prefix}/privacy`}>{t.navPrivacy}</Link>
+            <Link href={`${prefix}/credits`}>{t.creditsLink}</Link>
             <Link href="/">SourceRating</Link>
           </nav>
           <p className="st-foot-credit">
-            <span dir="ltr">{email}</span> · Photography: Wikimedia Commons contributors (CC BY / CC BY-SA / public domain), IAEA, NASA, PEO ACWA,
-            U.S. Air Force, Federal Highway Administration; SourceRating own assets. Full ledger: docs/studio/ASSET-LICENSES.md
+            <span dir="ltr">{email}</span> ·{" "}
+            <Link href={`${prefix}/credits`} style={{ color: "#c39a5b", fontWeight: 700 }}>{t.creditsLink}</Link>
           </p>
         </div>
       </footer>

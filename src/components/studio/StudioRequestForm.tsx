@@ -11,10 +11,65 @@ const inputCls =
   "w-full rounded-md border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/30";
 const labelCls = "mb-1.5 block text-sm font-medium text-gray-700";
 
-export function StudioRequestForm({ locale = "en", initialTemplate }: { locale?: LocaleCode; initialTemplate?: string }) {
+const DRAFT_KEY = "sr-studio-draft-v1";
+
+export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref }: { locale?: LocaleCode; initialTemplate?: string; privacyHref?: string }) {
   const dict = getDict(locale);
   const [state, setState] = useState<FormState>("idle");
   const [message, setMessage] = useState<string>("");
+  // Template preselection from URL (?template=…) works in static exports
+  // where server searchParams are unavailable; validated against whitelist.
+  // Lazy initializers read URL/draft on the client after hydration-safe mount.
+  const [template, setTemplate] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const q = new URLSearchParams(window.location.search).get("template");
+        if (q && getTemplate(q)) return q;
+        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw) as { template?: string };
+          if (draft.template && getTemplate(draft.template)) return draft.template;
+        }
+      } catch { /* ignore */ }
+    }
+    return initialTemplate && getTemplate(initialTemplate) ? initialTemplate : "engineering-testing";
+  });
+  const [fields, setFields] = useState(() => {
+    const empty = { company: "", email: "", phone: "", products: "", services: "", about: "" };
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw) as Partial<typeof empty>;
+          return {
+            company: typeof draft.company === "string" ? draft.company : empty.company,
+            email: typeof draft.email === "string" ? draft.email : empty.email,
+            phone: typeof draft.phone === "string" ? draft.phone : empty.phone,
+            products: typeof draft.products === "string" ? draft.products : empty.products,
+            services: typeof draft.services === "string" ? draft.services : empty.services,
+            about: typeof draft.about === "string" ? draft.about : empty.about,
+          };
+        }
+      } catch { /* ignore */ }
+    }
+    return empty;
+  });
+
+  function updateField(name: keyof typeof fields, value: string) {
+    setFields((prev) => {
+      const next = { ...prev, [name]: value };
+      try {
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...next, template }));
+      } catch { /* ignore */ }
+      return next;
+    });
+  }
+  function updateTemplate(value: string) {
+    setTemplate(value);
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...fields, template: value }));
+    } catch { /* ignore */ }
+  }
   const industryLabel = (slug: string) =>
     slug === "engineering-testing" ? dict.indEngineering
     : slug === "industrial-equipment" ? dict.indEquipment
@@ -41,6 +96,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate }: { locale?:
     const body = await response?.json().catch(() => null);
     if (response?.ok && body?.ok) {
       form.reset();
+      try { window.sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setState("success");
       setMessage(body.message || dict.fReceived);
       return;
@@ -68,24 +124,24 @@ export function StudioRequestForm({ locale = "en", initialTemplate }: { locale?:
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
         <label htmlFor="studio-fax-number">Fax number</label>
-        <input id="studio-fax-number" name="fax_number" type="text" tabIndex={-1} autoComplete="off" />
+        <input id="studio-fax-number" name="fax_number" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="company" className={labelCls}>{dict.fCompany} *</label>
-          <input id="company" name="company" required maxLength={160} className={inputCls} />
+          <input id="company" name="company" required maxLength={160} className={inputCls} value={fields.company} onChange={(e) => updateField("company", e.target.value)} />
         </div>
         <div>
           <label htmlFor="email" className={labelCls}>{dict.fEmail} *</label>
-          <input id="email" name="email" type="email" required maxLength={160} className={inputCls} dir="ltr" placeholder="you@company.com" />
+          <input id="email" name="email" type="email" required maxLength={160} className={inputCls} dir="ltr" placeholder="you@company.com" value={fields.email} onChange={(e) => updateField("email", e.target.value)} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="template" className={labelCls}>{dict.fTemplate} *</label>
-          <select id="template" name="template" required defaultValue={initialTemplate && getTemplate(initialTemplate) ? initialTemplate : "engineering-testing"} className={inputCls}>
+          <select id="template" name="template" required value={template} onChange={(e) => updateTemplate(e.target.value)} className={inputCls}>
             {STUDIO_TEMPLATES.map((t) => (
               <option key={t.slug} value={t.slug}>{industryLabel(t.slug)}</option>
             ))}
@@ -103,31 +159,34 @@ export function StudioRequestForm({ locale = "en", initialTemplate }: { locale?:
 
       <div>
         <label htmlFor="phone" className={labelCls}>{dict.fPhone}</label>
-        <input id="phone" name="phone" maxLength={60} className={inputCls} dir="ltr" placeholder="+66 ..." />
+        <input id="phone" name="phone" maxLength={60} className={inputCls} dir="ltr" placeholder={dict.fPhonePh} value={fields.phone} onChange={(e) => updateField("phone", e.target.value)} />
       </div>
 
       <div>
         <label htmlFor="products" className={labelCls}>{dict.fProducts} *</label>
-        <textarea id="products" name="products" required rows={4} maxLength={2000} className={inputCls} />
+        <textarea id="products" name="products" required rows={4} maxLength={2000} className={inputCls} value={fields.products} onChange={(e) => updateField("products", e.target.value)} />
       </div>
       <div>
         <label htmlFor="services" className={labelCls}>{dict.fServices}</label>
-        <textarea id="services" name="services" rows={3} maxLength={2000} className={inputCls} />
+        <textarea id="services" name="services" rows={3} maxLength={2000} className={inputCls} value={fields.services} onChange={(e) => updateField("services", e.target.value)} />
       </div>
       <div>
         <label htmlFor="about" className={labelCls}>{dict.fAbout}</label>
-        <textarea id="about" name="about" rows={4} maxLength={3000} className={inputCls} />
+        <textarea id="about" name="about" rows={4} maxLength={3000} className={inputCls} value={fields.about} onChange={(e) => updateField("about", e.target.value)} />
       </div>
 
       <div>
         <label htmlFor="files" className={labelCls}>{dict.fFiles}</label>
         <input id="files" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" className={`${inputCls} bg-white`} />
-        <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{dict.fFilesHelp}</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{dict.fFilesHelp} {dict.fFilesDraft}</p>
       </div>
 
       <label className="flex items-start gap-3 rounded-md border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
         <input type="checkbox" name="consent" value="true" required className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{dict.fConsent} *</span>
+        <span>
+          {dict.fConsent} *{" "}
+          <a href={privacyHref ?? `/studio/${locale}/privacy`} target="_blank" rel="noreferrer" style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</a>
+        </span>
       </label>
 
       <p className="flex items-start gap-2 text-sm font-semibold text-amber-900">

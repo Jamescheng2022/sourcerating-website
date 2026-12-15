@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const content = getDemoContent(locale as LocaleCode, tpl.slug);
   const sectionLabel = path[1] === "products" ? dict.dProducts : path[1] === "services" ? dict.dServices : path[1] === "contact" ? dict.dContact : "";
   return {
-    title: `${tpl.demoCompany.replace(" (demo)", "")} (${dict.demoWord})${sectionLabel ? ` - ${sectionLabel}` : ""}`,
+    title: { absolute: `${tpl.demoCompany.replace(" (demo)", "")} (${dict.demoWord})${sectionLabel ? ` - ${sectionLabel}` : ""} | SourceRating Studio` },
     description: content.tagline,
     robots: { index: false, follow: false },
     openGraph: { images: [tpl.image] },
