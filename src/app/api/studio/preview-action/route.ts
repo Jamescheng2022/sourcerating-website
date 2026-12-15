@@ -33,6 +33,9 @@ export async function POST(request: Request) {
   if (!verified) return NextResponse.json({ error: "This preview link is invalid or has expired." }, { status: 401 });
   const job = await loadJob(verified.jobId);
   if (!job) return NextResponse.json({ error: "Preview not found." }, { status: 404 });
+  if (job.previewRevokedAt || verified.revision !== job.revision) {
+    return NextResponse.json({ error: "This preview link has been superseded or revoked." }, { status: 401 });
+  }
 
   const action = body.action === "approve" ? "customer-approve" : body.action === "request-revision" ? "customer-revision" : null;
   if (!action) return NextResponse.json({ error: "Unknown action." }, { status: 400 });

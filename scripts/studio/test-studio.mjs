@@ -147,12 +147,41 @@ test("selected template is carried from message to job (server-side)", () => {
   assert.equal(job.templateSlug, "trading");
 });
 
+test("job IDs are unique random UUIDs (no hash collisions)", () => {
+  const a = messageToJob({ messageId: "same@test", from: "a@b.example", subject: "s", bodyText: "Company: X\nProducts:\n- Y", attachments: [] }, tpl, { nowIso: NOW });
+  const b = messageToJob({ messageId: "same@test", from: "a@b.example", subject: "s", bodyText: "Company: X\nProducts:\n- Y", attachments: [] }, tpl, { nowIso: NOW });
+  assert.notEqual(a.id, b.id);
+  assert.match(a.id, /^job-[0-9a-f-]{36}$/);
+});
+
+test("explicit Language line wins over script detection (fa/ur codes)", () => {
+  const fa = extractFacts("s", "Company: X\nLanguage: fa\nProducts:\n- Y");
+  assert.equal(fa.language, "fa");
+  const ur = extractFacts("s", "Company: X\nLanguage: ur");
+  assert.equal(ur.language, "ur");
+});
+
+test("outbox attempts are capped (retry exhausted -> error)", () => {
+  const job = messageToJob(
+    { messageId: "cap@test", from: "a@b.example", subject: "s", bodyText: "Company: Acme\nEmail: a@b.example\nProducts:\n- Beams", attachments: [] },
+    tpl,
+    { nowIso: NOW },
+  );
+  let cur = applyTransition(job, "approve", { nowIso: NOW, actor: "admin" }).job;
+  cur = applyTransition(cur, "deliver", { nowIso: NOW, actor: "admin", previewLink: "https://x.test/p", mailMode: "sandbox" }).job;
+  cur.outbox.attempts = 5;
+  const r = applyTransition(cur, "retry-email", { nowIso: NOW, actor: "admin" });
+  assert.equal(r.applied, false);
+  assert.ok(r.error?.includes("exhausted"));
+});
+
 test("preview tokens are per-job, unguessable without secret, and expire", () => {
   const expiry = Date.parse("2026-12-29T00:00:00.000Z");
-  const tokenA = createPreviewToken("job-aaa", "secret-a", expiry);
-  const tokenB = createPreviewToken("job-aaa", "secret-b", expiry);
+  const tokenA = createPreviewToken("job-aaa", "secret-a", expiry, 2);
+  const tokenB = createPreviewToken("job-aaa", "secret-b", expiry, 2);
   assert.notEqual(tokenA, tokenB);
   assert.equal(verifyPreviewToken(tokenA, "secret-a", Date.parse(NOW))?.jobId, "job-aaa");
+  assert.equal(verifyPreviewToken(tokenA, "secret-a", Date.parse(NOW))?.revision, 2);
   assert.equal(verifyPreviewToken(tokenA, "secret-b", Date.parse(NOW)), null);
   assert.equal(verifyPreviewToken(tokenA, "secret-a", expiry + 1), null);
   const tampered = tokenA.slice(0, -2) + "xx";

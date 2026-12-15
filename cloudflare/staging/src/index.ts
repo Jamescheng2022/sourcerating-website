@@ -11,9 +11,11 @@ import {
   validateAttachments,
   ACCEPTED_EXTENSIONS,
   ATTACHMENT_LIMITS,
+  MAX_OUTBOX_ATTEMPTS,
   type JobAction,
   type StudioJob,
 } from "../../../src/lib/studio/core";
+import { buildDeliveryEmail, isLocale } from "../../../src/lib/studio/i18n";
 
 export interface Env {
   DB: D1Database;
@@ -27,6 +29,9 @@ export interface Env {
   STUDIO_MAIL_MODE?: string;
   STUDIO_FROM_EMAIL?: string;
   RESEND_API_KEY?: string;
+  STUDIO_ENABLED?: string;
+  STUDIO_ENVIRONMENT?: string;
+  MAIL_INGEST_ENABLED?: string;
 }
 
 type Role = "user" | "admin";
@@ -83,14 +88,17 @@ function csrfOk(req: Request): boolean {
   const header = req.headers.get("x-csrf-token") || "";
   return Boolean(cookies["sr_csrf"]) && header.length > 0 && header === cookies["sr_csrf"];
 }
-const loginHits = new Map<string, { count: number; resetAt: number }>();
-function loginRateLimited(req: Request): boolean {
+async function loginRateLimited(req: Request, env: Env): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "unknown";
   const now = Date.now();
-  const e = loginHits.get(ip);
-  if (!e || e.resetAt <= now) { loginHits.set(ip, { count: 1, resetAt: now + 900000 }); return false; }
-  e.count += 1;
-  return e.count > 10;
+  const windowStart = now - 900000;
+  try {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS c FROM login_attempts WHERE ip = ? AND ts > ?").bind(ip, windowStart).first<{ c: number }>();
+    await env.DB.prepare("INSERT INTO login_attempts (ip, ts) VALUES (?, ?)").bind(ip, now).run();
+    return (row?.c ?? 0) >= 10;
+  } catch {
+    return false; // table may not exist pre-migration; login itself still checks password
+  }
 }
 function safeNext(next: string | null): string {
   if (next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) return next;
@@ -118,11 +126,11 @@ async function hmac(payload: string, secret: string): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(payload)));
 }
-async function createToken(jobId: string, secret: string, expiresAtMs: number): Promise<string> {
-  const payload = b64urlEncode(enc.encode(`${jobId}.${expiresAtMs}`));
+async function createToken(jobId: string, secret: string, expiresAtMs: number, revision = 1): Promise<string> {
+  const payload = b64urlEncode(enc.encode(`${jobId}.${expiresAtMs}.${revision}`));
   return `${payload}.${b64urlEncode(await hmac(payload, secret))}`;
 }
-async function verifyToken(token: string, secret: string): Promise<{ jobId: string; expiresAtMs: number } | null> {
+async function verifyToken(token: string, secret: string): Promise<{ jobId: string; expiresAtMs: number; revision?: number } | null> {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
@@ -134,22 +142,44 @@ async function verifyToken(token: string, secret: string): Promise<{ jobId: stri
   if (diff !== 0) return null;
   let decoded: string;
   try { decoded = new TextDecoder().decode(b64urlDecode(payload)); } catch { return null; }
+  const segs = decoded.split(".");
+  if (segs.length === 3) {
+    const expiresAtMs = Number(segs[1]);
+    const revision = Number(segs[2]);
+    if (!Number.isFinite(expiresAtMs) || !Number.isFinite(revision) || Date.now() >= expiresAtMs) return null;
+    return { jobId: segs[0], expiresAtMs, revision };
+  }
   const dot = decoded.lastIndexOf(".");
   if (dot <= 0) return null;
   const expiresAtMs = Number(decoded.slice(dot + 1));
   if (!Number.isFinite(expiresAtMs) || Date.now() >= expiresAtMs) return null;
   return { jobId: decoded.slice(0, dot), expiresAtMs };
 }
+function tokenStale(job: StudioJob, verified: { revision?: number }): boolean {
+  return Boolean(job.previewRevokedAt) || verified.revision !== job.revision;
+}
 
 // ---------- helpers ----------
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/sr-studio-preview\.pages\.dev$/,
+  /^https:\/\/[0-9a-f]{7,10}\.sr-studio-preview\.pages\.dev$/,
+  /^https:\/\/sr-studio-staging\.rivercheng1021\.workers\.dev$/,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+];
+function allowedOrigin(req?: Request): string {
+  const origin = req?.headers.get("Origin") || "";
+  return ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(origin)) ? origin : "";
+}
+function isEnabled(env: Env): boolean {
+  return (env as unknown as Record<string, string | undefined>).STUDIO_ENABLED !== "false";
+}
 function json(data: unknown, status = 200, req?: Request): Response {
   const headers: Record<string, string> = { "Content-Type": "application/json", "X-Robots-Tag": "noindex, nofollow, noarchive" };
-  const origin = req?.headers.get("Origin") || "";
-  if (origin.endsWith(".pages.dev") && origin.includes("sr-studio-preview")) headers["Access-Control-Allow-Origin"] = origin;
-  else if (origin.startsWith("http://localhost")) headers["Access-Control-Allow-Origin"] = origin;
+  const origin = allowedOrigin(req);
+  if (origin) headers["Access-Control-Allow-Origin"] = origin;
   if (headers["Access-Control-Allow-Origin"]) {
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, X-Studio-Admin-Key, X-Staging-Key";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, X-Studio-Admin-Key, X-CSRF-Token";
     headers["Vary"] = "Origin";
   }
   return new Response(JSON.stringify(data), { status, headers });
@@ -231,6 +261,9 @@ async function upsertOutbox(env: Env, outbox: NonNullable<StudioJob["outbox"]>, 
 
 // ---------- mail (sandbox default; resend only when configured) ----------
 async function dispatchOutbox(env: Env, outbox: NonNullable<StudioJob["outbox"]>): Promise<NonNullable<StudioJob["outbox"]>> {
+  if (outbox.attempts >= MAX_OUTBOX_ATTEMPTS) {
+    return { ...outbox, status: "failed", updatedAt: new Date().toISOString(), error: "Max attempts exhausted; create a new revision to deliver again." };
+  }
   if (env.STUDIO_MAIL_MODE === "resend" && env.RESEND_API_KEY && env.STUDIO_FROM_EMAIL) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -292,8 +325,14 @@ function intakeRateLimited(req: Request): boolean {
   return e.count > 6;
 }
 
+const cleanField = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 async function handleIntake(req: Request, env: Env): Promise<Response> {
+  if (!isEnabled(env)) return json({ error: "Studio intake is temporarily paused." }, 503, req);
   if (intakeRateLimited(req)) return json({ error: "Too many requests." }, 429, req);
+  const declaredLen = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declaredLen) && declaredLen > 26 * 1024 * 1024) return json({ error: "The submission is too large (max 25 MB)." }, 413, req);
   const ct = req.headers.get("content-type") || "";
   if (ct.includes("multipart/form-data")) {
     const form = await req.formData().catch(() => null);
@@ -306,22 +345,28 @@ async function handleIntake(req: Request, env: Env): Promise<Response> {
       } else if (typeof value === "string") fields[key] = value;
     }
     if ((fields.fax_number || "").trim()) return json({ error: "Invalid submission." }, 400, req);
+    const company = cleanField(fields.company, 160);
+    const email = cleanField(fields.email, 160);
+    const phone = cleanField(fields.phone, 60);
+    const products = cleanField(fields.products, 2000);
+    const services = cleanField(fields.services, 2000);
+    const about = cleanField(fields.about, 3000);
     if (fields.consent !== "true") return json({ error: "Please confirm consent so we may prepare your preview." }, 400, req);
-    if (!fields.company || !fields.email || !fields.products) return json({ error: "Company name, a valid work email and at least one product are required." }, 400, req);
-    const uid = (fields.submission_id || "").replace(/[^a-zA-Z0-9-]/g, "");
+    if (!company || !EMAIL_RE.test(email) || !products) return json({ error: "Company name, a valid work email and at least one product are required." }, 400, req);
+    const uid = cleanField(fields.submission_id, 80).replace(/[^a-zA-Z0-9-]/g, "");
     const bodyText = [
-      `Company: ${fields.company}`, `Email: ${fields.email}`,
-      fields.phone ? `Phone: ${fields.phone}` : "",
-      `Language: ${fields.language || "en"}`,
-      "Products:", ...fields.products.split(/\r?\n/).map((x) => `- ${x.trim()}`).filter((x) => x !== "-"),
-      fields.services ? "Services:" : "",
-      ...(fields.services || "").split(/\r?\n/).map((x) => `- ${x.trim()}`).filter((x) => x !== "-"),
-      fields.about ? `About: ${fields.about}` : "",
+      `Company: ${company}`, `Email: ${email}`,
+      phone ? `Phone: ${phone}` : "",
+      `Language: ${cleanField(fields.language, 10) || "en"}`,
+      "Products:", ...products.split(/\r?\n/).map((x) => `- ${x.trim()}`).filter((x) => x !== "-"),
+      services ? "Services:" : "",
+      ...(services || "").split(/\r?\n/).map((x) => `- ${x.trim()}`).filter((x) => x !== "-"),
+      about ? `About: ${about}` : "",
     ].filter(Boolean).join("\n");
     const r = await ingest(env, {
       messageId: uid ? `form-${uid}` : `form-${crypto.randomUUID()}`,
-      from: fields.email, subject: `Studio request: ${fields.company}`, bodyText,
-      files, templateSlug: fields.template, source: "form", consent: true,
+      from: email, subject: `Studio request: ${company}`, bodyText,
+      files, templateSlug: cleanField(fields.template, 80), source: "form", consent: true,
     });
     return json(r.body, r.status, req);
   }
@@ -329,6 +374,7 @@ async function handleIntake(req: Request, env: Env): Promise<Response> {
 }
 
 async function handleAdminAction(req: Request, env: Env): Promise<Response> {
+  if (!isEnabled(env)) return json({ error: "Studio operations are temporarily paused." }, 503, req);
   if (!env.STUDIO_ADMIN_TOKEN) return json({ error: "Admin not configured." }, 503, req);
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body.jobId !== "string" || typeof body.action !== "string") return json({ error: "jobId and action are required." }, 400, req);
@@ -337,12 +383,16 @@ async function handleAdminAction(req: Request, env: Env): Promise<Response> {
   if (!loaded) return json({ error: "Job not found." }, 404, req);
 
   const secret = env.STUDIO_PREVIEW_SECRET || "";
-  const link = secret ? `${new URL(req.url).origin}/studio/preview/${await createToken(loaded.job.id, secret, new Date(loaded.job.previewExpiresAt).getTime())}` : "";
+  const link = secret ? `${new URL(req.url).origin}/studio/preview/${await createToken(loaded.job.id, secret, new Date(loaded.job.previewExpiresAt).getTime(), body.action === "regenerate" ? loaded.job.revision + 1 : loaded.job.revision)}` : "";
   const mailMode = env.STUDIO_MAIL_MODE === "resend" ? "resend" as const : env.STUDIO_MAIL_MODE === "none" ? "none" as const : "sandbox" as const;
+  const langCode = isLocale(loaded.job.facts.language) ? loaded.job.facts.language : "en";
+  const email = buildDeliveryEmail(langCode, loaded.job.renderModel.companyName, body.action === "regenerate" ? loaded.job.revision + 1 : loaded.job.revision, link, loaded.job.previewExpiresAt);
+  const validAdmin: JobAction[] = ["approve", "reject", "regenerate", "deliver", "retry-email", "revoke-preview"];
+  if (!validAdmin.includes(body.action as JobAction)) return json({ error: "Unknown admin action." }, 400, req);
   const result = applyTransition(loaded.job, body.action as JobAction, {
     nowIso: new Date().toISOString(), actor: "admin",
     note: typeof body.note === "string" ? body.note.slice(0, 500) : undefined,
-    previewLink: link, mailMode,
+    previewLink: link, mailMode, subject: email.subject, body: email.body,
   });
   if (result.error) return json({ error: result.error }, 409, req);
 
@@ -367,6 +417,7 @@ async function handlePreviewAction(req: Request, env: Env): Promise<Response> {
   if (!verified) return json({ error: "This preview link is invalid or has expired." }, 401, req);
   const loaded = await getJob(env, verified.jobId);
   if (!loaded) return json({ error: "Preview not found." }, 404, req);
+  if (tokenStale(loaded.job, verified)) return json({ error: "This preview link has been superseded or revoked." }, 401, req);
   const action = body.action === "approve" ? "customer-approve" : body.action === "request-revision" ? "customer-revision" : null;
   if (!action) return json({ error: "Unknown action." }, 400, req);
   const result = applyTransition(loaded.job, action, { nowIso: new Date().toISOString(), actor: "customer", note: typeof body.note === "string" ? body.note.slice(0, 1000) : undefined });
@@ -400,7 +451,7 @@ export default {
       return new Response(loginPage(url.searchParams.get("error") === "1"), { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store" } });
     }
     if (isLogin && req.method === "POST") {
-      if (loginRateLimited(req)) return new Response(loginPage(true), { status: 429, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
+      if (await loginRateLimited(req, env)) return new Response(loginPage(true), { status: 429, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
       const form = await req.formData().catch(() => null);
       const password = form ? String(form.get("password") || "") : "";
       const next = safeNext(form ? String(form.get("next") || "") : null);
@@ -451,10 +502,11 @@ export default {
       const name = safeName(url.searchParams.get("name") || "");
       const obj = await env.FILES.get(`${jobId}/${name}`);
       if (!obj) return json({ error: "File not found." }, 404, req);
-      return new Response(obj.body, { headers: { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${name}"`, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
+      return new Response(obj.body, { headers: { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${name}"`, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-store" } });
     }
 
     if (url.pathname === "/api/studio/ingest/email" && req.method === "POST") {
+      if (env.MAIL_INGEST_ENABLED !== "true") return json({ error: "Mailbox ingestion is disabled for this form-only deployment." }, 503, req);
       if (!(await requireAdmin(req, env))) return json({ error: "Unauthorized." }, 401, req);
       const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body || typeof body.messageId !== "string" || typeof body.from !== "string") return json({ error: "messageId and from are required." }, 400, req);
@@ -479,6 +531,7 @@ export default {
       if (!verified) return json({ error: "Invalid or expired preview link." }, 401, req);
       const loaded = await getJob(env, verified.jobId);
       if (!loaded) return json({ error: "Preview not found." }, 404, req);
+      if (tokenStale(loaded.job, verified)) return json({ error: "This preview link has been superseded or revoked." }, 401, req);
       const { audit: _a, outbox: _o, messageId: _m, submitterEmail: _e, ...pub } = loaded.job;
       return json({ job: pub, template: null }, 200, req);
     }
@@ -488,10 +541,12 @@ export default {
       if (!secret) return json({ error: "Not configured." }, 503, req);
       const verified = await verifyToken(url.searchParams.get("token") || "", secret);
       if (!verified) return json({ error: "Invalid or expired preview link." }, 401, req);
+      const loadedForFile = await getJob(env, verified.jobId);
+      if (!loadedForFile || tokenStale(loadedForFile.job, verified)) return json({ error: "This preview link has been superseded or revoked." }, 401, req);
       const name = safeName(url.searchParams.get("name") || "");
       const obj = await env.FILES.get(`${verified.jobId}/${name}`);
       if (!obj) return json({ error: "File not found for this preview." }, 404, req);
-      return new Response(obj.body, { headers: { "Content-Type": mimeFor(name), "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
+      return new Response(obj.body, { headers: { "Content-Type": mimeFor(name), "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-store" } });
     }
 
     // Static UI (statically exported app) served from Workers Assets.
@@ -548,6 +603,10 @@ export default {
   // zone; NOT enabled by this deployment). Parses minimally and feeds the
   // same validated ingest path; never executes content.
   async email(event: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext): Promise<void> {
+    // Inbound mailbox ingestion is DISABLED for the initial form-only
+    // service. Enable only after a dedicated mailbox is provisioned and
+    // Email Routing is approved (MAIL_INGEST_ENABLED=true).
+    if (env.MAIL_INGEST_ENABLED !== "true") return;
     try {
       const raw = await new Response(event.raw).text();
       const header = (name: string) => {

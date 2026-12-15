@@ -10,6 +10,9 @@ export async function GET(request: Request) {
   if (!verified) return NextResponse.json({ error: "Invalid or expired preview link." }, { status: 401 });
   const job = await loadJob(verified.jobId);
   if (!job) return NextResponse.json({ error: "Preview not found." }, { status: 404 });
+  if (job.previewRevokedAt || verified.revision !== job.revision) {
+    return NextResponse.json({ error: "This preview link has been superseded or revoked." }, { status: 401 });
+  }
   const { audit: _a, outbox: _o, messageId: _m, submitterEmail: _e, ...pub } = job;
   return NextResponse.json({ job: pub });
 }

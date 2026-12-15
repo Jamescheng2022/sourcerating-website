@@ -30,6 +30,7 @@ export function AdminActions({ jobId, adminKey }: { jobId: string; adminKey: str
         <button type="button" disabled={busy} onClick={() => act("regenerate")} style={btn}>Regenerate (new revision)</button>
         <button type="button" disabled={busy} onClick={() => act("deliver")} style={primary}>Send preview link</button>
         <button type="button" disabled={busy} onClick={() => act("retry-email")} style={btn}>Retry email</button>
+        <button type="button" disabled={busy} onClick={() => act("revoke-preview")} style={btn}>Revoke preview links</button>
         <button type="button" disabled={busy} onClick={() => act("reject")} style={btn}>Reject</button>
       </div>
       {message ? <p role="status" style={{ marginTop: 8, fontSize: 13, fontWeight: 600 }}>{message}</p> : null}

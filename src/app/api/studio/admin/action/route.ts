@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { applyTransition, type JobAction } from "@/lib/studio/core";
 import { appendOutboxLog, loadJob, saveJob } from "@/lib/studio/store";
 import { createPreviewToken } from "@/lib/studio/token";
+import { buildDeliveryEmail, isLocale } from "@/lib/studio/i18n";
 
 function adminKey(request: Request, body: Record<string, unknown>): string {
   const header = request.headers.get("x-studio-admin-key") || "";
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
   if (!job) return NextResponse.json({ error: "Job not found." }, { status: 404 });
 
   const action = body.action as JobAction;
-  const validAdmin: JobAction[] = ["approve", "reject", "regenerate", "deliver", "retry-email"];
+  const validAdmin: JobAction[] = ["approve", "reject", "regenerate", "deliver", "retry-email", "revoke-preview"];
+  // (revoke-preview invalidates all outstanding customer links for the job)
   if (!validAdmin.includes(action)) {
     return NextResponse.json({ error: "Unknown admin action." }, { status: 400 });
   }
@@ -53,10 +55,12 @@ export async function POST(request: Request) {
   const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
   const secret = process.env.STUDIO_PREVIEW_SECRET || (process.env.NODE_ENV !== "production" ? "studio-local-dev-secret-change-me" : "");
   const link = secret
-    ? `${proto}://${host}/studio/preview/${createPreviewToken(job.id, secret, new Date(job.previewExpiresAt).getTime())}`
+    ? `${proto}://${host}/studio/preview/${createPreviewToken(job.id, secret, new Date(job.previewExpiresAt).getTime(), job.revision)}`
     : "";
+  const langCode = isLocale(job.facts.language) ? job.facts.language : "en";
+  const email = buildDeliveryEmail(langCode, job.renderModel.companyName, job.revision, link, job.previewExpiresAt);
 
-  const result = applyTransition(job, action, { nowIso, actor: "admin", note, previewLink: link, mailMode });
+  const result = applyTransition(job, action, { nowIso, actor: "admin", note, previewLink: link, mailMode, subject: email.subject, body: email.body });
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: 409 });
   }

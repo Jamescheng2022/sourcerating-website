@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTemplate, type StudioJob } from "@/lib/studio/core";
 import { apiFetch, apiUrl } from "@/lib/studio/api-base";
+import { getDict, isLocale } from "@/lib/studio/i18n";
 import { PreviewActions } from "./PreviewActions";
 
 export function PreviewClient({ token: tokenProp }: { token: string }) {
@@ -25,20 +26,21 @@ export function PreviewClient({ token: tokenProp }: { token: string }) {
   if (error || (!job && error)) {
     return (
       <div className="ws-page"><main className="mx-auto max-w-xl px-5 py-24 text-center">
-        <h1 className="text-3xl font-black">Preview unavailable</h1>
-        <p className="mt-4 text-gray-600">This private preview link is invalid or has expired (previews last 14 days). Reply to your SourceRating Studio email to request a fresh link — please do not share this link publicly.</p>
-        <Link href="/studio" className="mt-8 inline-block rounded-full bg-[#0c1f1a] px-6 py-3 font-bold text-white">Back to SourceRating Studio</Link>
+        <h1 className="text-3xl font-black">{getDict("en").pvUnavailable}</h1>
+        <p className="mt-4 text-gray-600">{getDict("en").pvUnavailableBody}</p>
+        <Link href="/studio" className="mt-8 inline-block rounded-full bg-[#0c1f1a] px-6 py-3 font-bold text-white">{getDict("en").pvBack}</Link>
       </main></div>
     );
   }
   if (!job) {
     return (
       <div className="ws-page"><main className="mx-auto max-w-xl px-5 py-24 text-center">
-        <p className="text-gray-600">Loading your private preview…</p>
+        <p className="text-gray-600">{getDict("en").pvLoading}</p>
       </main></div>
     );
   }
 
+  const dict = getDict(isLocale(job.facts.language) ? job.facts.language : "en");
   const tpl = getTemplate(job.templateSlug);
   const accent = tpl?.accent || "#0c1f1a";
   const expires = new Date(job.previewExpiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -50,7 +52,7 @@ export function PreviewClient({ token: tokenProp }: { token: string }) {
   return (
     <div className="ws-page"><main className="min-h-screen bg-white text-gray-950">
       <div className="bg-[#0c1f1a] px-5 py-3 text-center text-sm font-semibold text-white">
-        Private preview - expires {expires}. Draft for your approval: claims marked &ldquo;to be confirmed&rdquo; are not published.
+        Private preview - expires {expires}. {dict.pvDraftNote}
       </div>
       <header className="border-b border-gray-200">
         <div className="mx-auto max-w-5xl px-5 py-5 flex items-center gap-4">
@@ -89,16 +91,26 @@ export function PreviewClient({ token: tokenProp }: { token: string }) {
           </section>
         ))}
         <section className="mt-10 rounded-2xl bg-gray-50 p-6">
-          <h2 className="text-xl font-black">Contact</h2>
+          <h2 className="text-xl font-black">{dict.pvContact}</h2>
           <p className="mt-2 text-gray-800">{job.renderModel.contactLine}</p>
           <p className="mt-3 text-sm text-gray-500">
             Revision {job.revision} · Prepared from material you supplied on {new Date(job.createdAt).toLocaleDateString("en-GB")}.
           </p>
           <p className="mt-3 text-sm font-semibold" aria-live="polite">
-            Status: {job.status}
+            {dict.pvStatus}: {job.status}
             {job.customerNote ? ` · Your last note: “${job.customerNote}”` : ""}
           </p>
-          <PreviewActions token={token} />
+          <PreviewActions
+            token={token}
+            labels={{
+              approve: dict.pvApprove,
+              revisionBtn: dict.pvRevisionBtn,
+              noteLabel: dict.pvNoteLabel,
+              approveDone: dict.pvApproveDone,
+              revisionDone: dict.pvRevisionDone,
+              fail: dict.pvActionFail,
+            }}
+          />
           {(job.renderModel.approvalReasons?.length ?? 0) > 0 ? (
             <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">
               Before publishing we will confirm with you: {(job.renderModel.approvalReasons ?? []).join(" ")}

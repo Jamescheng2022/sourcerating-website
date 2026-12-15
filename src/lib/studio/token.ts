@@ -13,14 +13,15 @@ function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-export function createPreviewToken(jobId: string, secret: string, expiresAtMs: number): string {
-  const payload = b64url(`${jobId}.${expiresAtMs}`);
+export function createPreviewToken(jobId: string, secret: string, expiresAtMs: number, revision = 1): string {
+  const payload = b64url(`${jobId}.${expiresAtMs}.${revision}`);
   return `${payload}.${sign(payload, secret)}`;
 }
 
 export interface VerifiedToken {
   jobId: string;
   expiresAtMs: number;
+  revision?: number;
 }
 
 export function verifyPreviewTokenNow(token: string, secret: string): VerifiedToken | null {
@@ -40,6 +41,14 @@ export function verifyPreviewToken(token: string, secret: string, nowMs: number)
     decoded = Buffer.from(payload, "base64url").toString("utf8");
   } catch {
     return null;
+  }
+  const segs = decoded.split(".");
+  if (segs.length === 3) {
+    const [jobId, expStr, revStr] = segs;
+    const expiresAtMs = Number(expStr);
+    const revision = Number(revStr);
+    if (!Number.isFinite(expiresAtMs) || !Number.isFinite(revision) || nowMs >= expiresAtMs) return null;
+    return { jobId, expiresAtMs, revision };
   }
   const dot = decoded.lastIndexOf(".");
   if (dot <= 0) return null;

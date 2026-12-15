@@ -25,3 +25,6 @@ bucket_name = "sr-studio-staging-files"
 
 [vars]
 STUDIO_MAIL_MODE = "sandbox"
+STUDIO_ENABLED = "true"
+STUDIO_ENVIRONMENT = "staging"
+MAIL_INGEST_ENABLED = "false"

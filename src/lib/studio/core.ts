@@ -245,8 +245,12 @@ function detectLanguage(text: string): StudioLanguage {
   return "en";
 }
 
+const KNOWN_LANGUAGES = new Set(["en", "es", "zh", "ar", "fa", "ru", "th", "pt", "fr", "tr", "ur", "id", "vi"]);
+
 export function extractFacts(subject: string, bodyText: string): ExtractedFacts {
   const text = `${subject}\n${bodyText}`;
+  const explicitLang = bodyText.match(/^\s*Language:\s*([a-z]{2}(?:-[A-Za-z]+)?)\s*$/im)?.[1]?.toLowerCase();
+  const explicitLocale = explicitLang && KNOWN_LANGUAGES.has(explicitLang.split("-")[0]) ? explicitLang.split("-")[0] : undefined;
   const lines = bodyText.split(/\r?\n/);
   const injectionDetected = INJECTION_RE.test(text);
 
@@ -312,7 +316,7 @@ export function extractFacts(subject: string, bodyText: string): ExtractedFacts 
     companyName,
     contactEmail,
     contactPhone,
-    language: detectLanguage(text),
+    language: (explicitLocale as StudioLanguage | undefined) || detectLanguage(text),
     products,
     services,
     sensitiveClaims,
@@ -432,6 +436,7 @@ export interface StudioJob {
   audit?: AuditEntry[];
   outbox?: OutboxEntry | null;
   customerNote?: string;
+  previewRevokedAt?: string;
   revision: number;
   createdAt: string;
   previewExpiresAt: string;
@@ -442,10 +447,10 @@ export interface StudioJob {
 export const PREVIEW_TTL_DAYS = 14;
 export const RETENTION_DAYS = 90;
 
-export function stableJobId(messageId: string): string {
-  let h = 5381;
-  for (let i = 0; i < messageId.length; i++) h = ((h << 5) + h + messageId.charCodeAt(i)) >>> 0;
-  return `job-${h.toString(16).padStart(8, "0")}`;
+export function stableJobId(_messageId?: string): string {
+  // Robust unique IDs (dedupe is by Message-ID, not by job ID hash).
+  const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  return `job-${uuid}`;
 }
 
 function addDays(iso: string, days: number): string {
@@ -524,8 +529,11 @@ export type JobAction =
   | "regenerate"
   | "deliver"
   | "retry-email"
+  | "revoke-preview"
   | "customer-approve"
   | "customer-revision";
+
+export const MAX_OUTBOX_ATTEMPTS = 5;
 
 export interface TransitionResult {
   job: StudioJob;
@@ -537,7 +545,7 @@ export interface TransitionResult {
 export function applyTransition(
   job: StudioJob,
   action: JobAction,
-  opts: { nowIso: string; actor: "admin" | "customer"; note?: string; previewLink?: string; mailMode?: "sandbox" | "resend" | "none" },
+  opts: { nowIso: string; actor: "admin" | "customer"; note?: string; previewLink?: string; mailMode?: "sandbox" | "resend" | "none"; subject?: string; body?: string },
 ): TransitionResult {
   const from = job.status;
   const audit: AuditEntry[] = [...(job.audit ?? [])];
@@ -575,8 +583,8 @@ export function applyTransition(
       const outbox: OutboxEntry = {
         id: `${job.id}-r${job.revision}`,
         to: job.submitterEmail,
-        subject: `Your SourceRating Studio preview — ${job.renderModel.companyName}`,
-        body: `Hello,\n\nYour private website preview (revision ${job.revision}) is ready:\n${opts.previewLink ?? ""}\n\nThis link is private and expires on ${job.previewExpiresAt}. Please reply to this email to request changes or approve the design.\n\n— SourceRating Studio`,
+        subject: opts.subject ?? `Your SourceRating Studio preview — ${job.renderModel.companyName}`,
+        body: opts.body ?? `Hello,\n\nYour private website preview (revision ${job.revision}) is ready:\n${opts.previewLink ?? ""}\n\nThis link is private and expires on ${job.previewExpiresAt}. Please reply to this email to request changes or approve the design.\n\n— SourceRating Studio`,
         link: opts.previewLink ?? "",
         status: mode === "sandbox" ? "captured" : "queued",
         attempts: mode === "sandbox" ? 1 : 0,
@@ -586,9 +594,15 @@ export function applyTransition(
       push("delivered");
       return done({ status: "delivered", outbox }, true, outbox);
     }
+    case "revoke-preview": {
+      if (job.previewRevokedAt) return done({}, false);
+      push(from);
+      return done({ previewRevokedAt: opts.nowIso });
+    }
     case "retry-email": {
       const ob = job.outbox;
       if (!ob) return invalid("No delivery email exists for this job yet.");
+      if (ob.attempts >= MAX_OUTBOX_ATTEMPTS) return invalid("Delivery attempts exhausted; create a new revision to deliver again.");
       if (ob.status === "captured" || ob.status === "sent") return done({}, false, ob);
       const updated: OutboxEntry = { ...ob, status: "queued", attempts: ob.attempts + 1, updatedAt: opts.nowIso, error: undefined };
       push(from);
