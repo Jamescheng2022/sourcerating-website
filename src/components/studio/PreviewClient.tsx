@@ -99,9 +99,9 @@ export function PreviewClient({ token: tokenProp }: { token: string }) {
             {job.customerNote ? ` · Your last note: “${job.customerNote}”` : ""}
           </p>
           <PreviewActions token={token} />
-          {job.renderModel.approvalReasons.length > 0 ? (
+          {(job.renderModel.approvalReasons?.length ?? 0) > 0 ? (
             <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-              Before publishing we will confirm with you: {job.renderModel.approvalReasons.join(" ")}
+              Before publishing we will confirm with you: {(job.renderModel.approvalReasons ?? []).join(" ")}
             </p>
           ) : null}
         </section>

@@ -104,8 +104,8 @@ export function AdminClient({ adminKey, configured }: { adminKey: string; config
                   </details>
                 ) : null}
               </div>
-              {job.renderModel.approvalReasons.length > 0 ? (
-                <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">Approval needed: {job.renderModel.approvalReasons.join(" ")}</p>
+              {(job.renderModel.approvalReasons?.length ?? 0) > 0 ? (
+                <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">Approval needed: {(job.renderModel.approvalReasons ?? []).join(" ")}</p>
               ) : null}
             </article>
           ))}
