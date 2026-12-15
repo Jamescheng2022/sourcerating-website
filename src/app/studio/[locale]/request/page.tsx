@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -54,7 +55,9 @@ export default async function LocalizedRequestPage({
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-5 py-12">
-        <StudioRequestForm locale={code} initialTemplate={template} privacyHref={`/studio/${code}/privacy`} />
+        <Suspense fallback={null}>
+          <StudioRequestForm locale={code} initialTemplate={template} privacyHref={`/studio/${code}/privacy`} />
+        </Suspense>
       </section>
     </div>
   );

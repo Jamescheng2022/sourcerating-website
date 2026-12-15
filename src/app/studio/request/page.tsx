@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
@@ -33,7 +34,9 @@ export default function StudioRequestPage() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-5 py-12">
-        <StudioRequestForm locale="en" privacyHref="/studio/en/privacy" />
+        <Suspense fallback={null}>
+          <StudioRequestForm locale="en" privacyHref="/studio/en/privacy" />
+        </Suspense>
       </section>
     </div>
   );

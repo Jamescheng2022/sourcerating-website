@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { Send, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES, getTemplate } from "@/lib/studio/core";
 import { getDict, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
@@ -54,6 +55,16 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     }
     return empty;
   });
+
+  // Reactive sync: on SPA navigation the URL updates after mount, so track
+  // the ?template= param during render (React's adjust-state pattern).
+  const searchParams = useSearchParams();
+  const urlTpl = searchParams?.get("template") ?? null;
+  const [prevUrlTpl, setPrevUrlTpl] = useState<string | null>(urlTpl);
+  if (urlTpl && getTemplate(urlTpl) && urlTpl !== prevUrlTpl) {
+    setPrevUrlTpl(urlTpl);
+    setTemplate(urlTpl);
+  }
 
   function updateField(name: keyof typeof fields, value: string) {
     setFields((prev) => {
