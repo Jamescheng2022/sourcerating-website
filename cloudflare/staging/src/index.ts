@@ -495,22 +495,23 @@ export default {
     }
 
     // Static UI (statically exported app) served from Workers Assets.
-    // Documents are served via ASSETS.get() direct lookups: ASSETS.fetch()
-    // clean-URL redirects ping-pong (/x <-> /x.html) for some routes.
+    // Documents: fetch asset internally with synthetic headers (browser
+    // Sec-Fetch headers make Assets clean-URL-redirect in a loop for some
+    // routes like /studio/admin; synthetic fetches serve content directly).
     if (env.ASSETS && !url.pathname.startsWith("/api/")) {
-      const assets = env.ASSETS as unknown as { get: (key: string) => Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null> };
       const isDocument = (req.headers.get("Sec-Fetch-Dest") || "") === "document" || (req.headers.get("Accept") || "").includes("text/html");
-      const serveAssetObject = (obj: { body: ReadableStream; httpMetadata?: { contentType?: string } }, contentType?: string) =>
-        new Response(obj.body, { status: 200, headers: { "Content-Type": contentType || obj.httpMetadata?.contentType || "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
+      const fetchAsset = async (path: string) => env.ASSETS!.fetch(new Request(new URL(path, url.origin).toString(), { headers: { Accept: "text/html,application/xhtml+xml" } }));
+      const serveBuffer = (buf: ArrayBuffer, contentType: string) =>
+        new Response(buf, { status: 200, headers: { "Content-Type": contentType, "X-Robots-Tag": "noindex, nofollow, noarchive" } });
       if (/^\/studio\/preview\/[^/]+\/?$/.test(url.pathname) || url.pathname === "/studio/preview" || url.pathname === "/studio/preview/") {
-        const shell = await assets.get("studio/preview/preview.html");
-        if (shell) return serveAssetObject(shell, "text/html; charset=utf-8");
-      } else if (isDocument && typeof assets.get === "function") {
+        const res = await fetchAsset("/studio/preview/preview.html");
+        if (res.status === 200) return serveBuffer(await res.arrayBuffer(), "text/html; charset=utf-8");
+      } else if (isDocument) {
         const clean = url.pathname.replace(/^\/+/, "");
-        const candidates = clean === "" ? ["index.html"] : [`${clean}.html`, `${clean}/index.html`];
-        for (const key of candidates) {
-          const obj = await assets.get(key);
-          if (obj) return serveAssetObject(obj, "text/html; charset=utf-8");
+        const candidates = clean === "" ? ["/index.html"] : [`/${clean}.html`, `/${clean}/index.html`, url.pathname];
+        for (const candidate of candidates) {
+          const res = await fetchAsset(candidate);
+          if (res.status === 200) return serveBuffer(await res.arrayBuffer(), res.headers.get("Content-Type") || "text/html; charset=utf-8");
         }
       }
       const assetRes = await env.ASSETS.fetch(req);
