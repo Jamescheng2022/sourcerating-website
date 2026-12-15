@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, FormEvent } from "react";
 import { Send, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES, getTemplate } from "@/lib/studio/core";
 import { getDict, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
@@ -56,15 +55,23 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     return empty;
   });
 
-  // Reactive sync: on SPA navigation the URL updates after mount, so track
-  // the ?template= param during render (React's adjust-state pattern).
-  const searchParams = useSearchParams();
-  const urlTpl = searchParams?.get("template") ?? null;
-  const [prevUrlTpl, setPrevUrlTpl] = useState<string | null>(urlTpl);
-  if (urlTpl && getTemplate(urlTpl) && urlTpl !== prevUrlTpl) {
-    setPrevUrlTpl(urlTpl);
-    setTemplate(urlTpl);
-  }
+  // Reactive sync: on SPA navigation the router URL updates after mount
+  // (and useSearchParams is frozen in static exports), so sync from
+  // window.location on popstate and after mount via animation frame.
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const q = new URLSearchParams(window.location.search).get("template");
+        if (q && getTemplate(q)) setTemplate((prev) => (prev === q ? prev : q));
+      } catch { /* ignore */ }
+    };
+    const raf = window.requestAnimationFrame(sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
 
   function updateField(name: keyof typeof fields, value: string) {
     setFields((prev) => {
