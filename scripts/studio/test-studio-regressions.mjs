@@ -4,7 +4,7 @@
 // and client components cannot be executed by `node --test`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   buildRenderModel,
   extractFacts,
@@ -19,6 +19,7 @@ import {
 import { LOCALES, getDict, getPreviewChrome, localeDir } from "../../src/lib/studio/i18n.ts";
 import { getDemoContent } from "../../src/lib/studio/demo-i18n.ts";
 import { studioEnabled, studioStorageIsDurable } from "../../src/lib/studio/availability.ts";
+import { docxBytes } from "./zip-fixture.mjs";
 
 const NOW = "2026-12-16T00:00:00.000Z";
 const tpl = getTemplate("construction-steel");
@@ -169,11 +170,12 @@ test("retry-email does not consume two attempts", () => {
 
 // ---------------------------------------------------------------- Finding 5
 test("attachment magic validation rejects spoofed and unverifiable binaries", () => {
-  const docx = "504b0304" + "00".repeat(26) + Buffer.from("[Content_Types].xml", "utf8").toString("hex");
   const zipOnly = "504b0304" + "00".repeat(60);
   const { accepted, quarantined } = validateAttachments([
-    { name: "real.docx", sizeBytes: 5000, headHex: docx },
+    { name: "real.docx", sizeBytes: 5000, bytes: docxBytes() },
     { name: "zip.docx", sizeBytes: 5000, headHex: zipOnly },
+    { name: "no-bytes.docx", sizeBytes: 5000, headHex: "504b0304" },
+    { name: "slip.docx", sizeBytes: 5000, bytes: docxBytes([{ name: "../evil.xml" }]) },
     { name: "no-head.pdf", sizeBytes: 5000 },
     { name: "tiny.png", sizeBytes: 10, headHex: "8950" },
     { name: "logo.png", sizeBytes: 5000, headHex: "89504e470d0a1a0a" },
@@ -182,7 +184,7 @@ test("attachment magic validation rejects spoofed and unverifiable binaries", ()
     { name: "photo.webp", sizeBytes: 5000, headHex: "524946460000000057454250" },
   ]);
   assert.deepEqual(accepted.map((f) => f.name), ["real.docx", "logo.png", "notes.txt", "scan.pdf", "photo.webp"]);
-  assert.deepEqual(quarantined.map((q) => q.name), ["zip.docx", "no-head.pdf", "tiny.png"]);
+  assert.deepEqual(quarantined.map((q) => q.name), ["zip.docx", "no-bytes.docx", "slip.docx", "no-head.pdf", "tiny.png"]);
 });
 
 test("the intake route hashes enough header bytes for the OOXML check", () => {
@@ -214,6 +216,27 @@ test("studio availability is fail-closed without an explicit opt-in and durable 
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
     Object.assign(process.env, saved);
   }
+});
+
+test("production Next intake is independent of the staging Worker configuration", () => {
+  // The staging Worker opts itself in through cloudflare/staging/wrangler.toml.
+  // The Next app never reads that file and has no default opt-in, so deploying
+  // or re-enabling staging cannot enable production intake on Vercel.
+  const availability = read("src/lib/studio/availability.ts");
+  assert.match(availability, /STUDIO_ENABLED === "true"/);
+  assert.match(availability, /cloudflare-d1/);
+  for (const file of [
+    "src/app/api/studio/intake/route.ts",
+    "src/app/api/studio/admin/action/route.ts",
+    "src/app/api/studio/preview-data/route.ts",
+  ]) {
+    assert.doesNotMatch(read(file), /wrangler|cloudflare\/staging/, `${file} must not read staging config`);
+  }
+  const envExample = read(".env.example");
+  assert.match(envExample, /STUDIO_STORAGE_MODE=local-dry-run/);
+  assert.match(envExample, /MAIL_INGEST_ENABLED=false/);
+  assert.ok(!existsSync("vercel.json") || !/STUDIO_(ENABLED|STORAGE_MODE)/.test(read("vercel.json")),
+    "vercel.json must not opt production in");
 });
 
 test("the sitemap and footer only advertise /studio when the service is enabled", () => {

@@ -73,6 +73,10 @@ export class FakeD1 {
       const row = this.jobs.get(args[0]);
       return row ? [{ ...row }] : [];
     }
+    if (sql === "SELECT id, version, data_json FROM jobs WHERE id = ?") {
+      const row = this.jobs.get(args[0]);
+      return row ? [{ id: row.id, version: row.version, data_json: row.data_json }] : [];
+    }
     if (sql === "SELECT data_json FROM jobs WHERE message_id = ?") {
       for (const row of this.jobs.values()) if (row.message_id === args[0]) return [{ data_json: row.data_json }];
       return [];
@@ -89,6 +93,22 @@ export class FakeD1 {
       const [status, revision, dataJson, id, version] = args;
       const row = this.jobs.get(id);
       if (!row || row.version !== version) return 0;
+      Object.assign(row, { status, revision, version: row.version + 1, data_json: dataJson });
+      return 1;
+    }
+    if (sql === "UPDATE jobs SET status = ?, revision = ?, version = version + 1, data_json = ? WHERE id = ? AND version = ? AND EXISTS (SELECT 1 FROM outbox WHERE id = ? AND claim_token = ?)") {
+      const [status, revision, dataJson, id, version, outboxId, token] = args;
+      const row = this.jobs.get(id);
+      const outboxRow = this.outbox.get(outboxId);
+      if (!row || row.version !== version || !outboxRow || outboxRow.claim_token !== token) return 0;
+      Object.assign(row, { status, revision, version: row.version + 1, data_json: dataJson });
+      return 1;
+    }
+    if (sql === "UPDATE jobs SET status = ?, revision = ?, version = version + 1, data_json = ? WHERE id = ? AND version = ? AND NOT EXISTS (SELECT 1 FROM outbox WHERE id = ? AND status = 'sending')") {
+      const [status, revision, dataJson, id, version, outboxId] = args;
+      const row = this.jobs.get(id);
+      const sending = this.outbox.get(outboxId)?.status === "sending";
+      if (!row || row.version !== version || sending) return 0;
       Object.assign(row, { status, revision, version: row.version + 1, data_json: dataJson });
       return 1;
     }
@@ -130,39 +150,54 @@ export class FakeD1 {
         const stuck = r.status === "sending" && r.updated_at < staleBefore;
         return retryable || stuck;
       });
-      due.sort((a, b) => (a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : 0));
+      due.sort((a, b) => (a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : a.id < b.id ? -1 : 1));
       return due.slice(0, limit).map((r) => ({
         id: r.id, job_id: r.job_id, revision: r.revision, status: r.status, attempts: r.attempts, updated_at: r.updated_at,
       }));
     }
-    if (sql === "UPDATE outbox SET status = 'sending', updated_at = ? WHERE id = ? AND status = ? AND attempts = ?") {
-      const [updatedAt, id, status, attempts] = args;
+    if (sql === "UPDATE outbox SET status = 'sending', claim_token = ?, updated_at = ? WHERE id = ? AND status = ? AND attempts = ? AND updated_at = ?") {
+      const [token, updatedAt, id, status, attempts, observedUpdatedAt] = args;
       const row = this.outbox.get(id);
-      if (!row || row.status !== status || row.attempts !== attempts) return 0;
-      row.status = "sending";
-      row.updated_at = updatedAt;
+      if (!row || row.status !== status || row.attempts !== attempts || row.updated_at !== observedUpdatedAt) return 0;
+      Object.assign(row, { status: "sending", claim_token: token, updated_at: updatedAt });
       return 1;
     }
-    if (sql === "UPDATE outbox SET status = ?, attempts = ?, updated_at = ?, next_attempt_at = ?, last_error = ? WHERE id = ?") {
-      const [status, attempts, updatedAt, nextAttemptAt, lastError, id] = args;
+    if (sql === "UPDATE outbox SET status = ?, attempts = ?, updated_at = ?, next_attempt_at = ?, last_error = ?, claim_token = NULL WHERE id = ? AND claim_token = ?") {
+      const [status, attempts, updatedAt, nextAttemptAt, lastError, id, token] = args;
       const row = this.outbox.get(id);
-      if (!row) return 0;
-      Object.assign(row, { status, attempts, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null, last_error: lastError ?? null });
+      if (!row || row.claim_token !== token) return 0;
+      Object.assign(row, { status, attempts, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null, last_error: lastError ?? null, claim_token: null });
       return 1;
     }
-    if (sql.startsWith("INSERT INTO outbox (id, job_id, revision, to_addr, status, attempts, created_at, updated_at, next_attempt_at) SELECT")) {
-      const [id, jobId, revision, to, status, attempts, createdAt, updatedAt, nextAttemptAt, guardJobId, guardVersion] = args;
+    if (sql.startsWith("INSERT INTO outbox (id, job_id, revision, to_addr, status, attempts, created_at, updated_at, next_attempt_at, last_error) SELECT")) {
+      // Both variants are gated on the job's post-update version + payload.
+      // saveJob additionally fences the row write on the caller's claim token;
+      // enqueue refuses to overwrite a row a delivery worker is sending.
+      const fenced = sql.includes("last_error = excluded.last_error, claim_token = NULL");
+      const [id, jobId, revision, to, status, attempts, createdAt, updatedAt, nextAttemptAt, lastError] = args;
+      const guardJobId = args[10];
+      const guardVersion = args[11];
+      const guardDataJson = args[12];
       const guard = this.jobs.get(guardJobId);
-      if (!guard || guard.version !== guardVersion) return 0;
+      if (!guard || guard.id !== jobId || guard.version !== guardVersion || guard.data_json !== guardDataJson) return 0;
       const existing = this.outbox.get(id);
       if (existing) {
-        Object.assign(existing, { status, attempts, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null });
-      } else {
-        this.outbox.set(id, {
-          id, job_id: jobId, revision, to_addr: to, status, attempts,
-          created_at: createdAt, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null, last_error: null,
+        if (fenced) {
+          if (existing.claim_token !== args[13]) return 0;
+        } else if (existing.status === "sending") {
+          return 0;
+        }
+        Object.assign(existing, {
+          status, attempts, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null,
+          last_error: lastError ?? null, ...(fenced ? { claim_token: null } : {}),
         });
+        return 1;
       }
+      this.outbox.set(id, {
+        id, job_id: jobId, revision, to_addr: to, status, attempts,
+        created_at: createdAt, updated_at: updatedAt, next_attempt_at: nextAttemptAt ?? null,
+        last_error: lastError ?? null, claim_token: null,
+      });
       return 1;
     }
     if (sql === "DELETE FROM outbox WHERE job_id = ?") {

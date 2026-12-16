@@ -1,4 +1,4 @@
-// Round-12 regression tests: staging Worker behaviour against in-memory D1/R2.
+﻿// Round-12 regression tests: staging Worker behaviour against in-memory D1/R2.
 //
 // Covers the reviewer-reported defects that only exist at the Worker boundary:
 // durable bounded outbox processing (retry cap, revision isolation, concurrent
@@ -16,6 +16,7 @@ import worker from "../../cloudflare/staging/src/index.ts";
 import { applyTransition, getTemplate, messageToJob } from "../../src/lib/studio/core.ts";
 import { createPreviewToken } from "../../src/lib/studio/token.ts";
 import { FakeD1, FakeR2 } from "./fake-cloudflare.mjs";
+import { docxBytes } from "./zip-fixture.mjs";
 
 const ORIGIN = "https://sr-studio-staging.rivercheng1021.workers.dev";
 const SECRET = "test-preview-secret";
@@ -492,17 +493,7 @@ function multipart(fields, files) {
   });
 }
 
-function ooxmlBytes() {
-  const header = new Uint8Array(30); // 4-byte magic + 26 bytes of the local header
-  header.set([0x50, 0x4b, 0x03, 0x04]);
-  const name = new TextEncoder().encode("[Content_Types].xml");
-  const out = new Uint8Array(header.length + name.length + 8);
-  out.set(header);
-  out.set(name, 30);
-  return out;
-}
-
-test("upload: OOXML requires a real package, not just ZIP magic", async () => {
+test("upload: OOXML packages are structurally validated, not just ZIP-shaped", async () => {
   const env = makeEnv();
   const zipOnly = new Uint8Array(64);
   zipOnly.set([0x50, 0x4b, 0x03, 0x04]);
@@ -510,15 +501,18 @@ test("upload: OOXML requires a real package, not just ZIP magic", async () => {
     multipart(
       { company: "Acme Trading", email: "buyer@example.test", products: "Steel coils", consent: "true" },
       [
-        { name: "real.docx", bytes: ooxmlBytes() },
+        { name: "real.docx", bytes: docxBytes() },
         { name: "fake.docx", bytes: zipOnly },
+        { name: "masked.xlsx", bytes: docxBytes() },
+        { name: "macro.docx", bytes: docxBytes([{ name: "word/vbaProject.bin" }]) },
+        { name: "slip.docx", bytes: docxBytes([{ name: "../evil.xml" }]) },
       ],
     ),
     env,
   );
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.deepEqual(body.quarantinedFiles, ["fake.docx"]);
+  assert.deepEqual([...body.quarantinedFiles].sort(), ["fake.docx", "macro.docx", "masked.xlsx", "slip.docx"]);
   const stored = jobRecord(env, body.jobId);
   assert.deepEqual(stored.acceptedAttachments, ["real.docx"]);
   assert.equal(env.FILES.objects.has(`${body.jobId}/real.docx`), true);

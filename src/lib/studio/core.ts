@@ -178,21 +178,29 @@ const MAGIC: Record<string, string[]> = {
   // webp checked specially: RIFF....WEBP
 };
 
-// Office Open XML files are ZIP containers, but a bare ZIP magic is not enough:
-// the first local entry of a real OOXML package is [Content_Types].xml.
+// Office Open XML files are ZIP containers. A bare ZIP magic is not enough, and
+// neither is one filename at offset 30: the package is inspected structurally
+// (end-of-central-directory, entry table, macro parts, encryption, zip-slip
+// names and size/ratio bounds) before it is accepted.
 const OOXML_EXTENSIONS = ["docx", "xlsx", "pptx"];
-const OOXML_CONTENT_TYPES_HEX = "5b436f6e74656e745f54797065735d2e786d6c"; // [Content_Types].xml
-const OOXML_FIRST_ENTRY_OFFSET = 30 * 2; // 30-byte local file header -> hex offset
+const OOXML_LIMITS = {
+  maxEntries: 2048,
+  maxUncompressedBytes: 200 * 1024 * 1024,
+  maxEntryUncompressedBytes: 100 * 1024 * 1024,
+  maxRatio: 200,
+};
 
 export const ACCEPTED_EXTENSIONS = ["pdf", "png", "jpg", "jpeg", "webp", "txt", "csv", "docx", "xlsx", "pptx"];
 
 export interface AttachmentInput {
   name: string;
   sizeBytes: number;
-  // Hex of the first bytes of the file. OOXML validation needs at least 49
-  // bytes (30-byte local header + "[Content_Types].xml"); callers should pass
-  // the first 160 bytes when available.
+  // Hex of the first bytes of the file. Kept for metadata/telemetry; Office
+  // packages are validated from `bytes`, never from this prefix.
   headHex?: string;
+  // Full content, when the caller has it. Office packages are quarantined if
+  // this is missing, because a prefix cannot prove the archive is well formed.
+  bytes?: Uint8Array;
 }
 
 export interface AttachmentDecision {
@@ -203,6 +211,94 @@ export interface AttachmentDecision {
 function extensionOf(name: string): string {
   const parts = name.toLowerCase().split(".");
   return parts.length > 1 ? parts[parts.length - 1] : "";
+}
+
+export type OfficeInspection = { ok: true } | { ok: false; reason: string };
+
+// Each accepted Office extension must carry its own main part; otherwise a
+// renamed package of a different type would pass as any of them.
+const OOXML_MAIN_PART: Record<string, string> = {
+  docx: "word/document.xml",
+  xlsx: "xl/workbook.xml",
+  pptx: "ppt/presentation.xml",
+};
+
+function u16(b: Uint8Array, o: number): number {
+  return b[o] | (b[o + 1] << 8);
+}
+
+function u32(b: Uint8Array, o: number): number {
+  return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+}
+
+/**
+ * Structural check for an Office Open XML package. This does not render or
+ * unzip anything: it reads the end-of-central-directory record and the entry
+ * table, which is what distinguishes a real, plain OOXML package from a
+ * renamed archive, an encrypted one, a macro-enabled one, a zip bomb or a
+ * zip-slip archive. Office files are stored privately and only ever served as
+ * attachments, so this check is the complete trust boundary.
+ */
+export function inspectOfficePackage(bytes: Uint8Array, ext?: string): OfficeInspection {
+  if (bytes.length < 22) return { ok: false, reason: "too small to be a zip" };
+  const lowestEocd = Math.max(0, bytes.length - 65_557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= lowestEocd; i--) {
+    if (u32(bytes, i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) return { ok: false, reason: "no end-of-central-directory record" };
+
+  const entryCount = u16(bytes, eocd + 10);
+  const cdSize = u32(bytes, eocd + 12);
+  const cdOffset = u32(bytes, eocd + 16);
+  if (entryCount === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+    return { ok: false, reason: "zip64 archives are not accepted" };
+  }
+  if (entryCount === 0) return { ok: false, reason: "empty archive" };
+  if (entryCount > OOXML_LIMITS.maxEntries) return { ok: false, reason: "too many entries" };
+  if (cdOffset + cdSize > bytes.length) return { ok: false, reason: "central directory out of bounds" };
+
+  let p = cdOffset;
+  let seen = 0;
+  let totalUncompressed = 0;
+  let hasContentTypes = false;
+  let hasMainPart = !ext || !OOXML_MAIN_PART[ext];
+  const mainPart = ext ? OOXML_MAIN_PART[ext] : undefined;
+  while (p + 46 <= bytes.length && u32(bytes, p) === 0x02014b50) {
+    const flags = u16(bytes, p + 8);
+    const method = u16(bytes, p + 10);
+    const compressed = u32(bytes, p + 20);
+    const uncompressed = u32(bytes, p + 24);
+    const nameLen = u16(bytes, p + 28);
+    const extraLen = u16(bytes, p + 30);
+    const commentLen = u16(bytes, p + 32);
+    const nameStart = p + 46;
+    if (nameStart + nameLen > bytes.length) return { ok: false, reason: "entry name out of bounds" };
+    const name = new TextDecoder().decode(bytes.subarray(nameStart, nameStart + nameLen));
+
+    if (flags & 0x1) return { ok: false, reason: "encrypted entries are not accepted" };
+    if (method !== 0 && method !== 8) return { ok: false, reason: "unsupported compression method" };
+    if (compressed === 0xffffffff || uncompressed === 0xffffffff) return { ok: false, reason: "zip64 entry" };
+    if (name.startsWith("/") || name.includes("..")) return { ok: false, reason: "unsafe entry path" };
+    if (/vbaProject\.bin$/i.test(name)) return { ok: false, reason: "macro project present" };
+    if (uncompressed > OOXML_LIMITS.maxEntryUncompressedBytes) return { ok: false, reason: "entry too large" };
+    if (compressed > 0 && uncompressed > 1024 * 1024 && uncompressed / compressed > OOXML_LIMITS.maxRatio) {
+      return { ok: false, reason: "suspicious compression ratio" };
+    }
+    if (name === "[Content_Types].xml") hasContentTypes = true;
+    if (mainPart && name === mainPart) hasMainPart = true;
+    totalUncompressed += uncompressed;
+    if (totalUncompressed > OOXML_LIMITS.maxUncompressedBytes) return { ok: false, reason: "package too large when expanded" };
+    seen += 1;
+    p = nameStart + nameLen + extraLen + commentLen;
+  }
+  if (seen !== entryCount) return { ok: false, reason: "entry table is inconsistent" };
+  if (!hasContentTypes) return { ok: false, reason: "not an Office Open XML package" };
+  if (!hasMainPart) return { ok: false, reason: "package does not contain the expected document part" };
+  return { ok: true };
 }
 
 export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecision {
@@ -236,6 +332,21 @@ export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecisi
     }
     const head = (file.headHex || "").toLowerCase();
     const isText = ext === "txt" || ext === "csv";
+    if (OOXML_EXTENSIONS.includes(ext)) {
+      // Full content is required: a prefix cannot prove the package is a well
+      // formed, unencrypted, macro-free archive of the expected type.
+      if (!file.bytes) {
+        quarantined.push({ name: file.name, reason: "File content could not be verified." });
+        continue;
+      }
+      const inspection = inspectOfficePackage(file.bytes, ext);
+      if (!inspection.ok) {
+        quarantined.push({ name: file.name, reason: "File content does not match its extension." });
+        continue;
+      }
+      accepted.push(file);
+      continue;
+    }
     if (!isText && head.length < 8) {
       // No bypass: binary types must carry enough header bytes to verify.
       quarantined.push({ name: file.name, reason: "File content could not be verified." });
@@ -243,13 +354,6 @@ export function validateAttachments(inputs: AttachmentInput[]): AttachmentDecisi
     }
     if (ext === "webp") {
       if (!(head.startsWith("52494646") && head.slice(16, 24) === "57454250")) {
-        quarantined.push({ name: file.name, reason: "File content does not match its extension." });
-        continue;
-      }
-    } else if (OOXML_EXTENSIONS.includes(ext)) {
-      const isZip = head.startsWith("504b0304");
-      const firstEntry = head.slice(OOXML_FIRST_ENTRY_OFFSET, OOXML_FIRST_ENTRY_OFFSET + OOXML_CONTENT_TYPES_HEX.length);
-      if (!isZip || firstEntry !== OOXML_CONTENT_TYPES_HEX) {
         quarantined.push({ name: file.name, reason: "File content does not match its extension." });
         continue;
       }

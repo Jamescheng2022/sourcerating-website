@@ -88,10 +88,10 @@ export async function POST(request: Request) {
               return NextResponse.json({ error: "The submission is too large (max 25 MB)." }, { status: 413 });
             }
             const bytes = new Uint8Array(await value.arrayBuffer());
-            // 160 bytes covers the OOXML check ([Content_Types].xml starts at
-            // byte 30 of a real .docx/.xlsx/.pptx) as well as all magic bytes.
+            // 160 bytes is enough for the magic-prefix checks; Office packages
+            // are validated from the full bytes, never from this prefix.
             const headHex = [...bytes.slice(0, 160)].map((b) => b.toString(16).padStart(2, "0")).join("");
-            attachments.push({ name: value.name.slice(0, 200), sizeBytes: value.size, headHex });
+            attachments.push({ name: value.name.slice(0, 200), sizeBytes: value.size, headHex, bytes });
             rawFiles.push({ name: value.name.slice(0, 200), bytes });
           }
         } else if (typeof value === "string") {

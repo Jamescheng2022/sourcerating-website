@@ -20,10 +20,10 @@ import {
   deliverOutboxRow,
   outboxRowFor,
   processOutbox,
-  type OutboxRow,
   type OutboxSender,
   type OutboxStore,
 } from "../../../src/lib/studio/outbox.ts";
+import { createD1OutboxStore, type D1Like } from "../../../src/lib/studio/outbox-d1.ts";
 
 export interface Env {
   DB: D1Database;
@@ -324,57 +324,12 @@ async function deleteJobEverywhere(env: Env, id: string): Promise<void> {
   ]);
 }
 
-interface OutboxRowDb { id: string; job_id: string; revision: number; status: string; attempts: number; updated_at: string }
+// The outbox adapter lives in src/lib/studio/outbox-d1.ts so its exact SQL is
+// covered by a real-SQLite integration test.
 function d1OutboxStore(env: Env): OutboxStore {
-  return {
-    async listDue(nowIso, limit, maxAttempts) {
-      // Retryable rows only. `sending` rows older than 10 minutes are recovered
-      // (a crashed isolate must not strand a delivery forever). Exhausted and
-      // superseded rows are terminal and never occupy this bounded scan.
-      const staleBefore = new Date(new Date(nowIso).getTime() - 10 * 60_000).toISOString();
-      const rows = await env.DB.prepare(
-        "SELECT id, job_id, revision, status, attempts, updated_at FROM outbox " +
-          "WHERE ((status IN ('queued','failed') AND attempts < ? AND (next_attempt_at IS NULL OR next_attempt_at <= ?)) " +
-          "OR (status = 'sending' AND updated_at < ?)) " +
-          "ORDER BY updated_at ASC LIMIT ?",
-      ).bind(maxAttempts, nowIso, staleBefore, limit).all<OutboxRowDb>();
-      return rows.results.map((r) => ({ id: r.id, jobId: r.job_id, revision: r.revision, status: r.status, attempts: r.attempts, updatedAt: r.updated_at }));
-    },
-    async loadJob(jobId) {
-      const loaded = await getJob(env, jobId);
-      return loaded ? { job: loaded.job, version: loaded.version } : null;
-    },
-    async claim(row, nowIso) {
-      const res = await env.DB.prepare(
-        "UPDATE outbox SET status = 'sending', updated_at = ? WHERE id = ? AND status = ? AND attempts = ?",
-      ).bind(nowIso, row.id, row.status, row.attempts).run();
-      return (res.meta.changes ?? 0) > 0;
-    },
-    async finish(rowId, status, attempts, updatedAt, nextAttemptAt, error) {
-      await env.DB.prepare(
-        "UPDATE outbox SET status = ?, attempts = ?, updated_at = ?, next_attempt_at = ?, last_error = ? WHERE id = ?",
-      ).bind(status, attempts, updatedAt, nextAttemptAt, error ?? null, rowId).run();
-    },
-    async saveJob(record, outbox, nextAttemptAt) {
-      const job = record.job;
-      const version = record.version;
-      // One transaction: the job row is updated only if its version still
-      // matches, and the outbox row is written only if that same update landed
-      // (the EXISTS guard checks the post-update version).
-      const results = await env.DB.batch([
-        env.DB.prepare(
-          "UPDATE jobs SET status = ?, revision = ?, version = version + 1, data_json = ? WHERE id = ? AND version = ?",
-        ).bind(job.status, job.revision, JSON.stringify(job), job.id, version),
-        env.DB.prepare(
-          "INSERT INTO outbox (id, job_id, revision, to_addr, status, attempts, created_at, updated_at, next_attempt_at) " +
-            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM jobs WHERE id = ? AND version = ?) " +
-            "ON CONFLICT(id) DO UPDATE SET status = excluded.status, attempts = excluded.attempts, updated_at = excluded.updated_at, next_attempt_at = excluded.next_attempt_at",
-        ).bind(outbox.id, job.id, job.revision, outbox.to, outbox.status, outbox.attempts, outbox.createdAt, outbox.updatedAt, nextAttemptAt, job.id, version + 1),
-      ]);
-      return (results[0]?.meta.changes ?? 0) > 0;
-    },
-  };
+  return createD1OutboxStore(env.DB as unknown as D1Like);
 }
+
 
 // ---------- mail (sandbox default; resend only when configured) ----------
 function mailSender(env: Env): OutboxSender {
@@ -423,6 +378,9 @@ async function ingest(env: Env, input: {
     name: f.name.slice(0, 200),
     sizeBytes: f.sizeBytes ?? f.bytes?.length ?? 0,
     headHex: f.headHex ?? headHexOf(f.bytes),
+    // Office packages are validated structurally from the full content; the
+    // prefix alone cannot prove the archive is well formed.
+    bytes: f.bytes,
   }));
   const job = messageToJob(
     { messageId: input.messageId, from: input.from, subject: input.subject, bodyText: input.bodyText, attachments },
@@ -578,7 +536,7 @@ async function handleAdminAction(req: Request, env: Env): Promise<Response> {
 
   // Persist the transition (and its queued outbox row) atomically BEFORE any
   // mail is sent. A send failure can then be retried without losing state.
-  const persisted = await store.saveJob({ job: result.job, version: loaded.version }, result.outbox, result.outbox.nextAttemptAt ?? null);
+  const persisted = await store.enqueue({ job: result.job, version: loaded.version }, result.outbox, result.outbox.nextAttemptAt ?? null);
   if (!persisted) return json({ error: "Conflict: job changed concurrently; retry." }, 409, req);
 
   let entry = result.outbox;

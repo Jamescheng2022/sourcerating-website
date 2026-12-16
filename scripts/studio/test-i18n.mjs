@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LOCALES, LOCALE_CODES, getDict, localeDir } from "../../src/lib/studio/i18n.ts";
+import { LOCALES, LOCALE_CODES, getDict, getPreviewChrome, localeDir } from "../../src/lib/studio/i18n.ts";
 import { getDemoContent } from "../../src/lib/studio/demo-i18n.ts";
 import { STUDIO_TEMPLATES } from "../../src/lib/studio/core.ts";
 
@@ -26,6 +26,27 @@ test("every locale dictionary is fully translated (key parity, no English leakag
       assert.notEqual(dict.fSubmit, en.fSubmit, `${code}.fSubmit falls back to English`);
       assert.notEqual(dict.navTemplates, en.navTemplates, `${code}.navTemplates falls back to English`);
     }
+  }
+});
+
+test("preview chrome is localized and RTL for fa/ar/ur", () => {
+  const en = getPreviewChrome("en");
+  for (const code of ["fa", "ar", "ur"]) {
+    const chrome = getPreviewChrome(code);
+    const dict = getDict(code);
+    assert.equal(localeDir(code), "rtl");
+    for (const key of ["banner", "revisionLine", "confirmPrefix", "footer", "lastNote", "photo"]) {
+      assert.ok(chrome[key].trim().length > 0, `${code}.${key} empty`);
+      assert.notEqual(chrome[key], en[key], `${code}.${key} falls back to English`);
+    }
+    // Placeholders the preview replaces must survive translation.
+    assert.match(chrome.banner, /\{date\}/, `${code}.banner date placeholder`);
+    assert.match(chrome.revisionLine, /\{revision\}/, `${code}.revisionLine revision placeholder`);
+    assert.match(chrome.revisionLine, /\{date\}/, `${code}.revisionLine date placeholder`);
+    // The script used must be the locale's own, not Latin transliteration.
+    const arabicScript = /[\u0600-\u06FF]/;
+    assert.match(chrome.banner, arabicScript, `${code}.banner uses the locale script`);
+    assert.match(dict.pvApprove, arabicScript, `${code}.pvApprove uses the locale script`);
   }
 });
 

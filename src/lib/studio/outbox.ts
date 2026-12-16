@@ -7,8 +7,10 @@
 // explicit and testable:
 //
 //  - the scan only receives retryable rows for the current revision;
-//  - a row is claimed with a conditional update before any mail is sent;
-//  - the job and row are saved together through one store call;
+//  - a row is claimed with a compare-and-set before any state is read, and the
+//    claim returns an ownership token that every later write must present, so
+//    two isolates recovering the same stale row cannot both deliver it;
+//  - the job and row are saved together, fenced by that token;
 //  - exhausted and superseded rows leave the retry set permanently;
 //  - every send carries the row id as an idempotency key.
 import { MAX_OUTBOX_ATTEMPTS, type OutboxEntry, type StudioJob } from "./core.ts";
@@ -38,16 +40,40 @@ export interface OutboxJobRecord {
 
 /**
  * Storage contract for the durable outbox. Implementations must make `claim`
- * a compare-and-set (status + attempts) and `saveJob` an optimistic-lock save
- * of the job together with its outbox row.
+ * a compare-and-set (status + attempts + updated_at) that returns a unique
+ * ownership token, and must reject `finish`/`saveJob` writes that do not carry
+ * the current token. `saveJob` must save the job (optimistic lock) and the
+ * outbox row atomically.
  */
 export interface OutboxStore {
   /** Retryable rows only: attempts < maxAttempts, due now, oldest first. */
   listDue(nowIso: string, limit: number, maxAttempts: number): Promise<OutboxRow[]>;
   loadJob(jobId: string): Promise<OutboxJobRecord | null>;
-  claim(row: OutboxRow, nowIso: string): Promise<boolean>;
-  finish(rowId: string, status: OutboxRowStatus, attempts: number, updatedAt: string, nextAttemptAt: string | null, error?: string): Promise<void>;
-  saveJob(record: OutboxJobRecord, outbox: OutboxEntry, nextAttemptAt: string | null): Promise<boolean>;
+  /** Compare-and-set claim; returns the ownership token, or null if lost. */
+  claim(row: OutboxRow, nowIso: string): Promise<string | null>;
+  /** Fenced write for a claimed row; returns false if the claim was stolen. */
+  finish(
+    rowId: string,
+    token: string,
+    status: OutboxRowStatus,
+    attempts: number,
+    updatedAt: string,
+    nextAttemptAt: string | null,
+    error?: string,
+  ): Promise<boolean>;
+  /** Atomic job + row save, fenced by the claim token. */
+  saveJob(
+    record: OutboxJobRecord,
+    outbox: OutboxEntry,
+    opts: { rowStatus: OutboxRowStatus; nextAttemptAt: string | null; token: string },
+  ): Promise<boolean>;
+  /**
+   * Atomic job save + outbox row creation/re-queue, for an admin transition
+   * that produces a new entry (deliver, retry-email). There is no claim yet;
+   * the job's optimistic lock is the serialisation point. A row that another
+   * writer is currently sending is never overwritten.
+   */
+  enqueue(record: OutboxJobRecord, outbox: OutboxEntry, nextAttemptAt: string | null): Promise<boolean>;
 }
 
 export type OutboxDelivery = { ok: true; status: "sent" | "captured" } | { ok: false; error: string };
@@ -94,8 +120,13 @@ function describeError(error: unknown): string {
 }
 
 /**
- * Processes one claimed candidate. Re-checks the row against the current job
- * before sending so a stale revision can never be re-delivered.
+ * Processes one candidate row.
+ *
+ * Order matters: the claim is taken before the job is read, so every state
+ * write in this function is fenced by a token that only this call holds. A
+ * delivery whose claim expired is recovered by a later scan; if the job moved
+ * on to a newer revision in the meantime, the recovered row is marked
+ * superseded instead of being delivered.
  */
 export async function deliverOutboxRow(opts: {
   store: OutboxStore;
@@ -104,27 +135,27 @@ export async function deliverOutboxRow(opts: {
   nowIso: string;
 }): Promise<{ outcome: OutboxOutcome; entry?: OutboxEntry }> {
   const { store, sender, row, nowIso } = opts;
+  const token = await store.claim(row, nowIso);
+  if (!token) return { outcome: "conflict" };
+
   const record = await store.loadJob(row.jobId);
   if (!record) {
-    await store.finish(row.id, "superseded", row.attempts, nowIso, null, "Job no longer exists.");
+    await store.finish(row.id, token, "superseded", row.attempts, nowIso, null, "Job no longer exists.");
     return { outcome: "superseded" };
   }
   const { job } = record;
   if (!job.outbox || job.outbox.id !== row.id || job.revision !== row.revision) {
-    await store.finish(row.id, "superseded", row.attempts, nowIso, null, "Outbox entry belongs to a superseded revision.");
+    await store.finish(row.id, token, "superseded", row.attempts, nowIso, null, "Outbox entry belongs to a superseded revision.");
     return { outcome: "superseded" };
   }
   if (job.outbox.status === "captured" || job.outbox.status === "sent") {
-    await store.finish(row.id, job.outbox.status, job.outbox.attempts, nowIso, null);
+    await store.finish(row.id, token, job.outbox.status, job.outbox.attempts, nowIso, null);
     return { outcome: "terminal", entry: job.outbox };
   }
   if (row.attempts >= MAX_OUTBOX_ATTEMPTS) {
-    await store.finish(row.id, "exhausted", row.attempts, nowIso, null, "Max attempts exhausted.");
+    await store.finish(row.id, token, "exhausted", row.attempts, nowIso, null, "Max attempts exhausted.");
     return { outcome: "exhausted", entry: job.outbox };
   }
-
-  const claimed = await store.claim(row, nowIso);
-  if (!claimed) return { outcome: "conflict" };
 
   const attempt = row.attempts + 1;
   let delivery: OutboxDelivery;
@@ -144,21 +175,26 @@ export async function deliverOutboxRow(opts: {
     nextAttemptAt: nextAttemptAt ?? undefined,
   };
 
-  const saved = await store.saveJob({ job: { ...record.job, outbox: updated }, version: record.version }, updated, nextAttemptAt);
-  if (!saved) {
-    // The job moved while mail was in flight. Keep the row retryable; the
-    // provider idempotency key prevents a duplicate if it runs again.
-    await store.finish(row.id, exhausted ? "exhausted" : "failed", attempt, nowIso, backoffIso(nowIso, attempt), "Optimistic-lock conflict while saving the delivery result.");
-    return { outcome: "conflict", entry: updated };
-  }
-  await store.finish(
-    row.id,
-    delivery.ok ? delivery.status : exhausted ? "exhausted" : "failed",
-    attempt,
-    nowIso,
-    nextAttemptAt,
-    delivery.ok ? undefined : delivery.error,
+  const saved = await store.saveJob(
+    { job: { ...record.job, outbox: updated }, version: record.version },
+    updated,
+    { rowStatus: delivery.ok ? delivery.status : exhausted ? "exhausted" : "failed", nextAttemptAt, token },
   );
+  if (!saved) {
+    // The claim (or the job version) moved while mail was in flight. Release
+    // the row for a later attempt; the provider idempotency key prevents a
+    // duplicate if the delivery actually reached the provider.
+    const released = await store.finish(
+      row.id,
+      token,
+      exhausted ? "exhausted" : "failed",
+      attempt,
+      nowIso,
+      exhausted ? null : backoffIso(nowIso, attempt),
+      "Optimistic-lock conflict while saving the delivery result.",
+    );
+    return { outcome: released ? "conflict" : "terminal", entry: updated };
+  }
   return { outcome: delivery.ok ? delivery.status : exhausted ? "exhausted" : "failed", entry: updated };
 }
 

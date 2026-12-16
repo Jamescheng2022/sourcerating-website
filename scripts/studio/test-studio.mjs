@@ -11,6 +11,7 @@ import {
   applyTransition,
 } from "../../src/lib/studio/core.ts";
 import { createPreviewToken, verifyPreviewToken } from "../../src/lib/studio/token.ts";
+import { docxBytes, pptxBytes, xlsxBytes } from "./zip-fixture.mjs";
 
 const NOW = "2026-12-15T00:00:00.000Z";
 const tpl = getTemplate("construction-steel");
@@ -97,19 +98,22 @@ test("duplicate Message-IDs are idempotent across batches", () => {
 });
 
 test("office files require a real OOXML package, mismatched office content quarantined", () => {
-  // Round 12: a bare ZIP magic is no longer enough. Real .docx/.xlsx/.pptx
-  // start with the [Content_Types].xml entry at byte 30 of the archive.
-  const contentTypes = Buffer.from("[Content_Types].xml", "utf8").toString("hex");
-  const ooxml = "504b0304" + "00".repeat(26) + contentTypes;
+  // Round 13: the package is inspected structurally (entry table, expected main
+  // part, encryption, macros, zip-slip, expansion bounds), not by one filename
+  // at a fixed offset.
   const { accepted, quarantined } = validateAttachments([
-    { name: "catalog.docx", sizeBytes: 5000, headHex: ooxml },
-    { name: "prices.xlsx", sizeBytes: 5000, headHex: ooxml },
+    { name: "catalog.docx", sizeBytes: 5000, bytes: docxBytes() },
+    { name: "prices.xlsx", sizeBytes: 5000, bytes: xlsxBytes() },
+    { name: "deck.pptx", sizeBytes: 5000, bytes: pptxBytes() },
+    { name: "masked.xlsx", sizeBytes: 5000, bytes: docxBytes() },
+    { name: "macro.docx", sizeBytes: 5000, bytes: docxBytes([{ name: "word/vbaProject.bin" }]) },
+    { name: "prefix-only.docx", sizeBytes: 5000, headHex: "504b0304" },
     { name: "fake.pptx", sizeBytes: 5000, headHex: "4d5a9000" },
     { name: "ziponly.docx", sizeBytes: 5000, headHex: "504b0304" },
     { name: "data.csv", sizeBytes: 500, headHex: "" },
   ]);
-  assert.deepEqual(accepted.map((f) => f.name), ["catalog.docx", "prices.xlsx", "data.csv"]);
-  assert.deepEqual(quarantined.map((q) => q.name), ["fake.pptx", "ziponly.docx"]);
+  assert.deepEqual(accepted.map((f) => f.name), ["catalog.docx", "prices.xlsx", "deck.pptx", "data.csv"]);
+  assert.deepEqual(quarantined.map((q) => q.name), ["masked.xlsx", "macro.docx", "prefix-only.docx", "fake.pptx", "ziponly.docx"]);
 });
 
 test("workflow transitions are idempotent and versioned", () => {

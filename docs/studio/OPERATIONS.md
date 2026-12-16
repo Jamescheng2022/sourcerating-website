@@ -77,6 +77,9 @@ build records the exact commit that produced the assets.
 3. Apply additive migrations to staging **before** deploying when the schema grew:
    `npx wrangler d1 migrations apply sr-studio-staging --remote --config cloudflare/staging/wrangler.toml`.
    Round 12 adds `0003_outbox_retry_metadata.sql` (`next_attempt_at`, `last_error`).
+   Round 13 adds `0004_outbox_claim_token.sql` (`claim_token`, `idx_outbox_claim`)
+   — the fenced claim that keeps an expired writer from overwriting the result
+   of the writer that recovered its row. Apply 0003 first, then 0004.
 4. `npm run studio:deploy` (or `node scripts/studio/deploy-worker.mjs`, plus
    `--dry-run` to stop before uploading). It refuses to run unless the built SHA
    equals `HEAD`, the build was clean, the config is `sr-studio-staging` and mail
@@ -103,9 +106,28 @@ cookie only. `x-studio-admin-key` is a machine/script credential and is never
 accepted from a URL query string or a JSON body.
 
 **Outbox semantics:** one row per job revision (`<jobId>-r<revision>`), bounded scan
-(20/run), compare-and-set claim, one attempt increment per send, backoff 5/10/20/40/
-60 min, `exhausted` after 5 failures, `superseded` for older revisions, and the row
-id sent as the provider `Idempotency-Key`.
+(20/run), baked-in backoff 5/10/20/40/60 min (capped at 60), `exhausted` after 5
+failures, `superseded` for older revisions, and the row id sent as the provider
+`Idempotency-Key`.
+
+Round 13 ownership rule: a scan claims a row with a compare-and-set on
+`(status, attempts, updated_at)` and receives a random `claim_token`. The claim is
+taken *before* the job is loaded, so the terminal/superseded/exhausted decision is
+also made under ownership. `finish()` and the job save both require that token;
+an isolate that stalls past the 10-minute claim window can therefore never
+overwrite the row of the worker that recovered it. The job save and the row write
+travel in one D1 batch: the job update is guarded by `version` **and** the claim
+token, and the row write is guarded by the job's post-update `version` **and** the
+exact new `data_json` — a version-only guard would match when the job update was
+a no-op and `version + 1` happened to equal the current version. Admin
+transitions that create a row use `enqueue()` instead: the job update refuses
+while a delivery worker holds the row (`status = 'sending'`), so a concurrent
+"retry email" cannot clobber an in-flight send.
+
+Run the invariant suite with real SQLite (migrations are applied by
+`scripts/studio/sqlite-d1.mjs`):
+
+`node --test scripts/studio/test-outbox-sqlite.mjs`
 
 
 ## Owner blockers (separate from done work)
