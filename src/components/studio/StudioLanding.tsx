@@ -12,7 +12,7 @@ const INDUSTRIES = [
   { key: "indContracting" as const, img: "/assets/photography/80266869.jpg", alt: "Engineers reviewing drawings", slug: "construction-steel" },
   { key: "indTrade" as const, img: "/images/blog/seller-invoice-port-desktop.jpg", alt: "Container port", slug: "trading" },
   { key: "indManufacturing" as const, img: "/images/blog/seller-invoice-factory-desktop.jpg", alt: "Factory production line", slug: "industrial-equipment" },
-  { key: "indAdvisory" as const, img: "/assets/photography/29746274.jpg", alt: "Advisory paperwork review", slug: "professional-services" },
+  { key: "indAdvisory" as const, img: "/assets/photography/185090384.jpg", alt: "Advisory paperwork review", slug: "professional-services" },
 ];
 
 export function StudioLanding({ locale }: { locale: LocaleCode }) {
@@ -30,7 +30,6 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           </Link>
           <nav className="st-nav-links" aria-label="Studio">
             <a href="#templates">{t.navTemplates}</a>
-            <a href="#work">{t.navWork}</a>
             <a href="#included">{t.navIncluded}</a>
             <a href="#pricing">{t.navPricing}</a>
             <Link href={`${prefix}/request`}>{t.navBrief}</Link>
@@ -43,7 +42,6 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
               closeLabel={t.dMenu}
               links={[
                 { label: t.navTemplates, href: "#templates" },
-                { label: t.navWork, href: "#work" },
                 { label: t.navIncluded, href: "#included" },
                 { label: t.navPricing, href: "#pricing" },
                 { label: t.navBrief, href: `${prefix}/request` },
@@ -64,7 +62,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           <p className="st-hero-sub">{t.heroSub}</p>
           <div className="st-hero-actions">
             <Link href={`${prefix}/request`} className="st-btn-gold">{t.heroCta1} <ArrowRight size={18} /></Link>
-            <a href="#work" className="st-btn-ghost">{t.heroCta2} <ArrowUpRight size={16} /></a>
+            <a href="#templates" className="st-btn-ghost">{t.heroCta2} <ArrowUpRight size={16} /></a>
           </div>
           <dl className="st-facts">
             <div><dt>{t.fact1k}</dt><dd>{t.fact1v}</dd></div>
@@ -80,46 +78,12 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           <h2 className="st-h2">{t.indTitle}</h2>
           <div className="st-ind-grid">
             {INDUSTRIES.map((ind) => (
-              <Link key={ind.key} href={`${prefix}/demo/${ind.slug}`} className="st-ind-card">
+              <a key={ind.key} href={`${prefix}/demo/${ind.slug}`} className="st-ind-card">
                 <Image src={ind.img} alt={t[ind.key]} width={700} height={933} loading="eager" className="st-ind-img" />
                 <span className="st-ind-cap">{t[ind.key]}</span>
-              </Link>
+              </a>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section id="work" className="st-section st-beige">
-        <div className="st-wrap">
-          <p className="st-kicker">{t.caseKicker}</p>
-          <h2 className="st-h2">{t.caseTitle}</h2>
-          <div className="st-cases">
-            <article className="st-case">
-              <a href="https://an-thai.com/" target="_blank" rel="noreferrer" aria-label={t.anthaiLink}>
-                <Image src="/studio-cases/anthai-desktop.jpg" alt="An-Thai Engineering website screenshot" width={1200} height={750} loading="eager" style={{ width: "100%", height: "auto", display: "block" }} />
-              </a>
-              <div className="st-case-body">
-                <span className="st-badge">{t.anthaiBadge}</span>
-                <h3>An-Thai Engineering</h3>
-                <p>{t.anthaiBody}</p>
-                <a className="st-case-link" href="https://an-thai.com/" target="_blank" rel="noreferrer">{t.anthaiLink} <ArrowUpRight size={16} /></a>
-              </div>
-            </article>
-            <article className="st-case">
-              <a href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer" aria-label={t.newmedaLink}>
-                <Image src="/studio-cases/newmeda-desktop.jpg" alt="NEWMEDA Materials website screenshot" width={1200} height={750} loading="eager" style={{ width: "100%", height: "auto", display: "block" }} />
-              </a>
-              <div className="st-case-body">
-                <span className="st-badge">{t.newmedaBadge}</span>
-                <h3>NEWMEDA Materials Co., Limited</h3>
-                <p>{t.newmedaBody}</p>
-                <a className="st-case-link" href="https://preview.newmeda-net-preview.pages.dev/" target="_blank" rel="noreferrer">{t.newmedaLink} <ArrowUpRight size={16} /></a>
-              </div>
-            </article>
-          </div>
-          <p style={{ marginTop: 18 }}>
-            <a href="https://an-thai.com/" target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 4 }}>{t.videoExample} <ArrowUpRight size={15} style={{ display: "inline" }} /></a>
-          </p>
         </div>
       </section>
 
@@ -134,10 +98,10 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
               return (order[a.slug] ?? 9) - (order[b.slug] ?? 9);
             }).map((tpl) => (
               <article key={tpl.slug} className="st-gal-card">
-                <Link href={`${prefix}/demo/${tpl.slug}`} className="ws-shot" aria-label={`${tpl.demoCompany} - ${t.openDemo}`}>
+                <a href={`${prefix}/demo/${tpl.slug}`} className="ws-shot" aria-label={`${tpl.demoCompany} - ${t.openDemo}`}>
                   <Image src={`/studio-previews/${tpl.slug}-desktop.jpg`} alt={`${tpl.demoCompany} desktop preview`} width={960} height={640} loading="eager" className="ws-shot-main" />
                   <Image src={`/studio-previews/${tpl.slug}-mobile.jpg`} alt="" width={390} height={1100} loading="eager" className="ws-shot-mobile" />
-                </Link>
+                </a>
                 <div className="st-gal-meta">
                   <div>
                     <p>{getDemoContent(locale, tpl.slug).tagline}</p>
@@ -211,7 +175,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
 
       <section id="contact" className="st-final">
         <div className="st-final-photo">
-          <Image src="/assets/photography/29746274.jpg" alt="" width={1100} height={700} loading="eager" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Image src="/images/blog/seller-invoice-factory-desktop.jpg" alt="" width={1100} height={700} loading="eager" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
         <div className="st-final-in">
           <p className="st-kicker" style={{ color: "#c39a5b" }}>{t.finalKicker}</p>
@@ -232,7 +196,6 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           </div>
           <nav aria-label="Studio footer">
             <a href="#templates">{t.navTemplates}</a>
-            <a href="#work">{t.navWork}</a>
             <a href="#included">{t.navIncluded}</a>
             <a href="#pricing">{t.navPricing}</a>
             <Link href={`${prefix}/request`}>{t.navBrief}</Link>

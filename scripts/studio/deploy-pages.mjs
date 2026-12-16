@@ -47,6 +47,9 @@ const indexHtml = readFileSync(join(outDir, "studio", "en.html"), "utf8");
 const requestHtml = readFileSync(join(outDir, "studio", "en", "request.html"), "utf8");
 const privacyHtml = readFileSync(join(outDir, "studio", "en", "privacy.html"), "utf8");
 if (!indexHtml.includes(`mailto:${EMAIL}`)) fail("launch assets do not contain the verified contact email");
+for (const banned of ["an-thai.com", "newmeda", "NEWMEDA", "29746274", "anthai-desktop", "newmeda-desktop"]) {
+  if (indexHtml.toLowerCase().includes(banned.toLowerCase())) fail(`launch assets still contain removed Studio content: ${banned}`);
+}
 if (!requestHtml.includes(`mailto:${EMAIL}`) || requestHtml.includes('name="products"')) {
   fail("launch request page is not the email CTA");
 }

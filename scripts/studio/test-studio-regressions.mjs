@@ -96,14 +96,26 @@ test("the English dictionary contains no Vietnamese text", () => {
   assert.deepEqual(offenders, [], "no Vietnamese strings leak into the English dictionary");
 });
 
-test("all 13 locale dictionaries have real badge and link copy", () => {
+test("all 13 locale dictionaries have demo copy and no removed case-study copy", () => {
   for (const { code } of LOCALES) {
     const d = getDict(code);
-    assert.ok(d.anthaiBadge && d.newmedaBadge, `${code} badges exist`);
-    assert.ok(d.anthaiLink && d.newmedaLink, `${code} links exist`);
+    assert.ok(d.galTitle && d.openDemo, `${code} demo gallery copy exists`);
+    assert.ok(!("anthaiBadge" in d) && !("newmedaBadge" in d), `${code} has no removed case-study badges`);
   }
-  assert.equal(getDict("en").anthaiBadge, "Group company · Live site");
-  assert.equal(getDict("en").newmedaBadge, "Group project · Preview site");
+  assert.equal(getDict("en").footerNote, "SourceRating Studio");
+});
+
+test("StudioLanding contains no case-study section or removed company links", () => {
+  const src = read("src/components/studio/StudioLanding.tsx");
+  assert.ok(!src.includes('id="work"'), "no work/case-study section");
+  assert.ok(!/an-thai\.com|newmeda|NEWMEDA|An-Thai|anthai|studio-cases/i.test(src), "no removed company names, links or screenshots");
+  assert.ok(!src.includes("29746274"), "final section does not use the removed military image");
+  assert.ok(src.includes("/images/blog/seller-invoice-factory-desktop.jpg"), "final section uses the verified factory image");
+  assert.ok(!/href="https?:\/\//.test(src.replace(/mailto:/g, "")), "no external http links remain in the landing");
+  // Gallery cards link to the six working demo routes for the current locale.
+  assert.ok(src.includes("`${prefix}/demo/${tpl.slug}`"), "gallery links point at /demo/<slug> routes");
+  assert.ok(src.includes("STUDIO_TEMPLATES"), "gallery is driven by the six templates");
+  assert.equal(new Set(["engineering-testing","industrial-equipment","trading","construction-steel","building-materials-precast","professional-services"]).size, 6);
 });
 
 test("demo CTAs keep the selected template in the request URL", () => {

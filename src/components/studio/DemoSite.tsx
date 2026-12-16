@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
@@ -73,7 +72,7 @@ const ITEM_IMAGES: Record<TemplateSlug, string[]> = {
   trading: ["/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
   "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/hero-factory-audit.png"],
   "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", "/images/hero-factory-audit.png"],
-  "professional-services": [`${P}/154183182.jpg`, `${P}/29746274.jpg`, `${P}/185090384.jpg`],
+  "professional-services": [`${P}/154183182.jpg`, "/images/blog/seller-invoice-records-desktop.jpg", `${P}/185090384.jpg`],
 };
 const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
   "engineering-testing": [`${P}/110834399.jpg`, `${P}/15925055.jpg`, `${P}/49889480.jpg`],
@@ -117,7 +116,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     [dict.dContact, `${base}/contact`, "contact"],
   ];
   const links = nav.map(([label, href, key]) => (
-    <Link key={key} href={href} aria-current={section === key ? "page" : undefined}>{label}</Link>
+    <a key={key} href={href} aria-current={section === key ? "page" : undefined}>{label}</a>
   ));
 
   const specTable = locale === "en" ? (
@@ -221,12 +220,12 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     <div className={`ws-page mx mx-${mode}`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
         <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
-        <Link href={prefix}>{dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} /></Link>
+        <a href={prefix}>{dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} /></a>
       </div>
       {mode === "glass" ? (
         <header style={{ position: "relative" }}>
           <div className="mx-pill">
-            <Link href={base} className="mx-brand">{company}<small>{industryLabel}</small></Link>
+            <a href={base} className="mx-brand">{company}<small>{industryLabel}</small></a>
             <span style={{ flex: 1 }} />
             <nav className="mx-nav" aria-label="Demo site">{links}</nav>
             <details className="mx-menu" style={{ color: "#16202b" }}>
@@ -237,10 +236,10 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
         </header>
       ) : (
         <header className="mx-head">
-          <Link href={base} className="mx-brand">
+          <a href={base} className="mx-brand">
             {company}
             <small>{industryLabel}</small>
-          </Link>
+          </a>
           <nav className="mx-nav" aria-label="Demo site">{links}</nav>
           <details className="mx-menu">
             <summary>{dict.dMenu}</summary>
@@ -271,7 +270,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <p className="mx-kick">{company} · {industryLabel}</p>
               <h2 style={{ fontSize: 28, fontWeight: 900, textTransform: "uppercase", margin: "8px 0" }}>{content.services.join(" · ")}</h2>
               <p style={{ opacity: 0.85, lineHeight: 1.6 }}>{content.about}</p>
-              <Link href={`${base}/contact`} className="mx-cta" style={{ background: "#ff4d00", color: "#fff" }}>{dict.dContact} <ArrowRight size={17} /></Link>
+              <a href={`${base}/contact`} className="mx-cta" style={{ background: "#ff4d00", color: "#fff" }}>{dict.dContact} <ArrowRight size={17} /></a>
             </div>
           </div>
         </>
@@ -297,7 +296,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               ))}
             </div>
             <p style={{ color: "#9db2c3", lineHeight: 1.65, marginTop: 16, maxWidth: 640 }}>{content.about}</p>
-            <Link href={`${base}/products`} className="mx-cta" style={{ background: "#38bdf8", color: "#04121e", borderRadius: 8 }}>{dict.dBrowse} <ArrowRight size={17} /></Link>
+            <a href={`${base}/products`} className="mx-cta" style={{ background: "#38bdf8", color: "#04121e", borderRadius: 8 }}>{dict.dBrowse} <ArrowRight size={17} /></a>
           </div>
         </div>
       )}
@@ -309,7 +308,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <div className="mx-euro-title">
               <p className="mx-kick">{industryLabel}</p>
               <h1 className="mx-huge">{content.tagline}</h1>
-              <Link href={`${base}/products`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4 }}>{dict.dViewProducts} <ArrowRight size={17} /></Link>
+              <a href={`${base}/products`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4 }}>{dict.dViewProducts} <ArrowRight size={17} /></a>
             </div>
           </div>
           <div className="mx-wrap">
@@ -329,7 +328,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                 <h3 style={{ fontSize: 19, fontWeight: 900, textTransform: "uppercase" }}>{company}</h3>
                 <p style={{ opacity: 0.85, marginTop: 4 }}>{content.about}</p>
               </div>
-              <Link href={`${base}/contact`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4, marginTop: 0 }}>{dict.dEnquire} <ArrowRight size={17} /></Link>
+              <a href={`${base}/contact`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4, marginTop: 0 }}>{dict.dEnquire} <ArrowRight size={17} /></a>
             </div>
           </div>
         </>
@@ -342,7 +341,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <p className="mx-kick" style={{ color: "#1c5c46" }}>{industryLabel}</p>
               <h1 className="mx-huge">{content.tagline}</h1>
               <p style={{ fontFamily: "Arial", lineHeight: 1.65, color: "#4c5752" }}>{content.about}</p>
-              <Link href={`${base}/services`} className="mx-cta" style={{ background: "#1c5c46", color: "#fff", fontFamily: "Arial" }}>{dict.dOurServices} <ArrowRight size={17} /></Link>
+              <a href={`${base}/services`} className="mx-cta" style={{ background: "#1c5c46", color: "#fff", fontFamily: "Arial" }}>{dict.dOurServices} <ArrowRight size={17} /></a>
             </div>
             <Image src={heroSrc} alt={industryLabel} width={1100} height={680} priority style={{ width: "100%", height: 340, objectFit: "cover" }} />
           </div>
@@ -383,7 +382,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             ))}
           </div>
           <div className="mx-wrap" style={{ paddingBottom: 34 }}>
-            <Link href={`${base}/contact`} className="mx-cta" style={{ background: "#f5b301", color: "#141414" }}>{dict.dGetQuote} <ArrowRight size={17} /></Link>
+            <a href={`${base}/contact`} className="mx-cta" style={{ background: "#f5b301", color: "#141414" }}>{dict.dGetQuote} <ArrowRight size={17} /></a>
           </div>
         </>
       )}
@@ -395,9 +394,9 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           </div>
           <div className="mx-sheet">
             <nav className="mx-seg" aria-label="Demo sections">
-              <Link href={base} aria-current="page">{dict.dHome}</Link>
-              <Link href={`${base}/products`}>{dict.dProducts}</Link>
-              <Link href={`${base}/services`}>{dict.dServices}</Link>
+              <a href={base} aria-current="page">{dict.dHome}</a>
+              <a href={`${base}/products`}>{dict.dProducts}</a>
+              <a href={`${base}/services`}>{dict.dServices}</a>
             </nav>
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
               <p className="mx-kick" style={{ color: "#2563eb", textAlign: "center" }}>{company}</p>
@@ -415,7 +414,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                   </article>
                 ))}
               </div>
-              <Link href={`${prefix}/request?template=${tpl.slug}`} className="mx-glass-cta">{dict.dGetPreview}</Link>
+              <a href={`${prefix}/request?template=${tpl.slug}`} className="mx-glass-cta">{dict.dGetPreview}</a>
             </div>
           </div>
         </>
@@ -432,7 +431,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                   <h3 style={{ fontSize: 17, fontWeight: 800 }}>{s}</h3>
                   <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55 }}>{note}</p>
                 </div>
-                <Link href={`${base}/services`} aria-label={s} style={{ fontWeight: 800 }}>→</Link>
+                <a href={`${base}/services`} aria-label={s} style={{ fontWeight: 800 }}>→</a>
               </div>
             ))}
           </div>
@@ -443,9 +442,9 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
         <div className={mode === "glass" ? "" : "mx-wrap"} style={mode === "glass" ? { padding: "30px 16px 6px" } : { paddingTop: 30 }}>
           {mode === "glass" && (
             <nav className="mx-seg" aria-label="Demo sections">
-              <Link href={base}>{dict.dHome}</Link>
-              <Link href={`${base}/products`} aria-current={section === "products" ? "page" : undefined}>{dict.dProducts}</Link>
-              <Link href={`${base}/services`} aria-current={section === "services" ? "page" : undefined}>{dict.dServices}</Link>
+              <a href={base}>{dict.dHome}</a>
+              <a href={`${base}/products`} aria-current={section === "products" ? "page" : undefined}>{dict.dProducts}</a>
+              <a href={`${base}/services`} aria-current={section === "services" ? "page" : undefined}>{dict.dServices}</a>
             </nav>
           )}
           <div style={mode === "glass" ? { maxWidth: 760, margin: "0 auto" } : undefined}>
@@ -472,11 +471,37 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{company}</p>
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, margin: "8px 0" }}>{dict.dContact}</h1>
             <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620 }}>{dict.dContactBody}</p>
-            <Link href={`${prefix}/request?template=${tpl.slug}`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
+            <a href={`${prefix}/request?template=${tpl.slug}`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
               {dict.dGetPreview} <ArrowRight size={17} />
-            </Link>
+            </a>
           </div>
         </div>
+      )}
+
+      {section === "" && (
+        <section className="mx-wrap" style={{ paddingTop: 10, paddingBottom: 44 }}>
+          <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{industryLabel}</p>
+          <h2 style={{ fontSize: "clamp(24px,3.6vw,38px)", fontWeight: 900, lineHeight: 1.12, margin: "8px 0 10px" }}>{content.tagline}</h2>
+          <p style={{ lineHeight: 1.7, maxWidth: 760, opacity: 0.88 }}>{content.about} {note} {dict.dSpecNote}</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14, marginTop: 20 }}>
+            {content.products.map((p, i) => (
+              <figure key={p} style={{ margin: 0 }}>
+                <Image src={ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]} alt={p} width={640} height={360} loading="lazy" style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }} />
+                <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{p}</figcaption>
+                <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
+              </figure>
+            ))}
+            {content.services.map((s, i) => (
+              <figure key={s} style={{ margin: 0 }}>
+                <Image src={svcImgFor(i)} alt={s} width={640} height={360} loading="lazy" style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }} />
+                <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{s}</figcaption>
+                <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
+              </figure>
+            ))}
+          </div>
+          {specTable}
+          <a href={`${base}/contact`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff" }}>{dict.dEnquire} <ArrowRight size={17} /></a>
+        </section>
       )}
 
       <footer style={dark ? { background: "#05070a", color: "#9db2c3" } : undefined}>
@@ -484,16 +509,16 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           <p style={{ fontWeight: 800, fontSize: 16 }}>{company}</p>
           <p style={{ marginTop: 6 }}>{dict.dProducts} · {dict.dServices} · {dict.dContact} — {dict.dLayoutNote.split(".")[0]}.</p>
           <p style={{ marginTop: 10 }}>
-            <Link href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</Link> ·{" "}
-            <Link href={`${base}/services`} style={{ fontWeight: 700 }}>{dict.dServices}</Link> ·{" "}
-            <Link href={`${base}/contact`} style={{ fontWeight: 700 }}>{dict.dContact}</Link> ·{" "}
-            <Link href={prefix} style={{ fontWeight: 700 }}>SourceRating Studio</Link>
+            <a href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</a> ·{" "}
+            <a href={`${base}/services`} style={{ fontWeight: 700 }}>{dict.dServices}</a> ·{" "}
+            <a href={`${base}/contact`} style={{ fontWeight: 700 }}>{dict.dContact}</a> ·{" "}
+            <a href={prefix} style={{ fontWeight: 700 }}>SourceRating Studio</a>
           </p>
           <p style={{ marginTop: 12, opacity: 0.75 }}>
             {dict.dLayoutNote}{" "}
-            <Link href={`${prefix}/credits`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</Link>
+            <a href={`${prefix}/credits`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</a>
             {" · "}
-            <Link href={`${prefix}/privacy`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</Link>
+            <a href={`${prefix}/privacy`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</a>
           </p>
         </div>
       </footer>

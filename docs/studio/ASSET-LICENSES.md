@@ -46,11 +46,18 @@ All from Wikimedia Commons / public-domain sources already recorded in
 | `/assets/photography/185090384.jpg` | Handling technical drawing archives | Gilliane | CC BY-SA 4.0 |
 | `/assets/photography/15925055.jpg` | Dimensional inspection, bridge cable band | Goodwin Steel Castings | CC BY-SA 2.0 |
 
-Case screenshots (`public/studio-cases/*.jpg`) are captures of the owner's own
-group/client sites (an-thai.com, NEWMEDA preview domain) for portfolio display.
+The former case-study screenshots were removed from Studio (2026-12-16
+correction); no portfolio cards, screenshots or external case links remain.
 Demo preview thumbnails (`public/studio-previews/*.jpg`) are captures of these
-fictional demo pages. The recovered private six-template source and its embedded
-images are **not** used or redistributed.
+fictional demo pages. The six original An-Thai HTML source templates were not
+found in the repo or local template directories for this correction, and the
+recovered private six-template source and its embedded images are **not** used
+or redistributed; the demos are genuine distinct pages built from the credited
+in-repo assets above. The Studio final-section image is
+`/images/blog/seller-invoice-factory-desktop.jpg` (factory production line,
+Shixart1985 / Nenad Stojkovic, CC BY 2.0); the former U.S. military paperwork
+image (`29746274.jpg`, SSgt Robert Barnett, public domain) is no longer used
+in Studio.
 
 Rules for future additions: own photography or explicitly commercially licensed
 assets only; record author, license and source URL here before use; never
