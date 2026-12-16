@@ -1,24 +1,70 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { MobileMenu } from "./MobileMenu";
 import { siteConfig } from "@/data/site-config";
+import { getExt } from "@/lib/studio/ext-i18n";
+import { FEED_ORDER, FEED_PHOTO, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, TOOL_PALETTE, TOOL_READOUT, industryLabel, styleLabel } from "@/lib/studio/catalog";
+import { StudioFeed, type FeedCard, type FeedCardKind, type FeedLabels } from "./StudioFeed";
+import { StudioPricing } from "./StudioPricing";
 
-const INDUSTRIES = [
-  { key: "indContracting" as const, img: "/assets/photography/80266869.jpg", alt: "Engineers reviewing drawings", slug: "construction-steel" },
-  { key: "indTrade" as const, img: "/images/blog/seller-invoice-port-desktop.jpg", alt: "Container port", slug: "trading" },
-  { key: "indManufacturing" as const, img: "/images/blog/seller-invoice-factory-desktop.jpg", alt: "Factory production line", slug: "industrial-equipment" },
-  { key: "indAdvisory" as const, img: "/assets/photography/185090384.jpg", alt: "Advisory paperwork review", slug: "professional-services" },
+// Feed cards, interleaved so neighbouring columns mix templates and shapes.
+const KIND_ROTATION: FeedCardKind[][] = [
+  ["home", "tool", "mobile", "photo"],
+  ["mobile", "home", "photo", "tool"],
+  ["photo", "mobile", "tool", "home"],
+  ["tool", "photo", "home", "mobile"],
 ];
+
+function buildCards(locale: LocaleCode, prefix: string): FeedCard[] {
+  const t = getDict(locale);
+  const ext = getExt(locale);
+  const byRound: FeedCard[][] = [[], [], [], []];
+  FEED_ORDER.forEach((slug, row) => {
+    const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug)!;
+    const content = getDemoContent(locale, tpl.slug);
+    const base = {
+      slug: tpl.slug,
+      title: industryLabel(t, tpl.slug),
+      company: tpl.demoCompany.replace(" (demo)", ""),
+      styles: TEMPLATE_STYLES[tpl.slug],
+    };
+    const kinds = KIND_ROTATION[row % KIND_ROTATION.length];
+    kinds.forEach((kind, round) => {
+      const card: FeedCard =
+        kind === "home"
+          ? { ...base, id: `${tpl.slug}-home`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-desktop.jpg`, imgW: 960, imgH: 427, sub: content.tagline, badge: t.dHome }
+          : kind === "mobile"
+            ? { ...base, id: `${tpl.slug}-mobile`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-mobile.jpg`, imgW: 390, imgH: 550, sub: content.tagline, badge: ext.cardMobile }
+            : kind === "photo"
+              ? { ...base, id: `${tpl.slug}-photo`, kind, href: `${prefix}/demo/${tpl.slug}/products`, img: FEED_PHOTO[tpl.slug], imgW: 800, imgH: 1000, sub: content.products.join(" · "), badge: t.dProducts }
+              : { ...base, id: `${tpl.slug}-tool`, kind, href: `${prefix}/demo/${tpl.slug}/products#tool`, sub: String(ext[TOOL_KEY[tpl.slug]]), readout: TOOL_READOUT[tpl.slug], palette: TOOL_PALETTE[tpl.slug], badge: ext.cardTool };
+      byRound[round].push(card);
+    });
+  });
+  return byRound.flat();
+}
 
 export function StudioLanding({ locale }: { locale: LocaleCode }) {
   const t = getDict(locale);
   const prefix = `/studio/${locale}`;
   const email = siteConfig.contact.email;
+  const ext = getExt(locale);
+  const cards = buildCards(locale, prefix);
+  const feedLabels: FeedLabels = {
+    fStyle: ext.fStyle,
+    fIndustry: ext.fIndustry,
+    fAll: ext.fAll,
+    companyLabel: ext.companyLabel,
+    companyPh: ext.companyPh,
+    noMatch: ext.noMatch,
+    styles: Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(ext, tag)])) as FeedLabels["styles"],
+    industries: FEED_ORDER.map((slug) => ({ slug, label: industryLabel(t, slug) })),
+  };
 
   return (
     <div className="ws-page st" dir={localeDir(locale)} lang={locale}>
@@ -64,76 +110,26 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
             <Link href={`${prefix}/request`} className="st-btn-gold">{t.heroCta1} <ArrowRight size={18} /></Link>
             <a href="#templates" className="st-btn-ghost">{t.heroCta2} <ArrowUpRight size={16} /></a>
           </div>
-          <dl className="st-facts">
-            <div><dt>{t.fact1k}</dt><dd>{t.fact1v}</dd></div>
-            <div><dt>{t.fact2k}</dt><dd>{t.fact2v}</dd></div>
-            <div><dt>{t.fact3k}</dt><dd>{t.fact3v}</dd></div>
-          </dl>
+        </div>
+      </section>
+
+      <section id="templates" className="st-section st-feed-sec">
+        <div className="st-wrap">
+          <h2 className="st-h2">{ext.feedTitle}</h2>
+          <StudioFeed cards={cards} labels={feedLabels} />
+        </div>
+      </section>
+
+      <section id="pricing" className="st-section st-beige">
+        <div className="st-wrap">
+          <h2 className="st-h2">{t.priceTitle}</h2>
+          <StudioPricing locale={locale} ext={ext} />
+          <p className="st-note">{t.addonsNote}</p>
         </div>
       </section>
 
       <section className="st-section">
         <div className="st-wrap">
-          <p className="st-kicker">{t.indKicker}</p>
-          <h2 className="st-h2">{t.indTitle}</h2>
-          <div className="st-ind-grid">
-            {INDUSTRIES.map((ind) => (
-              <a key={ind.key} href={`${prefix}/demo/${ind.slug}`} className="st-ind-card">
-                <Image src={ind.img} alt={t[ind.key]} width={700} height={933} loading="eager" className="st-ind-img" />
-                <span className="st-ind-cap">{t[ind.key]}</span>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="templates" className="st-section st-beige" style={{ paddingTop: 0 }}>
-        <div className="st-wrap">
-          <p className="st-kicker">{t.galKicker}</p>
-          <h2 className="st-h2">{t.galTitle}</h2>
-          <p className="st-lead">{t.galSub}</p>
-          <div className="st-gal-grid">
-            {[...STUDIO_TEMPLATES].sort((a, b) => {
-              const order: Record<string, number> = { "engineering-testing": 0, "industrial-equipment": 1, trading: 2, "professional-services": 3, "construction-steel": 4, "building-materials-precast": 5 };
-              return (order[a.slug] ?? 9) - (order[b.slug] ?? 9);
-            }).map((tpl) => (
-              <article key={tpl.slug} className="st-gal-card">
-                <a href={`${prefix}/demo/${tpl.slug}`} className="ws-shot" aria-label={`${tpl.demoCompany} - ${t.openDemo}`}>
-                  <Image src={`/studio-previews/${tpl.slug}-desktop.jpg`} alt={`${tpl.demoCompany} desktop preview`} width={960} height={640} loading="eager" className="ws-shot-main" />
-                  <Image src={`/studio-previews/${tpl.slug}-mobile.jpg`} alt="" width={390} height={1100} loading="eager" className="ws-shot-mobile" />
-                </a>
-                <div className="st-gal-meta">
-                  <div>
-                    <p>{getDemoContent(locale, tpl.slug).tagline}</p>
-                    <h3>{tpl.slug === "engineering-testing" ? t.indEngineering : tpl.slug === "industrial-equipment" ? t.indEquipment : tpl.slug === "trading" ? t.indTrading : tpl.slug === "construction-steel" ? t.indConstruction : tpl.slug === "building-materials-precast" ? t.indPrecast : t.indAdvisory}</h3>
-                  </div>
-                  <Link href={`${prefix}/request?template=${tpl.slug}`} className="st-choose">{t.choose} <ArrowRight size={15} /></Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="included" className="st-section">
-        <div className="st-wrap">
-          <p className="st-kicker">{t.incKicker}</p>
-          <h2 className="st-h2">{t.incTitle}</h2>
-          <div className="st-inc-grid">
-            {[
-              [t.inc1t, t.inc1b],
-              [t.inc2t, t.inc2b],
-              [t.inc3t, t.inc3b],
-            ].map(([title, body]) => (
-              <article key={title} className="st-inc-card">
-                <span className="st-inc-check"><Check size={18} /></span>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-
-          <p className="st-kicker" style={{ marginTop: 44 }}>{t.stepsKicker}</p>
           <h2 className="st-h2" style={{ marginBottom: 22 }}>{t.stepsTitle}</h2>
           <ol className="st-timeline">
             {[
@@ -149,27 +145,6 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section id="pricing" className="st-section st-beige">
-        <div className="st-wrap">
-          <p className="st-kicker">{t.priceKicker}</p>
-          <h2 className="st-h2">{t.priceTitle}</h2>
-          <div className="st-price-grid">
-            <article className="st-price-card">
-              <h3>{t.price1t}</h3>
-              <p>{t.price1b}</p>
-              <Link href={`${prefix}/request`} className="st-btn-navy">{t.price1cta} <ArrowRight size={17} /></Link>
-            </article>
-            <article className="st-price-card">
-              <h3>{t.price2t}</h3>
-              <p>{t.price2b}</p>
-              <Link href={`${prefix}/request`} className="st-btn-navy">{t.price2cta} <ArrowRight size={17} /></Link>
-            </article>
-          </div>
-          <p className="st-note">{t.priceNote}</p>
-          <p className="st-note">{t.addonsNote}</p>
         </div>
       </section>
 

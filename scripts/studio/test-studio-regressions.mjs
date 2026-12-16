@@ -317,3 +317,26 @@ test("the sitemap declares itself static so the export build can emit it", () =>
   assert.match(read("src/app/sitemap.ts"), /export const dynamic = "force-static"/);
 });
 
+
+test("landing is a card feed with filters, live company name and pricing scope", () => {
+  const landing = read("src/components/studio/StudioLanding.tsx");
+  const feed = read("src/components/studio/StudioFeed.tsx");
+  const pricing = read("src/components/studio/StudioPricing.tsx");
+  assert.ok(landing.includes("<StudioFeed") && landing.includes("<StudioPricing"), "feed and pricing are rendered");
+  assert.ok(feed.includes('aria-label={labels.fStyle}') && feed.includes('aria-label={labels.fIndustry}'), "style and industry filters");
+  assert.ok(feed.includes("sessionStorage") && feed.includes("?company="), "company name carries into the demos");
+  assert.ok(pricing.includes("STUDIO_EMAIL") && pricing.includes("ext.pxIncluded") && pricing.includes("ext.pxExcluded"), "included, excluded and contact");
+  assert.ok(read("src/lib/studio/markets.ts").includes('"contact@sourcerating.com"'), "verified enquiry address");
+});
+
+test("every demo template carries a working tool on home and products", () => {
+  const site = read("src/components/studio/DemoSite.tsx");
+  const tool = read("src/components/studio/DemoTool.tsx");
+  assert.ok(site.includes('{section === "products" && tool}'), "tool on the products page");
+  assert.ok(site.includes('{section === "" && <div className="mx-wrap mx-tool-wrap">{tool}</div>}'), "tool on the demo home");
+  for (const slug of ["engineering-testing", "industrial-equipment", "trading", "construction-steel", "building-materials-precast"]) {
+    assert.ok(tool.includes(`case "${slug}"`), `${slug} has a tool`);
+  }
+  assert.ok(tool.includes("EngagementPlanner"), "professional-services has a tool");
+  assert.ok(tool.includes('dir="ltr"'), "designations and numbers are LTR-isolated");
+});

@@ -66,3 +66,38 @@ test("demo content translated for every locale and template", () => {
     }
   }
 });
+
+test("feed, demo-tool and pricing strings are complete in all 13 locales", async () => {
+  const { getExt, EXT_LOCALES } = await import("../../src/lib/studio/ext-i18n.ts");
+  assert.deepEqual([...EXT_LOCALES].sort(), [...LOCALE_CODES].sort());
+  const en = getExt("en");
+  const keys = Object.keys(en);
+  for (const code of LOCALE_CODES) {
+    const d = getExt(code);
+    assert.deepEqual(Object.keys(d).sort(), [...keys].sort(), `${code} ext key set`);
+    for (const k of keys) assert.ok(typeof d[k] === "string" && d[k].trim().length > 0, `${code}.${k} empty`);
+    if (code !== "en") {
+      for (const k of ["feedTitle", "companyPh", "pxIncluded", "pxExcluded", "i1", "x1", "pxNote"]) {
+        assert.notEqual(d[k], en[k], `${code}.${k} falls back to English`);
+      }
+    }
+  }
+});
+
+test("every locale has a default market with complete local pricing", async () => {
+  const { DEFAULT_MARKET, MARKETS, PACKAGE_KEYS, getMarket, formatMoney, marketName } = await import("../../src/lib/studio/markets.ts");
+  for (const code of LOCALE_CODES) {
+    const m = getMarket(DEFAULT_MARKET[code]);
+    assert.equal(m.code, DEFAULT_MARKET[code], `${code} default market exists`);
+    assert.ok(marketName(m.code, code).length > 1, `${code} market name`);
+  }
+  for (const m of MARKETS) {
+    assert.match(m.currency, /^[A-Z]{3}$/);
+    for (const k of PACKAGE_KEYS) assert.ok(m.prices[k] > 0, `${m.code}.${k}`);
+    assert.ok(m.prices.launch < m.prices.export && m.prices.export < m.prices.global, `${m.code} tiers ascend`);
+    assert.ok(m.maintenance > 0 && m.local[0] < m.local[1], `${m.code} maintenance and local range`);
+  }
+  // Latin digits and ISO code, so RTL pages show the same unambiguous figure.
+  assert.equal(formatMoney(14900000, "VND"), "VND 14,900,000");
+  assert.equal(formatMoney(699, "USD"), "USD 699");
+});

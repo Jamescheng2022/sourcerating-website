@@ -4,6 +4,10 @@ import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { getDemoNote } from "@/lib/studio/demo-notes";
+import { getExt } from "@/lib/studio/ext-i18n";
+import { TOOL_KEY, industryLabel as labelFor } from "@/lib/studio/catalog";
+import { DemoCompany } from "./DemoCompany";
+import { DemoTool } from "./DemoTool";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
 export type DemoSection = "" | "products" | "services" | "contact";
@@ -101,13 +105,10 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   const imgFor = (i: number) => (section === "services" ? svcImgFor(i) : ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]);
   const dark = mode === "obsidian" || mode === "heavy";
   const note = getDemoNote(locale, tpl.slug);
-  const industryLabel =
-    tpl.slug === "engineering-testing" ? dict.indEngineering
-    : tpl.slug === "industrial-equipment" ? dict.indEquipment
-    : tpl.slug === "trading" ? dict.indTrading
-    : tpl.slug === "construction-steel" ? dict.indConstruction
-    : tpl.slug === "building-materials-precast" ? dict.indPrecast
-    : dict.indAdvisory;
+  const industryLabel = labelFor(dict, tpl.slug);
+  const ext = getExt(locale);
+  const brand = <DemoCompany name={company} />;
+  const tool = <DemoTool slug={tpl.slug} ext={ext} title={String(ext[TOOL_KEY[tpl.slug]])} products={content.products} />;
 
   const nav: [string, string, DemoSection][] = [
     [dict.dHome, base, ""],
@@ -177,7 +178,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <div key={item} className="mx-nippon-row">
               <Image src={imgFor(i)} alt={item} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
               <div style={{ flex: 1 }}>
-                <h3>0{i + 1} / {item}</h3>
+                <h3><bdi dir="ltr">0{i + 1}</bdi> / {item}</h3>
                 <p>{note}</p>
               </div>
               <ArrowRight size={20} />
@@ -225,7 +226,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
       {mode === "glass" ? (
         <header style={{ position: "relative" }}>
           <div className="mx-pill">
-            <a href={base} className="mx-brand">{company}<small>{industryLabel}</small></a>
+            <a href={base} className="mx-brand">{brand}<small>{industryLabel}</small></a>
             <span style={{ flex: 1 }} />
             <nav className="mx-nav" aria-label="Demo site">{links}</nav>
             <details className="mx-menu" style={{ color: "#16202b" }}>
@@ -237,7 +238,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
       ) : (
         <header className="mx-head">
           <a href={base} className="mx-brand">
-            {company}
+            {brand}
             <small>{industryLabel}</small>
           </a>
           <nav className="mx-nav" aria-label="Demo site">{links}</nav>
@@ -253,7 +254,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           <div className="mx-swiss-hero">
             <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
             <div className="mx-swiss-title">
-              <p className="mx-kick" style={{ color: "#ff4d00" }}>{company}</p>
+              <p className="mx-kick" style={{ color: "#ff4d00" }}>{brand}</p>
               <h1 className="mx-huge">{content.tagline}</h1>
             </div>
           </div>
@@ -267,7 +268,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               ))}
             </div>
             <div className="mx-swiss-block">
-              <p className="mx-kick">{company} · {industryLabel}</p>
+              <p className="mx-kick">{brand} · {industryLabel}</p>
               <h2 style={{ fontSize: 28, fontWeight: 900, textTransform: "uppercase", margin: "8px 0" }}>{content.services.join(" · ")}</h2>
               <p style={{ opacity: 0.85, lineHeight: 1.6 }}>{content.about}</p>
               <a href={`${base}/contact`} className="mx-cta" style={{ background: "#ff4d00", color: "#fff" }}>{dict.dContact} <ArrowRight size={17} /></a>
@@ -286,7 +287,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             </div>
           </div>
           <div className="mx-hud">
-            <p className="mx-kick">{company} · {industryLabel}</p>
+            <p className="mx-kick">{brand} · {industryLabel}</p>
             <div className="mx-hud-grid">
               {content.products.map((p, i) => (
                 <article key={p} className="mx-hud-cell">
@@ -325,7 +326,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             </div>
             <div className="mx-euro-band">
               <div>
-                <h3 style={{ fontSize: 19, fontWeight: 900, textTransform: "uppercase" }}>{company}</h3>
+                <h3 style={{ fontSize: 19, fontWeight: 900, textTransform: "uppercase" }}>{brand}</h3>
                 <p style={{ opacity: 0.85, marginTop: 4 }}>{content.about}</p>
               </div>
               <a href={`${base}/contact`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4, marginTop: 0 }}>{dict.dEnquire} <ArrowRight size={17} /></a>
@@ -350,7 +351,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <div key={s} className="mx-nippon-row">
                 <Image src={svcImgFor(i)} alt={s} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
                 <div style={{ flex: 1 }}>
-                  <h3>0{i + 1} / {s}</h3>
+                  <h3><bdi dir="ltr">0{i + 1}</bdi> / {s}</h3>
                   <p>{note}</p>
                 </div>
                 <ArrowRight size={20} />
@@ -399,7 +400,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
               <a href={`${base}/services`}>{dict.dServices}</a>
             </nav>
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
-              <p className="mx-kick" style={{ color: "#2563eb", textAlign: "center" }}>{company}</p>
+              <p className="mx-kick" style={{ color: "#2563eb", textAlign: "center" }}>{brand}</p>
               <h1 style={{ fontSize: "clamp(26px,5vw,40px)", fontWeight: 800, textAlign: "center", margin: "8px 0" }}>{content.tagline}</h1>
               <p style={{ textAlign: "center", color: "#5a6b7a", lineHeight: 1.6 }}>{content.about}</p>
               <div style={{ marginTop: 18 }}>
@@ -419,6 +420,8 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           </div>
         </>
       )}
+
+      {section === "" && <div className="mx-wrap mx-tool-wrap">{tool}</div>}
 
       {section === "" && (mode === "obsidian" || mode === "euro" || mode === "heavy" || mode === "glass") && (
         <div className="mx-wrap" style={{ paddingTop: 8, paddingBottom: 40 }}>
@@ -448,12 +451,13 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             </nav>
           )}
           <div style={mode === "glass" ? { maxWidth: 760, margin: "0 auto" } : undefined}>
-            <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{company}</p>
+            <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{brand}</p>
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, textTransform: mode === "nippon" ? "none" : "uppercase", letterSpacing: "-.01em", margin: "8px 0" }}>
               {section === "products" ? dict.dProducts : dict.dServices}
             </h1>
             <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 640 }}>{content.about}</p>
             {listing}
+            {section === "products" && tool}
             {mode !== "glass" ? specTable : (
               <div style={{ margin: "18px 0 30px" }}>{content.services.map((s) => (
                 <div key={s} className="mx-glass-card" style={{ alignItems: "center" }}>
@@ -468,7 +472,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
       {section === "contact" && (
         <div className={mode === "glass" ? "" : "mx-wrap"} style={{ padding: "36px 0 48px" }}>
           <div style={mode === "glass" ? { maxWidth: 760, margin: "0 auto", padding: "0 16px" } : undefined}>
-            <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{company}</p>
+            <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{brand}</p>
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, margin: "8px 0" }}>{dict.dContact}</h1>
             <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620 }}>{dict.dContactBody}</p>
             <a href={`${prefix}/request?template=${tpl.slug}`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
@@ -506,7 +510,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
 
       <footer style={dark ? { background: "#05070a", color: "#9db2c3" } : undefined}>
         <div className="mx-foot">
-          <p style={{ fontWeight: 800, fontSize: 16 }}>{company}</p>
+          <p style={{ fontWeight: 800, fontSize: 16 }}>{brand}</p>
           <p style={{ marginTop: 6 }}>{dict.dProducts} · {dict.dServices} · {dict.dContact} — {dict.dLayoutNote.split(".")[0]}.</p>
           <p style={{ marginTop: 10 }}>
             <a href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</a> ·{" "}

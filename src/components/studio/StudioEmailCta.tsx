@@ -16,18 +16,21 @@ export function StudioEmailCta({ locale, privacyHref }: { locale: LocaleCode; pr
   const t = getDict(locale);
   const email = siteConfig.contact.email;
   const [industry, setIndustry] = useState<string | null>(null);
+  const [company, setCompany] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const slug = new URLSearchParams(window.location.search).get("template");
       const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug);
       setIndustry(tpl ? tpl.industryEn : null);
+      // Company name typed in the template feed (session only, never sent anywhere).
+      setCompany(window.sessionStorage.getItem("sr-studio-company"));
     } catch {
       /* ignore */
     }
   }, []);
 
-  const subject = industry ? `Studio preview request - ${industry}` : "Studio preview request";
+  const subject = ["Studio preview request", industry, company].filter(Boolean).join(" - ");
   const href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
 
   return (
