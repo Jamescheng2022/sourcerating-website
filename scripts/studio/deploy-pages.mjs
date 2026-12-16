@@ -54,7 +54,11 @@ for (const phrase of ["being provisioned", "before production launch", "request 
   if (privacyHtml.includes(phrase)) fail(`launch privacy page still contains "${phrase}"`);
 }
 
-const branch = arg("branch") || "main";
+// The Pages project's production branch is `preview`, so deploying with the
+// same branch updates the one stable URL the owner reviews
+// (https://sr-studio-preview.pages.dev). Any other branch would only create a
+// hashed deployment URL that changes on every upload.
+const branch = arg("branch") || "preview";
 const deployArgs = [
   "exec", "--", "wrangler", "pages", "deploy", "cloudflare/staging/out",
   "--project-name", PROJECT,
