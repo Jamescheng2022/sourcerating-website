@@ -59,8 +59,13 @@ for (const phrase of ["being provisioned", "before production launch", "request 
 // (https://sr-studio-preview.pages.dev). Any other branch would only create a
 // hashed deployment URL that changes on every upload.
 const branch = arg("branch") || "preview";
+// Run Wrangler's own entry point with the current Node binary. Going through
+// `npm exec` needs a Windows shell, and shell:true concatenates the arguments
+// without escaping, so the commit message's spaces split into extra
+// positionals and Wrangler answers with its help text instead of deploying.
+const wranglerCli = join(repoRoot, "node_modules", "wrangler", "bin", "wrangler.js");
 const deployArgs = [
-  "exec", "--", "wrangler", "pages", "deploy", "cloudflare/staging/out",
+  wranglerCli, "pages", "deploy", "cloudflare/staging/out",
   "--project-name", PROJECT,
   "--branch", branch,
   "--commit-hash", sha,
@@ -68,13 +73,13 @@ const deployArgs = [
 ];
 
 console.log(`deploy-pages: ${PROJECT} <- ${sha} (${meta.builtAt})${dryRun ? " [dry run]" : ""}`);
-console.log(`deploy-pages: $ npm ${deployArgs.join(" ")}`);
+console.log(`deploy-pages: wrangler ${deployArgs.slice(1).join(" ")}`);
 if (dryRun) process.exit(0);
 
-const deploy = spawnSync("npm", deployArgs, {
+const deploy = spawnSync(process.execPath, deployArgs, {
   cwd: repoRoot,
   stdio: "inherit",
-  shell: process.platform === "win32",
+  env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
 });
 if (deploy.status !== 0) fail("wrangler pages deploy failed");
 
