@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyPreviewIsolation, auditPreviewIsolation } from "./preview-isolation.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
@@ -109,6 +110,12 @@ if (manualIntake) {
 rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(exportDir, targetDir, { recursive: true });
+
+// The export contains the whole marketing site. Keep every copy of it out of
+// search engines and drop the production-only crawler files, then prove it.
+applyPreviewIsolation(targetDir);
+const isolationProblems = auditPreviewIsolation(targetDir);
+if (isolationProblems.length) fail(`preview isolation audit failed:\n  - ${isolationProblems.join("\n  - ")}`);
 
 const meta = {
   buildSha: sha,

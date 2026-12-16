@@ -10,6 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { auditPreviewIsolation } from "./preview-isolation.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
@@ -42,6 +43,9 @@ const meta = JSON.parse(readFileSync(metaPath, "utf8"));
 if (meta.buildSha !== sha) fail(`assets were built from ${meta.buildSha}, but HEAD is ${sha}; rebuild before deploying`);
 if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from a clean commit");
 if (!meta.manualIntake) fail("assets contain the staging intake form; rebuild with npm run studio:build:launch");
+
+const isolationProblems = auditPreviewIsolation(outDir);
+if (isolationProblems.length) fail(`assets are not isolated from search engines:\n  - ${isolationProblems.join("\n  - ")}\nRebuild with npm run studio:build:launch`);
 
 const indexHtml = readFileSync(join(outDir, "studio", "en.html"), "utf8");
 const requestHtml = readFileSync(join(outDir, "studio", "en", "request.html"), "utf8");
@@ -93,6 +97,15 @@ const html = await check.text();
 if (!html.includes(`mailto:${EMAIL}`)) fail("deployed page has no email CTA");
 if (!/name="robots"[^>]*noindex/i.test(html)) fail("deployed page is not noindex");
 if (html.includes('name="products"')) fail("deployed page still contains the intake form");
+
+// Live isolation checks: robots.txt, the production-only files and the header.
+const robots = await fetch(`${url}/robots.txt`, { headers: { "cache-control": "no-store" } });
+if (!robots.ok || !/^Disallow:\s*\/\s*$/m.test(await robots.text())) fail("deployed robots.txt does not disallow everything");
+for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
+  const res = await fetch(`${url}${path}`, { headers: { "cache-control": "no-store" } });
+  if (res.ok && !/text\/html/i.test(res.headers.get("content-type") || "")) fail(`deployed ${path} is still served`);
+}
+if (!/noindex/i.test(check.headers.get("x-robots-tag") || "")) fail("deployed page has no X-Robots-Tag: noindex header");
 
 console.log("deploy-pages: verified launch candidate");
 console.log(`deploy-pages: desktop -> ${url}/studio/en`);

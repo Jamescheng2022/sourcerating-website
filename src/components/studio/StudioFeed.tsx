@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { StyleTag } from "@/lib/studio/catalog";
 
 export const COMPANY_KEY = "sr-studio-company";
@@ -50,6 +50,35 @@ function withCompany(href: string, company: string): string {
   return `${path}?company=${encodeURIComponent(company)}${hash ? `#${hash}` : ""}`;
 }
 
+// Horizontally scrolling chip row. Fades appear only on the side that still has
+// hidden chips (`data-more-start` / `data-more-end`, styled in studio.css).
+// scrollLeft is negative in RTL, so only its magnitude is used.
+function ChipRow({ "aria-label": label, children }: { "aria-label": string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sync = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const pos = Math.abs(el.scrollLeft);
+      el.toggleAttribute("data-more-start", pos > 2);
+      el.toggleAttribute("data-more-end", max - pos > 2);
+    };
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      el.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+  return (
+    <div className="sf-chips" role="group" aria-label={label} ref={ref}>
+      {children}
+    </div>
+  );
+}
+
 export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedLabels }) {
   const [style, setStyle] = useState<StyleTag | "">("");
   const [industry, setIndustry] = useState("");
@@ -87,22 +116,22 @@ export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedL
             dir="auto"
           />
         </label>
-        <div className="sf-chips" role="group" aria-label={labels.fStyle}>
+        <ChipRow aria-label={labels.fStyle}>
           <button type="button" aria-pressed={style === ""} onClick={() => setStyle("")}>{labels.fAll}</button>
           {(Object.keys(labels.styles) as StyleTag[]).map((tag) => (
             <button key={tag} type="button" aria-pressed={style === tag} onClick={() => setStyle(style === tag ? "" : tag)}>
               {labels.styles[tag]}
             </button>
           ))}
-        </div>
-        <div className="sf-chips" role="group" aria-label={labels.fIndustry}>
+        </ChipRow>
+        <ChipRow aria-label={labels.fIndustry}>
           <button type="button" aria-pressed={industry === ""} onClick={() => setIndustry("")}>{labels.fAll}</button>
           {labels.industries.map((ind) => (
             <button key={ind.slug} type="button" aria-pressed={industry === ind.slug} onClick={() => setIndustry(industry === ind.slug ? "" : ind.slug)}>
               {ind.label}
             </button>
           ))}
-        </div>
+        </ChipRow>
       </div>
 
       {visible.length === 0 ? (

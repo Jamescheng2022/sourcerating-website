@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site-config";
+import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 
 interface PageMetadata {
   title: string;
@@ -19,6 +20,9 @@ export function generatePageMetadata({
   keywords,
 }: PageMetadata): Metadata {
   const url = `${siteConfig.url}${path}`;
+  // Preview/staging exports of Studio routes must not claim a production
+  // canonical (that URL does not exist yet). Other pages are unaffected.
+  const previewStudioRoute = STUDIO_PREVIEW_BUILD && (path === "/studio" || path.startsWith("/studio/"));
   const fullTitle = `${title} | ${siteConfig.name}`;
   const image = typeof ogImage === "string"
     ? { url: ogImage, width: 1200, height: 630, alt: fullTitle }
@@ -29,11 +33,11 @@ export function generatePageMetadata({
     description,
     keywords,
     metadataBase: new URL(siteConfig.url),
-    alternates: { canonical: url },
+    alternates: previewStudioRoute ? undefined : { canonical: url },
     openGraph: {
       title: fullTitle,
       description,
-      url,
+      url: previewStudioRoute ? undefined : url,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
       type: "website",

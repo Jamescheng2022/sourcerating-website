@@ -6,7 +6,7 @@ import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
 import { getDict, isLocale, LOCALES, localeDir, type LocaleCode } from "@/lib/studio/i18n";
-import { siteConfig } from "@/data/site-config";
+import { studioAlternates, studioLanguageAlternates } from "@/lib/studio/seo";
 import "../../studio.css";
 
 // Launch candidate: the public build takes enquiries by email only. The
@@ -21,12 +21,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const dict = getDict(locale);
-  const languages: Record<string, string> = {};
-  for (const l of LOCALES) languages[l.hreflang] = `${siteConfig.url}/studio/${l.code}/request`;
   return {
     title: { absolute: dict.fTitle },
     description: dict.fSub,
-    alternates: { canonical: `${siteConfig.url}/studio/${locale}/request`, languages },
+    alternates: studioAlternates(`/studio/${locale}/request`, studioLanguageAlternates(LOCALES, "/request")),
   };
 }
 

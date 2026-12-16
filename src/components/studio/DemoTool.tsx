@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import type { TemplateSlug } from "@/lib/studio/core";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
+import { steelWeightTonnes } from "@/lib/studio/tool-math";
 
 // One working calculator / configurator per demo template. Values are
 // illustrative demo data (a real site shows the customer's own figures); the
@@ -163,7 +164,7 @@ function SteelWeight({ ext }: { ext: ExtDict }) {
   const [len, setLen] = useState(12);
   const [qty, setQty] = useState(20);
   const prof = PROFILES[p];
-  const kg = prof.kgm * len * qty;
+  const tonnes = steelWeightTonnes(prof.kgm, len, qty);
   return (
     <>
       <Field label={ext.wProfile}>
@@ -177,7 +178,7 @@ function SteelWeight({ ext }: { ext: ExtDict }) {
         <Field label={ext.wLength}>{(id) => <Num id={id} value={len} set={setLen} min={0.5} max={24} step={0.5} />}</Field>
         <Field label={ext.wQty}>{(id) => <Num id={id} value={qty} set={setQty} min={1} max={2000} />}</Field>
       </div>
-      <Result items={[[ext.wTotal, <L key="t">{n(kg / 1000, 2)} t</L>], [ext.wProfile, <L key="p">{prof.name} · {prof.kgm} kg/m</L>]]} />
+      <Result items={[[ext.wTotal, <L key="t">{tonnes} t</L>], [ext.wProfile, <L key="p">{prof.name} · {prof.kgm} kg/m</L>]]} />
     </>
   );
 }

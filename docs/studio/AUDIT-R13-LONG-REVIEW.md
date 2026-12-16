@@ -108,3 +108,17 @@
 
 - 截图：`docs/studio/screenshots/v11/`（6 张因 `e881735` 修复而更新）与 `docs/studio/screenshots/v11/audit/`（B1–B5）。
 - 脚本：`scripts/studio/audit/`（`serve.mjs` 静态服务、`probe.js` DOM 探针、`matrix.py` 矩阵、`tools-oracle.py`、`pricing-dom.py`、`export-audit.py`、`audit-data.mjs`、截图脚本）。用法：先 `npm run studio:build:launch`，再 `node scripts/studio/audit/serve.mjs cloudflare/staging/out 4173`，之后运行 Python 脚本（第一个参数为输出目录，`matrix.py` 第二个参数为逗号分隔的语言列表）。
+
+## 6. 修复记录（R13 follow-up，执行者自验，非独立审核）
+
+| ID | 处理 | 验证 |
+|---|---|---|
+| A1 | 预览/Staging 导出在 `build-worker.mjs` 中经 `preview-isolation.mjs` 处理：`robots.txt` 改为 `Disallow: /`，删除 `sitemap.xml` / `ads.txt` / `llms.txt`，新增 `_headers`（`X-Robots-Tag: noindex, nofollow, noarchive` 等）；构建与 `deploy-pages.mjs` 都会审计，部署后再抓取线上 `robots.txt` 与响应头。`main` 与 `public/robots.txt` 未改动。 | `test-r13-fixes.mjs`；构建内审计；线上核验见提交回执 |
+| A2 | `src/app/studio/layout.tsx` 统一 `robots: { index: false, follow: false }`，覆盖 `/studio`、`/studio/privacy`、`/studio/credits`、`/studio/request`。 | 导出 HTML 中均含 noindex meta |
+| A3 | 预览构建（`STUDIO_STATIC_EXPORT=true`）不再输出 canonical / hreflang / og:url（`src/lib/studio/seo.ts`、`src/lib/metadata.ts`）；非导出（生产）构建保持原行为。 | 导出审计：Studio 页面无指向生产 `/studio` 的 canonical |
+| C1 | 吨位改用整数千分位 + BigInt 计算并按 0.01 t 半入（`src/lib/studio/tool-math.ts`）。IPE 400 × 1.5 m × 100 = 9.95 t。 | 6 型材 × 48 种长度 × 2000 数量 = 576,000 组合与整数参照全部一致 |
+| B1 | ≤860px 步骤时间线改为竖向轨道，徽标固定在左侧独立栏，不再覆盖标题或被裁切。 | 13 语言 × 390/320：0 处重叠、0 处裁切、0 处横向溢出 |
+| B6 | 筛选横条改为出血到视口边缘，仅在仍有隐藏项的一侧渐隐（RTL 镜像）。 | 滚动到末尾后右侧渐隐消失、左侧出现 |
+| Hero | ≤640px 取消 62vh 最小高度并收紧间距：390px 下 hero 523→377 px，模板卡片顶部 880→686 px（首屏可见）。 | 本地 launch 构建截图 |
+
+未处理：A4–A6、B2–B5、B7–B8、C2–C3、D1–D4（见上表建议；D1/D2 待 Owner 决策）。独立审核仍待 Codex / Claude Opus。

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
 import { PrivacyPage } from "@/components/studio/InfoPages";
-import { siteConfig } from "@/data/site-config";
+import { studioAlternates } from "@/lib/studio/seo";
 import "../../studio.css";
 
 export function generateStaticParams() {
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: { absolute: dict.privTitle },
     description: dict.privIntro,
-    alternates: { canonical: `${siteConfig.url}/studio/${locale}/privacy` },
+    alternates: studioAlternates(`/studio/${locale}/privacy`),
     robots: { index: false, follow: false },
   };
 }
