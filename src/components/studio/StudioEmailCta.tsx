@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Mail, ShieldCheck } from "lucide-react";
+import { STUDIO_TEMPLATES } from "@/lib/studio/core";
+import { getDict, type LocaleCode } from "@/lib/studio/i18n";
+import { siteConfig } from "@/data/site-config";
+
+// Launch CTA: the public candidate takes enquiries by ordinary email. There is
+// no form and no backend on this build, so nothing is posted, stored or
+// promised automatically. The subject is prefilled with the template the
+// visitor picked on the landing page (?template=...), resolved on the client
+// because static exports have no server searchParams.
+export function StudioEmailCta({ locale, privacyHref }: { locale: LocaleCode; privacyHref: string }) {
+  const t = getDict(locale);
+  const email = siteConfig.contact.email;
+  const [industry, setIndustry] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const slug = new URLSearchParams(window.location.search).get("template");
+      const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug);
+      setIndustry(tpl ? tpl.industryEn : null);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const subject = industry ? `Studio preview request - ${industry}` : "Studio preview request";
+  const href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-6 sm:p-8">
+      <p className="text-lg leading-relaxed text-gray-800">{t.mailSend}</p>
+      {industry && (
+        <p className="mt-3 text-sm text-gray-600">
+          {t.fTemplate}: <strong>{industry}</strong>
+        </p>
+      )}
+      <a
+        href={href}
+        className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0c1f1a] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[#143129]"
+      >
+        <Mail className="h-5 w-5" /> {t.mailCta}
+      </a>
+      <p className="mt-4 text-sm">
+        <a href={href} dir="ltr" className="font-semibold text-emerald-800 underline underline-offset-4">{email}</a>
+      </p>
+      <p className="mt-6 flex items-start gap-2 text-sm font-semibold text-amber-900">
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /> {t.mailNever}
+      </p>
+      <p className="mt-4 text-sm leading-relaxed text-gray-500">{t.mailNote}</p>
+      <p className="mt-4 text-sm">
+        <Link href={privacyHref} className="font-semibold text-emerald-800 underline underline-offset-4">{t.privTitle}</Link>
+      </p>
+    </div>
+  );
+}

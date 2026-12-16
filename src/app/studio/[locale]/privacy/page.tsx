@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { absolute: dict.privTitle },
     description: dict.privIntro,
     alternates: { canonical: `${siteConfig.url}/studio/${locale}/privacy` },
-    robots: { index: true, follow: true },
+    robots: { index: false, follow: false },
   };
 }
 

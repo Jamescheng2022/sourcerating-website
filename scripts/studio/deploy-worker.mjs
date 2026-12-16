@@ -47,6 +47,7 @@ if (!existsSync(metaPath)) fail("cloudflare/staging/out/build-meta.json is missi
 const meta = JSON.parse(readFileSync(metaPath, "utf8"));
 if (meta.buildSha !== sha) fail(`assets were built from ${meta.buildSha}, but HEAD is ${sha}; rebuild before deploying`);
 if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from a clean commit");
+if (meta.manualIntake) fail("assets were built for the public email-CTA launch candidate; rebuild without --manual-intake to deploy the Worker");
 
 const config = readFileSync(configPath, "utf8");
 if (!new RegExp(`^name\\s*=\\s*"${STAGING_WORKER}"`, "m").test(config)) {

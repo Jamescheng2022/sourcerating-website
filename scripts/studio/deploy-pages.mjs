@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Deploy the public launch candidate to the isolated Pages project.
+//
+// This is not a production publish: the project is the existing, isolated
+// `sr-studio-preview` Pages project, every Studio route stays noindex until the
+// owner approves, and no DNS or main-site resource is touched. The script
+// refuses assets that were not built from the current clean commit or that were
+// built with the staging intake form.
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, "..", "..");
+const outDir = join(repoRoot, "cloudflare", "staging", "out");
+const metaPath = join(outDir, "build-meta.json");
+const PROJECT = "sr-studio-preview";
+const EMAIL = "contact@sourcerating.com";
+
+function arg(name) {
+  const idx = process.argv.indexOf(`--${name}`);
+  return idx > -1 ? process.argv[idx + 1] : undefined;
+}
+
+function fail(message) {
+  console.error(`deploy-pages: ${message}`);
+  process.exit(1);
+}
+
+function git(args) {
+  return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+}
+
+const dryRun = process.argv.includes("--dry-run");
+const headSha = git(["rev-parse", "HEAD"]);
+const sha = (arg("sha") || headSha).toLowerCase();
+if (!/^[0-9a-f]{40}$/.test(sha)) fail(`not a full git SHA: ${sha}`);
+
+if (!existsSync(metaPath)) fail("cloudflare/staging/out/build-meta.json is missing; run build-worker.mjs --manual-intake first");
+const meta = JSON.parse(readFileSync(metaPath, "utf8"));
+if (meta.buildSha !== sha) fail(`assets were built from ${meta.buildSha}, but HEAD is ${sha}; rebuild before deploying`);
+if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from a clean commit");
+if (!meta.manualIntake) fail("assets contain the staging intake form; rebuild with npm run studio:build:launch");
+
+const indexHtml = readFileSync(join(outDir, "studio", "en.html"), "utf8");
+const requestHtml = readFileSync(join(outDir, "studio", "en", "request.html"), "utf8");
+const privacyHtml = readFileSync(join(outDir, "studio", "en", "privacy.html"), "utf8");
+if (!indexHtml.includes(`mailto:${EMAIL}`)) fail("launch assets do not contain the verified contact email");
+if (!requestHtml.includes(`mailto:${EMAIL}`) || requestHtml.includes('name="products"')) {
+  fail("launch request page is not the email CTA");
+}
+for (const phrase of ["being provisioned", "before production launch", "request form"]) {
+  if (privacyHtml.includes(phrase)) fail(`launch privacy page still contains "${phrase}"`);
+}
+
+const branch = arg("branch") || "main";
+const deployArgs = [
+  "exec", "--", "wrangler", "pages", "deploy", "cloudflare/staging/out",
+  "--project-name", PROJECT,
+  "--branch", branch,
+  "--commit-hash", sha,
+  "--commit-message", `Studio launch candidate ${sha.slice(0, 7)}`,
+];
+
+console.log(`deploy-pages: ${PROJECT} <- ${sha} (${meta.builtAt})${dryRun ? " [dry run]" : ""}`);
+console.log(`deploy-pages: $ npm ${deployArgs.join(" ")}`);
+if (dryRun) process.exit(0);
+
+const deploy = spawnSync("npm", deployArgs, {
+  cwd: repoRoot,
+  stdio: "inherit",
+  shell: process.platform === "win32",
+});
+if (deploy.status !== 0) fail("wrangler pages deploy failed");
+
+const url = (arg("url") || `https://${PROJECT}.pages.dev`).replace(/\/$/, "");
+const check = await fetch(`${url}/studio/en/request`, { headers: { "cache-control": "no-store" } });
+if (!check.ok) fail(`deployed page returned ${check.status} at ${url}/studio/en/request`);
+const html = await check.text();
+if (!html.includes(`mailto:${EMAIL}`)) fail("deployed page has no email CTA");
+if (!/name="robots"[^>]*noindex/i.test(html)) fail("deployed page is not noindex");
+if (html.includes('name="products"')) fail("deployed page still contains the intake form");
+
+console.log("deploy-pages: verified launch candidate");
+console.log(`deploy-pages: desktop -> ${url}/studio/en`);
+console.log(`deploy-pages: request -> ${url}/studio/en/request`);
+console.log("deploy-pages: rollback -> redeploy the previous Pages build from the Cloudflare dashboard");

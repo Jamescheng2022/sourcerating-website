@@ -1,16 +1,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
+import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
 import { getDict } from "@/lib/studio/i18n";
 import { generatePageMetadata } from "@/lib/metadata";
 import "../studio.css";
 
+// Launch candidate: the public build takes enquiries by email only. The
+// staging Worker build keeps the functional form for its private tests.
+const MANUAL_INTAKE = process.env.NEXT_PUBLIC_STUDIO_MANUAL_INTAKE === "1";
+
 export const metadata = generatePageMetadata({
   title: "Get a free website preview - SourceRating Studio",
   description:
-    "Send your company name, logo, profile, photos and product list. Get a free private preview. No login, no upfront payment. Never send passwords.",
+    "Email your company name, logo, profile, photos and product list. We reply personally with a free private preview. No login, no upfront payment. Never send passwords.",
   path: "/studio/request",
+  noIndex: true,
   keywords: ["free website preview", "B2B website request", "factory website preview"],
 });
 
@@ -34,9 +40,13 @@ export default function StudioRequestPage() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-5 py-12">
-        <Suspense fallback={null}>
-          <StudioRequestForm locale="en" privacyHref="/studio/en/privacy" />
-        </Suspense>
+        {MANUAL_INTAKE ? (
+          <StudioEmailCta locale="en" privacyHref="/studio/en/privacy" />
+        ) : (
+          <Suspense fallback={null}>
+            <StudioRequestForm locale="en" privacyHref="/studio/en/privacy" />
+          </Suspense>
+        )}
       </section>
     </div>
   );

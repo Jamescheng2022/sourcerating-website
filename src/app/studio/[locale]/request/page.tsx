@@ -3,10 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
+import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
 import { getDict, isLocale, LOCALES, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { siteConfig } from "@/data/site-config";
 import "../../studio.css";
+
+// Launch candidate: the public build takes enquiries by email only. The
+// staging Worker build keeps the functional form for its private tests.
+const MANUAL_INTAKE = process.env.NEXT_PUBLIC_STUDIO_MANUAL_INTAKE === "1";
 
 export function generateStaticParams() {
   return LOCALES.map((l) => ({ locale: l.code }));
@@ -55,9 +60,13 @@ export default async function LocalizedRequestPage({
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-5 py-12">
-        <Suspense fallback={null}>
-          <StudioRequestForm locale={code} privacyHref={`/studio/${code}/privacy`} />
-        </Suspense>
+        {MANUAL_INTAKE ? (
+          <StudioEmailCta locale={code} privacyHref={`/studio/${code}/privacy`} />
+        ) : (
+          <Suspense fallback={null}>
+            <StudioRequestForm locale={code} privacyHref={`/studio/${code}/privacy`} />
+          </Suspense>
+        )}
       </section>
     </div>
   );

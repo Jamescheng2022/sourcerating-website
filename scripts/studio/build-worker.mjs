@@ -31,6 +31,10 @@ function git(args) {
 }
 
 const allowDirty = process.argv.includes("--allow-dirty");
+// Launch candidate: public marketing build that takes enquiries by email
+// instead of the staging form. Baked at build time, so the flag is part of the
+// recorded build metadata.
+const manualIntake = process.argv.includes("--manual-intake");
 const requestedSha = arg("sha") || process.env.STUDIO_BUILD_SHA;
 const headSha = git(["rev-parse", "HEAD"]);
 const sha = (requestedSha || headSha).toLowerCase();
@@ -46,7 +50,7 @@ if (dirty) console.warn("build-worker: WARNING - building from a dirty working t
 const config = readFileSync(join(repoRoot, "next.config.ts"), "utf8");
 if (!config.includes("STUDIO_STATIC_EXPORT")) fail("next.config.ts is missing the STUDIO_STATIC_EXPORT switch");
 
-console.log(`build-worker: building static export for ${sha}`);
+console.log(`build-worker: building static export for ${sha}${manualIntake ? " (public email CTA)" : ""}`);
 if (existsSync(exportDir)) rmSync(exportDir, { recursive: true, force: true });
 
 // Next.js route handlers cannot be part of `output: "export"` (POST/PUT/DELETE
@@ -73,7 +77,12 @@ try {
     cwd: repoRoot,
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: { ...process.env, STUDIO_STATIC_EXPORT: "true", NODE_ENV: "production" },
+    env: {
+      ...process.env,
+      STUDIO_STATIC_EXPORT: "true",
+      NODE_ENV: "production",
+      ...(manualIntake ? { NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: "1" } : {}),
+    },
   });
   status = build.status;
 } finally {
@@ -86,6 +95,17 @@ if (status !== 0) fail("next build failed");
 if (!existsSync(join(exportDir, "studio.html"))) fail("next build produced no Studio export (out/studio.html missing)");
 if (!existsSync(join(exportDir, "studio", "en", "request.html"))) fail("next build is missing the request page");
 
+// The request page is a server component, so the intake mode is baked into the
+// HTML. Assert the requested mode actually reached the export instead of
+// trusting the environment variable.
+const requestHtml = readFileSync(join(exportDir, "studio", "en", "request.html"), "utf8");
+if (manualIntake) {
+  if (!requestHtml.includes("mailto:contact@sourcerating.com")) fail("--manual-intake build has no email CTA");
+  if (requestHtml.includes('name="products"')) fail("--manual-intake build still contains the intake form");
+} else if (!requestHtml.includes('name="products"')) {
+  fail("Worker build is missing the intake form");
+}
+
 rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(exportDir, targetDir, { recursive: true });
@@ -95,9 +115,14 @@ const meta = {
   builtAt: new Date().toISOString(),
   node: process.version,
   dirty: Boolean(dirty),
+  manualIntake,
   subject: git(["show", "-s", "--format=%s", "HEAD"]),
 };
 writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
 
 console.log(`build-worker: wrote ${metaPath}`);
-console.log(`build-worker: next step -> node scripts/studio/deploy-worker.mjs --sha ${sha}`);
+console.log(
+  manualIntake
+    ? "build-worker: next step -> node scripts/studio/deploy-pages.mjs (public launch candidate)"
+    : `build-worker: next step -> node scripts/studio/deploy-worker.mjs --sha ${sha}`,
+);
