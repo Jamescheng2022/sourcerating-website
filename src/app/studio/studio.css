@@ -489,10 +489,12 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .dt-seg button small{font-size:11px;font-weight:600;opacity:.75}
 .dt-seg button[aria-pressed="true"]{background:var(--dt-accent);border-color:var(--dt-accent);color:var(--dt-on)}
 .dt-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:2px 0 0}
-.dt-result div{border-top:3px solid var(--dt-accent);padding:10px 2px 0}
+.dt-result-wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr))}
+.dt-result div{border-top:3px solid var(--dt-accent);padding:10px 2px 0;min-width:0}
 .dt-result dt{font-size:12px;font-weight:800;opacity:.75}
 .dt-result dd{margin:2px 0 0;font-size:20px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
 .dt-ltr{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.dt-result dd .dt-ltr{white-space:normal}
 .dt-note{margin-top:14px;font-size:12px;opacity:.7}
 @media(max-width:560px){.dt{padding:16px}.dt-result dd{font-size:18px}.dt-ltr{white-space:normal}}
 

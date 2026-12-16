@@ -51,9 +51,9 @@ function Num({ id, value, set, min, max, step = 1 }: { id: string; value: number
   );
 }
 
-function Result({ items }: { items: [string, ReactNode][] }) {
+function Result({ items, wide = false }: { items: [string, ReactNode][]; wide?: boolean }) {
   return (
-    <dl className="dt-result" aria-live="polite">
+    <dl className={wide ? "dt-result dt-result-wide" : "dt-result"} aria-live="polite">
       {items.map(([k, v]) => (
         <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
       ))}
@@ -105,6 +105,7 @@ function MachineConfigurator({ ext }: { ext: ExtDict }) {
         ))}
       </div>
       <Result
+        wide
         items={[
           [ext.wModel, <L key="m">{m.model}</L>],
           [ext.wTravel, <L key="t">{m.travel}</L>],
