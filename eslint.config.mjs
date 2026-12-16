@@ -10,8 +10,18 @@ const eslintConfig = [
       ".next/**",
       "out/**",
       "build/**",
+      // Generated Studio staging/preview export (minified bundles), rebuilt by
+      // scripts/studio/build-worker.mjs; never hand-edited.
+      "cloudflare/staging/out/**",
+      "cloudflare/staging/.wrangler/**",
       "next-env.d.ts",
     ],
+  },
+  {
+    // CommonJS scripts use require() by design.
+    files: ["**/*.cjs"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 ];
 

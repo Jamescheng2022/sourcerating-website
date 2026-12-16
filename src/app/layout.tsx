@@ -8,6 +8,8 @@ import { generateOrganizationSchema } from "@/lib/metadata";
 import { siteConfig } from "@/data/site-config";
 import "./globals.css";
 
+const STUDIO_STATIC_EXPORT = process.env.STUDIO_STATIC_EXPORT;
+
 export const metadata: Metadata = {
   title: { default: `${siteConfig.tagline} | ${siteConfig.name}`, template: `%s | ${siteConfig.name}` },
   description: siteConfig.description,
@@ -40,8 +42,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main className="min-h-screen">{children}</main>
         <Footer />
-        <Analytics />
-        <SpeedInsights />
+        {/* /_vercel/* only exists on Vercel; the Cloudflare Pages export would 404 */}
+        {STUDIO_STATIC_EXPORT !== "true" && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
         <GoogleAnalytics />
       </body>
     </html>

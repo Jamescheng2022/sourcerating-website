@@ -387,9 +387,9 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .st .st-hero{min-height:min(62vh,560px)}
 .st .st-hero-in{padding-top:90px;padding-bottom:30px}
 .st-feed-sec{padding-top:34px}
-.st-nav-links{min-width:0;overflow:hidden}
+.st-nav-links{min-width:0}
 .st-nav-links a,.st-nav-cta{white-space:nowrap}
-.st-nav-in>.flex{flex-shrink:0}
+.st-nav-in>.flex{flex-shrink:1;min-width:0}
 [dir="rtl"] .st-logo-word{direction:ltr;unicode-bidi:isolate}
 @media(max-width:1180px){[dir="rtl"] .st-nav-links a:nth-child(2),[dir="rtl"] .st-nav-links a:nth-child(3){display:none}}
 
@@ -536,3 +536,59 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
   .sf-controls{gap:8px;margin-bottom:12px}
   .sf-company input{height:44px}
 }
+
+/* ---- Narrow screens, long translations, numeric fields (R14) ---- */
+/* Headings and buttons wrap inside their box instead of pushing the page wider
+   (Russian "professional services" at 320px overflowed by 24px). hyphens:auto
+   uses the lang attribute that every localized wrapper already carries. */
+.ws-page :is(h1,h2,h3,h4,.st-kicker,.st-ind-cap,.sf-title,.sp-card h3,.st-btn-gold,.st-btn-ghost,.st-btn-navy,.sp-ask,.st-choose,.st-case-link){overflow-wrap:anywhere;hyphens:auto}
+.st-hero h1,.st-h2,.st-final-in h2{max-width:100%}
+.st-logo{flex-shrink:0}
+
+/* Header: at most three nav links between 761px and 1180px (the fourth is the
+   same target as the header button), so no link is ever clipped (es/pt/id/vi
+   at 1024px). */
+@media(max-width:1180px){.st-nav-links a:nth-child(4){display:none}}
+
+/* Language trigger and Menu button: compact, never cropped. */
+.st-lang{min-width:0}
+.st-lang-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;min-width:0;max-width:100%;padding:9px 13px;border-radius:99px;border:1px solid #ffffff55;color:#fff;background:transparent;font-weight:700;font-size:14px;cursor:pointer}
+.st-lang-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-menu-btn{white-space:nowrap;flex-shrink:0}
+.st-menu-label{white-space:nowrap}
+@media(max-width:480px){
+  .st-nav-in{gap:8px}
+  .st-nav-in>.flex{gap:6px}
+  .st-lang-btn{padding:9px 10px;gap:5px}
+  .st-lang-name{max-width:6.5em}
+  .st-lang-chev{display:none}
+  .st-menu-btn{padding:0;min-width:44px;justify-content:center}
+  .st-menu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:360px){
+  .st-nav-in{padding-inline:12px}
+  .st-lang-name{max-width:4.5em}
+}
+
+/* Demo header: the Menu control keeps its size next to a long brand. */
+.mx-head{min-width:0}
+.mx-brand{min-width:0;overflow-wrap:anywhere}
+.mx-menu{flex-shrink:0}
+.mx-menu summary{white-space:nowrap}
+.dc-tag{display:inline-block;margin-inline-start:8px;vertical-align:middle;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:#ffd75e;color:#231a00;white-space:nowrap}
+.ws-page[dir="rtl"] .dc-tag{letter-spacing:0}
+
+/* Very narrow phones: one card per row instead of two cramped columns. */
+@media(max-width:360px){
+  .sf-feed{columns:1}
+  .st-ind-grid{grid-template-columns:minmax(0,1fr)}
+  .st-ind-card{aspect-ratio:4/3}
+  .dt-pair{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Configurator: field pairs and result tiles take as many columns as fit. */
+.dt-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),170px))}
+.dt-result{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.dt-result.dt-result-wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr))}
+.dt-eff{font-size:13px;font-weight:800;color:var(--dt-accent);direction:ltr;unicode-bidi:isolate}
+.dt-field input[aria-invalid="true"]{border-color:var(--dt-accent);outline:1px solid var(--dt-accent)}

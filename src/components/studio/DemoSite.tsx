@@ -107,7 +107,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   const note = getDemoNote(locale, tpl.slug);
   const industryLabel = labelFor(dict, tpl.slug);
   const ext = getExt(locale);
-  const brand = <DemoCompany name={company} />;
+  const brand = <DemoCompany name={company} demoLabel={dict.demoWord} />;
   const tool = <DemoTool slug={tpl.slug} ext={ext} title={String(ext[TOOL_KEY[tpl.slug]])} products={content.products} />;
 
   const nav: [string, string, DemoSection][] = [

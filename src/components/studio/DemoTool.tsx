@@ -28,27 +28,49 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   );
 }
 
-function Num({ id, value, set, min, max, step = 1 }: { id: string; value: number; set: (v: number) => void; min: number; max: number; step?: number }) {
-  // Keep the typed text so the field can be cleared and retyped; the result
-  // uses the clamped number.
+// The calculation always uses the effective value: clamped to [min, max] and,
+// for counts (`integer`), rounded. The field never disagrees with it: values
+// above the maximum or with decimals on a count snap in the field immediately;
+// a value below the minimum may stay while typing (so "1" on the way to "12"
+// is possible) but shows the effective value beside the field, and blur snaps.
+function effective(raw: number, min: number, max: number, integer: boolean): number {
+  const v = integer ? Math.round(raw) : raw;
+  return Math.min(max, Math.max(min, v));
+}
+
+function Num({ id, value, set, min, max, step = 1, integer = false }: { id: string; value: number; set: (v: number) => void; min: number; max: number; step?: number; integer?: boolean }) {
+  // Keep the typed text so the field can be cleared and retyped.
   const [text, setText] = useState(String(value));
+  const typed = Number(text);
+  const mismatch = text !== "" && Number.isFinite(typed) && typed !== value;
   return (
-    <input
-      id={id}
-      type="number"
-      inputMode="decimal"
-      dir="ltr"
-      value={text}
-      min={min}
-      max={max}
-      step={step}
-      onChange={(e) => {
-        setText(e.target.value);
-        const v = Number(e.target.value);
-        if (e.target.value !== "" && Number.isFinite(v)) set(Math.min(max, Math.max(min, v)));
-      }}
-      onBlur={() => setText(String(value))}
-    />
+    <>
+      <input
+        id={id}
+        type="number"
+        inputMode={integer ? "numeric" : "decimal"}
+        dir="ltr"
+        value={text}
+        min={min}
+        max={max}
+        step={integer ? 1 : step}
+        aria-invalid={mismatch || undefined}
+        onChange={(e) => {
+          const raw = e.target.value;
+          const v = Number(raw);
+          if (raw === "" || !Number.isFinite(v)) {
+            setText(raw);
+            return;
+          }
+          const eff = effective(v, min, max, integer);
+          set(eff);
+          // Over the maximum, or a decimal typed into a count: show what is used.
+          setText(v > max || (integer && v !== Math.round(v)) ? String(eff) : raw);
+        }}
+        onBlur={() => setText(String(value))}
+      />
+      {mismatch && <span className="dt-eff" role="status"><bdi dir="ltr">= {value}</bdi></span>}
+    </>
   );
 }
 
@@ -83,7 +105,7 @@ function TestPlanner({ ext }: { ext: ExtDict }) {
           </button>
         ))}
       </div>
-      <Field label={ext.wSamples}>{(id) => <Num id={id} value={samples} set={setSamples} min={1} max={200} />}</Field>
+      <Field label={ext.wSamples}>{(id) => <Num id={id} value={samples} set={setSamples} min={1} max={200} integer />}</Field>
       <Result items={[[ext.wTurnaround, <><L>{days}</L> {ext.wDays}</>], [ext.wReports, <L key="r">{samples}</L>]]} />
     </>
   );
@@ -176,7 +198,7 @@ function SteelWeight({ ext }: { ext: ExtDict }) {
       </Field>
       <div className="dt-pair">
         <Field label={ext.wLength}>{(id) => <Num id={id} value={len} set={setLen} min={0.5} max={24} step={0.5} />}</Field>
-        <Field label={ext.wQty}>{(id) => <Num id={id} value={qty} set={setQty} min={1} max={2000} />}</Field>
+        <Field label={ext.wQty}>{(id) => <Num id={id} value={qty} set={setQty} min={1} max={2000} integer />}</Field>
       </div>
       <Result items={[[ext.wTotal, <L key="t">{tonnes} t</L>], [ext.wProfile, <L key="p">{prof.name} · {prof.kgm} kg/m</L>]]} />
     </>
@@ -227,7 +249,7 @@ function EngagementPlanner({ ext, scopes }: { ext: ExtDict; scopes: string[] }) 
           <button key={name} type="button" aria-pressed={k === s} onClick={() => setS(k)}>{name}</button>
         ))}
       </div>
-      <Field label={ext.wSuppliers}>{(id) => <Num id={id} value={suppliers} set={setSuppliers} min={1} max={30} />}</Field>
+      <Field label={ext.wSuppliers}>{(id) => <Num id={id} value={suppliers} set={setSuppliers} min={1} max={30} integer />}</Field>
       <Result items={[[ext.wTurnaround, <><L>{weeks}</L> {ext.wWeeks}</>], [ext.wSiteDays, <L key="d">{suppliers * (s === 0 ? 1 : 2)}</L>]]} />
     </>
   );

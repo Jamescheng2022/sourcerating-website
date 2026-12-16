@@ -41,7 +41,7 @@ export function MobileMenu({ links, menuLabel, closeLabel }: { links: MobileMenu
         className="st-menu-btn"
       >
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
-        <span>{open ? closeLabel : menuLabel}</span>
+        <span className="st-menu-label">{open ? closeLabel : menuLabel}</span>
       </button>
       {open && (
         <div id="studio-mobile-panel" ref={panelRef} className="st-menu-panel">

@@ -44,18 +44,18 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: L
   );
 
   return (
-    <div ref={rootRef} style={{ position: "relative" }}>
+    <div ref={rootRef} className="st-lang" style={{ position: "relative" }}>
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={selectLabel}
         onClick={() => setOpen((v) => !v)}
-        style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 44, padding: "9px 13px", borderRadius: 99, border: "1px solid #ffffff55", color: "#fff", background: "transparent", fontWeight: 700, fontSize: 14, cursor: "pointer" }}
+        className="st-lang-btn"
       >
         <Globe size={16} aria-hidden />
-        <span lang={locale}>{current.native}</span>
-        <ChevronDown size={15} aria-hidden />
+        <span lang={locale} className="st-lang-name">{current.native}</span>
+        <ChevronDown size={15} aria-hidden className="st-lang-chev" />
       </button>
       {open && (
         <div

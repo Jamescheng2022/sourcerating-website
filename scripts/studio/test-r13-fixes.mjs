@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { steelWeightTonnes } from "../../src/lib/studio/tool-math.ts";
-import { applyPreviewIsolation, auditPreviewIsolation } from "./preview-isolation.mjs";
+import { applyPreviewIsolation, auditPreviewIsolation, isPlaceholderBody } from "./preview-isolation.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -59,9 +59,9 @@ function fixture(overrides = {}) {
   writeFileSync(join(dir, "studio", "privacy.html"), `<html><head>${noindex}</head></html>`);
   writeFileSync(join(dir, "studio", "en", "request.html"), `<html><head>${noindex}</head></html>`);
   writeFileSync(join(dir, "about.html"), '<html><head><meta name="robots" content="index, follow"/></head></html>');
-  writeFileSync(join(dir, "sitemap.xml"), "<urlset/>");
+  writeFileSync(join(dir, "sitemap.xml"), '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.sourcerating.com/</loc></url></urlset>');
   writeFileSync(join(dir, "ads.txt"), "google.com, pub-0, DIRECT");
-  writeFileSync(join(dir, "llms.txt"), "# SourceRating");
+  writeFileSync(join(dir, "llms.txt"), "# SourceRating\n> https://www.sourcerating.com/about");
   writeFileSync(join(dir, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: https://www.sourcerating.com/sitemap.xml\n");
   for (const [name, content] of Object.entries(overrides)) writeFileSync(join(dir, name), content);
   return dir;
@@ -74,6 +74,10 @@ test("a raw export is flagged and the isolation step fixes every finding", () =>
     assert.ok(before.some((p) => p.includes("sitemap.xml")));
     assert.ok(before.some((p) => p.includes("ads.txt")));
     assert.ok(before.some((p) => p.includes("llms.txt")));
+    assert.ok(before.some((p) => p.includes("X-Frame-Options")));
+    assert.ok(before.some((p) => p.includes("frame-ancestors")));
+    assert.ok(before.some((p) => p.includes("Permissions-Policy")));
+    assert.ok(before.some((p) => p.includes("Access-Control-Allow-Origin")));
     assert.ok(before.some((p) => p.includes("robots.txt")));
     assert.ok(before.some((p) => p.includes("_headers")));
 
@@ -81,9 +85,38 @@ test("a raw export is flagged and the isolation step fixes every finding", () =>
     assert.deepEqual(auditPreviewIsolation(dir), []);
     assert.equal(readFileSync(join(dir, "robots.txt"), "utf8"), "User-agent: *\nDisallow: /\n");
     assert.match(readFileSync(join(dir, "_headers"), "utf8"), /X-Robots-Tag: noindex, nofollow, noarchive/);
-    for (const gone of ["sitemap.xml", "ads.txt", "llms.txt"]) assert.equal(existsSync(join(dir, gone)), false, gone);
+    // N1: placeholders stay at the production-only URLs (empty, no production URLs)
+    for (const name of ["sitemap.xml", "ads.txt", "llms.txt"]) {
+      assert.ok(existsSync(join(dir, name)), `${name} placeholder kept`);
+      assert.ok(isPlaceholderBody(name, readFileSync(join(dir, name), "utf8")), `${name} is only a placeholder`);
+    }
+    assert.doesNotMatch(readFileSync(join(dir, "sitemap.xml"), "utf8"), /<url>|<loc>|sourcerating\.com/);
+    // A4: security headers, no wildcard CORS
+    const headers = readFileSync(join(dir, "_headers"), "utf8");
+    assert.match(headers, /X-Frame-Options: DENY/);
+    assert.match(headers, /Content-Security-Policy: frame-ancestors 'none'/);
+    assert.match(headers, /Permissions-Policy: /);
+    assert.match(headers, /^\s*! Access-Control-Allow-Origin\s*$/m);
+    assert.doesNotMatch(headers, /^\s*Access-Control-Allow-Origin:/m);
     // main-site pages are covered by the header rather than rewritten
     assert.ok(readFileSync(join(dir, "about.html"), "utf8").includes("index, follow"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the audit allows placeholders but rejects production URLs in them", () => {
+  const dir = fixture();
+  try {
+    applyPreviewIsolation(dir);
+    assert.deepEqual(auditPreviewIsolation(dir), []);
+    writeFileSync(join(dir, "sitemap.xml"), '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.sourcerating.com/</loc></url></urlset>');
+    writeFileSync(join(dir, "ads.txt"), "google.com, pub-4813203643604350, DIRECT");
+    writeFileSync(join(dir, "llms.txt"), "# comment\nhttps://www.sourcerating.com/about");
+    const problems = auditPreviewIsolation(dir);
+    for (const name of ["sitemap.xml", "ads.txt", "llms.txt"]) assert.ok(problems.some((p) => p.startsWith(name)), name);
+    rmSync(join(dir, "ads.txt"));
+    assert.ok(auditPreviewIsolation(dir).some((p) => p.startsWith("ads.txt") && p.includes("missing")));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

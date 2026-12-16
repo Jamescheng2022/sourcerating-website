@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { siteConfig } from "@/data/site-config";
+import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 
 // Everything under /studio stays out of search until the owner approves the
 // release. This covers the routes that have no locale layout above them
 // (/studio, /studio/privacy, /studio/credits, /studio/request); routes that set
 // their own metadata (demo, preview, admin, locale pages) repeat the same value.
+//
+// The root layout's openGraph carries og:url = the production home page. Pages
+// that do not set their own openGraph would inherit it, so the preview export
+// replaces it with a url-less object (N2); production builds keep the default.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
+  ...(STUDIO_PREVIEW_BUILD ? { openGraph: { siteName: siteConfig.name, type: "website" as const } } : {}),
 };
 
 const FONT_HREF =

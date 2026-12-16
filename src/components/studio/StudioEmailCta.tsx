@@ -1,34 +1,44 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Mail, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
 import { siteConfig } from "@/data/site-config";
+import { COMPANY_KEY, sanitizeCompany } from "@/lib/studio/company";
 
 // Launch CTA: the public candidate takes enquiries by ordinary email. There is
 // no form and no backend on this build, so nothing is posted, stored or
 // promised automatically. The subject is prefilled with the template the
 // visitor picked on the landing page (?template=...), resolved on the client
 // because static exports have no server searchParams.
+const noop = () => () => {};
+// Client-only reads through useSyncExternalStore (as StudioFeed does): the
+// server snapshot is "" so the static HTML and the first client render agree,
+// and no state is set from inside an effect.
+function readTemplateSlug(): string {
+  try {
+    return new URLSearchParams(window.location.search).get("template") ?? "";
+  } catch {
+    return "";
+  }
+}
+function readCompany(): string {
+  try {
+    // Company name typed in the template feed (session only, never sent anywhere).
+    return sanitizeCompany(window.sessionStorage.getItem(COMPANY_KEY));
+  } catch {
+    return "";
+  }
+}
+
 export function StudioEmailCta({ locale, privacyHref }: { locale: LocaleCode; privacyHref: string }) {
   const t = getDict(locale);
   const email = siteConfig.contact.email;
-  const [industry, setIndustry] = useState<string | null>(null);
-  const [company, setCompany] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      const slug = new URLSearchParams(window.location.search).get("template");
-      const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug);
-      setIndustry(tpl ? tpl.industryEn : null);
-      // Company name typed in the template feed (session only, never sent anywhere).
-      setCompany(window.sessionStorage.getItem("sr-studio-company"));
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const slug = useSyncExternalStore(noop, readTemplateSlug, () => "");
+  const industry = STUDIO_TEMPLATES.find((x) => x.slug === slug)?.industryEn ?? null;
+  const company = useSyncExternalStore(noop, readCompany, () => "") || null;
 
   const subject = ["Studio preview request", industry, company].filter(Boolean).join(" - ");
   const href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;

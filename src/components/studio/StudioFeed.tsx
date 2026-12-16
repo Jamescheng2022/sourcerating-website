@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { StyleTag } from "@/lib/studio/catalog";
-
-export const COMPANY_KEY = "sr-studio-company";
+import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 
 export type FeedCardKind = "home" | "mobile" | "tool" | "photo";
 
@@ -38,7 +37,7 @@ export interface FeedLabels {
 const noop = () => () => {};
 function readStored(): string {
   try {
-    return window.sessionStorage.getItem(COMPANY_KEY) || "";
+    return sanitizeCompany(window.sessionStorage.getItem(COMPANY_KEY));
   } catch {
     return "";
   }
@@ -67,9 +66,15 @@ function ChipRow({ "aria-label": label, children }: { "aria-label": string; chil
     sync();
     el.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
+    // The row itself can change size without a window resize (font loading,
+    // locale text, the controls grid reflowing), and so can the chips inside it.
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    observer?.observe(el);
+    for (const child of Array.from(el.children)) observer?.observe(child);
     return () => {
       el.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
+      observer?.disconnect();
     };
   }, []);
   return (
@@ -87,7 +92,9 @@ export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedL
   const company = typed ?? stored;
 
   function updateCompany(value: string) {
-    const clean = value.slice(0, 60);
+    // Keep what the visitor typed (including a space between words) but drop
+    // characters the demo pages would not accept anyway.
+    const clean = cleanCompanyInput(value);
     setCompany(clean);
     try {
       if (clean.trim()) window.sessionStorage.setItem(COMPANY_KEY, clean.trim());
@@ -112,7 +119,7 @@ export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedL
             onChange={(e) => updateCompany(e.target.value)}
             placeholder={labels.companyPh}
             autoComplete="organization"
-            maxLength={60}
+            maxLength={COMPANY_MAX}
             dir="auto"
           />
         </label>

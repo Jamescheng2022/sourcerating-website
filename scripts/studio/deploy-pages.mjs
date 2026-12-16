@@ -10,7 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { auditPreviewIsolation } from "./preview-isolation.mjs";
+import { auditPreviewIsolation, isPlaceholderBody } from "./preview-isolation.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
@@ -126,15 +126,16 @@ const branchUrl = `https://${branch}.${PROJECT}.pages.dev`;
 for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
   for (const [host, strict] of [[branchUrl, true], [url, false]]) {
     // No cache-busting query here: the point is what a crawler requesting the
-    // plain URL gets from the edge.
+    // plain URL gets from the edge. The new deployment keeps an empty
+    // placeholder at each path, so anything with production content is stale.
     const res = await fetch(`${host}${path}`, noStore);
     const served = res.ok && !/text\/html/i.test(res.headers.get("content-type") || "");
     if (!served) continue;
-    if (strict) fail(`${host}${path} is still served by the new deployment`);
-    console.warn(`deploy-pages: WARNING ${host}${path} is still served from Cloudflare's edge cache of an older deployment (X-Robots-Tag noindex applies; the new deployment no longer contains it)`);
+    if (isPlaceholderBody(path.slice(1), await res.text())) continue;
+    if (strict) fail(`${host}${path} still serves production content from the new deployment`);
+    console.warn(`deploy-pages: WARNING ${host}${path} is still served from Cloudflare's edge cache of an older deployment (X-Robots-Tag noindex applies; the new deployment only holds an empty placeholder)`);
   }
 }
-
 console.log("deploy-pages: verified launch candidate");
 console.log(`deploy-pages: desktop -> ${url}/studio/en`);
 console.log(`deploy-pages: request -> ${url}/studio/en/request`);
