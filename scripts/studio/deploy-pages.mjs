@@ -125,7 +125,9 @@ await poll("deployed page header", async () => {
 const branchUrl = `https://${branch}.${PROJECT}.pages.dev`;
 for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
   for (const [host, strict] of [[branchUrl, true], [url, false]]) {
-    const res = await fetch(`${host}${path}?v=${Date.now()}`, noStore);
+    // No cache-busting query here: the point is what a crawler requesting the
+    // plain URL gets from the edge.
+    const res = await fetch(`${host}${path}`, noStore);
     const served = res.ok && !/text\/html/i.test(res.headers.get("content-type") || "");
     if (!served) continue;
     if (strict) fail(`${host}${path} is still served by the new deployment`);
