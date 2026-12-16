@@ -98,14 +98,40 @@ if (!html.includes(`mailto:${EMAIL}`)) fail("deployed page has no email CTA");
 if (!/name="robots"[^>]*noindex/i.test(html)) fail("deployed page is not noindex");
 if (html.includes('name="products"')) fail("deployed page still contains the intake form");
 
-// Live isolation checks: robots.txt, the production-only files and the header.
-const robots = await fetch(`${url}/robots.txt`, { headers: { "cache-control": "no-store" } });
-if (!robots.ok || !/^Disallow:\s*\/\s*$/m.test(await robots.text())) fail("deployed robots.txt does not disallow everything");
-for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
-  const res = await fetch(`${url}${path}`, { headers: { "cache-control": "no-store" } });
-  if (res.ok && !/text\/html/i.test(res.headers.get("content-type") || "")) fail(`deployed ${path} is still served`);
+// Live isolation checks. The stable *.pages.dev host sits behind Cloudflare's
+// edge cache, which can keep serving files of the previous deployment (even
+// removed ones such as sitemap.xml) for a while. So: robots.txt and the header
+// must converge on the stable host (polled), while "production-only files are
+// gone" is asserted on the branch alias, which always reflects this upload, and
+// only warned about on the stable host.
+const noStore = { headers: { "cache-control": "no-store" } };
+async function poll(label, check, tries = 18, delayMs = 5000) {
+  let last = "";
+  for (let i = 0; i < tries; i++) {
+    last = await check();
+    if (!last) return;
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  fail(`${label}: ${last}`);
 }
-if (!/noindex/i.test(check.headers.get("x-robots-tag") || "")) fail("deployed page has no X-Robots-Tag: noindex header");
+await poll("deployed robots.txt", async () => {
+  const res = await fetch(`${url}/robots.txt?v=${Date.now()}`, noStore);
+  return res.ok && /^Disallow:\s*\/\s*$/m.test(await res.text()) ? "" : "does not disallow everything";
+});
+await poll("deployed page header", async () => {
+  const res = await fetch(`${url}/studio/en/request?v=${Date.now()}`, noStore);
+  return /noindex/i.test(res.headers.get("x-robots-tag") || "") ? "" : "no X-Robots-Tag: noindex header";
+});
+const branchUrl = `https://${branch}.${PROJECT}.pages.dev`;
+for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
+  for (const [host, strict] of [[branchUrl, true], [url, false]]) {
+    const res = await fetch(`${host}${path}?v=${Date.now()}`, noStore);
+    const served = res.ok && !/text\/html/i.test(res.headers.get("content-type") || "");
+    if (!served) continue;
+    if (strict) fail(`${host}${path} is still served by the new deployment`);
+    console.warn(`deploy-pages: WARNING ${host}${path} is still served from Cloudflare's edge cache of an older deployment (X-Robots-Tag noindex applies; the new deployment no longer contains it)`);
+  }
+}
 
 console.log("deploy-pages: verified launch candidate");
 console.log(`deploy-pages: desktop -> ${url}/studio/en`);
