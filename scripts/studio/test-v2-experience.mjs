@@ -54,8 +54,8 @@ test("V2-2: build and deploy scripts require and verify the v2 experience", () =
   assert.match(pkg.scripts["test:studio"], /test-v2-experience\.mjs/);
 });
 
-test("V2-3: Apple-style light tokens: #F5F5F7 canvas, #FFFFFF cards, no dark theme", () => {
-  assert.match(css, /--v2-bg:#f5f5f7/i);
+test("V2-3: SR Studio daylight tokens: #F6F4EF canvas, #FFFFFF cards, no dark theme", () => {
+  assert.match(css, /--v2-bg:#f6f4ef/i);
   assert.match(css, /--v2-card:#fff;/i);
   assert.match(css, /\.v2-card\{[^}]*background:var\(--v2-card\)/);
   assert.match(css, /\.ws-page\.v2\{[^}]*background:var\(--v2-bg\)/);
@@ -223,7 +223,7 @@ test("V2-12: the payment and scope notes reach the pricing view as one collapsed
 
 test("V2-13: no hard-coded visible English: every label comes from the 13 locale dictionaries", () => {
   for (const [name, src] of [["V2Experience", exp], ["V2AiBody", ai]]) {
-    const literals = [...src.matchAll(/>\s*([A-Za-z][A-Za-z .,'&-]*[A-Za-z])\s*</g)].map((m) => m[1]).filter((t) => t !== "S." && t !== "SourceRating Studio");
+    const literals = [...src.matchAll(/>\s*([A-Za-z][A-Za-z .,'&-]*[A-Za-z])\s*</g)].map((m) => m[1]).filter((t) => !["S.", "SR", "Studio", "SourceRating Studio"].includes(t)); // the brand name is not copy
     assert.deepEqual(literals, [], `${name} has literal text between tags`);
     assert.doesNotMatch(src.replace('aria-label="SourceRating Studio"', ""), /(?:placeholder|aria-label|title)="[A-Za-z]/, `${name} has a literal attribute label`);
   }
@@ -278,7 +278,7 @@ test("V2-16: the existing calculators are reused (not forked) and keep their LTR
   const tool = read("src/components/studio/DemoTool.tsx");
   assert.match(tool, /export function DemoTool\(/);
   assert.match(tool, /<bdi dir="ltr" className="dt-ltr">/);
-  assert.match(css, /--dt-accent:#0071e3/);
+  assert.match(css, /--dt-accent:#1d5fd6/);
   assert.match(css, /\.v2 \.dt\{/);
 });
 

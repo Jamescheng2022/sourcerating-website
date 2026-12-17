@@ -43,7 +43,7 @@ test("R25-1: a ticked box is solid blue with a white tick, a chosen radio a blue
   assert.match(rule(".v2-ex-radio::after"), /background:var\(--v2-blue\)/, "a solid blue dot");
   assert.match(rule(".v2-ex-item input:checked+.v2-ex-radio::after"), /scale\(1\)/);
   assert.match(rule(".v2-ex-radio svg"), /display:none/, "radios show a dot, never a tick");
-  assert.match(css, /\.v2-ex-item input:checked\{background:#0071e30f\}/, "the chosen row takes a faint blue wash");
+  assert.match(css, /\.v2-ex-item input:checked\{background:rgba\(29,95,214,\.06\)\}/, "the chosen row takes a faint blue wash");
   assert.doesNotMatch(css, /:has\(/, "no :has() dependency");
   // Every tick box and radio in the views uses the one pair of classes (checkboxes, mailbox, web address).
   assert.match(pricing, /className="v2-ex-box" aria-hidden="true"/);

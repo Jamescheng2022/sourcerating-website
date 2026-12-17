@@ -74,7 +74,7 @@ test("R24-2: the bundle saving appears only with brochure and video together, as
   assert.equal(formatUsd(890), "$890");
   assert.equal(formatPrice(8.5), "$8.50");
   assert.match(pricing, /data-bundle=""/);
-  assert.match(css, /\.v2-bundle\{[^}]*#e8f6ed/, "the saving is green");
+  assert.match(css, /\.v2-bundle\{[^}]*rgba\(182,146,104/, "the package saving takes the oak detail colour");
 });
 
 test("R24-3: yearly care is shown beside the one-time total, never inside it; AI adds nothing", () => {

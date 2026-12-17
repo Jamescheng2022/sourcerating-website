@@ -188,12 +188,12 @@ test("N-10: the site header and footer are hidden without :has()", () => {
   assert.match(layout, /body>\.editorial-header,body>\.editorial-footer\{display:none\}/);
   assert.match(layout, /<style>\{HIDE_SITE_CHROME\}<\/style>/);
   // v2: background and scroll lock are classes on <html>, set from the component.
-  assert.match(css, /html\.v2-on\{background:#f5f5f7\}/);
+  assert.match(css, /html\.v2-on\{background:#f6f4ef\}/);
   assert.match(css, /html\.v2-lock\{overflow:hidden\}/);
   assert.match(exp, /classList\.add\("v2-on"\)/);
   assert.match(exp, /classList\.toggle\("v2-lock", sheetOpen\)/);
   assert.match(exp, /classList\.remove\("v2-on", "v2-lock"\)/);
-  assert.match(read("src/app/studio/[locale]/v2/page.tsx"), /html\{background:#f5f5f7\}/, "canvas colour before hydration");
+  assert.match(read("src/app/studio/[locale]/v2/page.tsx"), /html\{background:#f6f4ef\}/, "canvas colour before hydration");
 });
 
 test("N-11: isolation is unchanged: noindex, preview-only deploy, no external URLs added", () => {

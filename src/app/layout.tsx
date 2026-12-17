@@ -35,7 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <meta name="google-adsense-account" content="ca-pub-4813203643604350" />
-        <link rel="icon" href="/brand/source-rating-mark.svg" type="image/svg+xml" />
+        {/* The Studio preview export takes its tab icon from the Studio layout (SR Studio mark). */}
+        {STUDIO_STATIC_EXPORT !== "true" && <link rel="icon" href="/brand/source-rating-mark.svg" type="image/svg+xml" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(generateOrganizationSchema()) }} />
       </head>
       <body className="font-sans antialiased">

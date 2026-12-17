@@ -29,7 +29,12 @@ export function localePath(pathname: string, target: LocaleCode): string {
 // not the screen), and the bar's descendant rules (`.v2-bar ul` is a flex row,
 // `.v2-bar button` a 11px column with hidden overflow, `.v2-bar li` shares one row)
 // squeezed the 13 languages into 13 sliver columns, leaving only the tick visible.
-export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "nav" }: { locale: LocaleCode; searchLabel: string; selectLabel: string; variant?: "nav" | "bar" }) {
+// `brand` is the SR Studio v2 palette (graphite text, daylight surface, cobalt selection); the
+// default keeps the classic Studio pages exactly as they were.
+export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "nav", brand = false }: { locale: LocaleCode; searchLabel: string; selectLabel: string; variant?: "nav" | "bar"; brand?: boolean }) {
+  const pal = brand
+    ? { surface: "#FDFCF9", text: "#18202A", line: "rgba(24, 32, 42, 0.16)", pick: "rgba(29, 95, 214, 0.08)", pickText: "#1D5FD6" }
+    : { surface: "#fff", text: "#14202b", line: "#d8dee4", pick: "#eef3f6", pickText: "#14202b" };
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -71,15 +76,15 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "na
   const popup = (
     <div
       ref={popRef}
-      className="st-lang-pop"
+      className={brand ? "st-lang-pop v2-lang-pop" : "st-lang-pop"}
       dir={localeDir(locale)}
       style={
         variant === "bar"
-          ? { position: "fixed", insetInline: 12, bottom: "calc(76px + env(safe-area-inset-bottom))", maxWidth: 420, marginInline: "auto", background: "#fff", color: "#14202b", borderRadius: 16, boxShadow: "0 -8px 40px #0007", padding: 10, zIndex: 80, boxSizing: "border-box" }
-          : { position: "absolute", insetInlineEnd: 0, top: "calc(100% + 8px)", width: 280, maxWidth: "86vw", background: "#fff", color: "#14202b", borderRadius: 14, boxShadow: "0 24px 50px #0006", padding: 10, zIndex: 60, boxSizing: "border-box" }
+          ? { position: "fixed", insetInline: 12, bottom: "calc(76px + env(safe-area-inset-bottom))", maxWidth: 420, marginInline: "auto", background: pal.surface, color: pal.text, borderRadius: 16, boxShadow: "0 -8px 40px #0007", padding: 10, zIndex: 80, boxSizing: "border-box" }
+          : { position: "absolute", insetInlineEnd: 0, top: "calc(100% + 8px)", width: 280, maxWidth: "86vw", background: pal.surface, color: pal.text, borderRadius: 14, boxShadow: "0 24px 50px #0006", padding: 10, zIndex: 60, boxSizing: "border-box" }
       }
     >
-      <label style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #d8dee4", borderRadius: 99, padding: "8px 12px", marginBottom: 8 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, border: `1px solid ${pal.line}`, borderRadius: 99, padding: "8px 12px", marginBottom: 8 }}>
         <Search size={15} aria-hidden />
         <input
           value={query}
@@ -97,7 +102,7 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "na
               role="option"
               aria-selected={l.code === locale}
               onClick={() => go(l.code)}
-              style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10, width: "100%", textAlign: "start", padding: "11px 12px", borderRadius: 9, border: 0, background: l.code === locale ? "#eef3f6" : "transparent", color: "#14202b", cursor: "pointer", fontSize: 15, fontWeight: 500, lineHeight: 1.3, minHeight: 44, overflow: "visible" }}
+              style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10, width: "100%", textAlign: "start", padding: "11px 12px", borderRadius: 9, border: 0, background: l.code === locale ? pal.pick : "transparent", color: l.code === locale ? pal.pickText : pal.text, cursor: "pointer", fontSize: 15, fontWeight: 500, lineHeight: 1.3, minHeight: 44, overflow: "visible" }}
             >
               <span lang={l.code} dir={RTL_LOCALES.includes(l.code) ? "rtl" : "ltr"} style={{ flex: 1, minWidth: 0 }}>{l.native}</span>
               {l.code === locale ? <Check size={16} aria-hidden /> : null}

@@ -33,7 +33,7 @@ export default async function StudioV2Page({ params }: { params: Promise<{ local
   if (!isLocale(locale)) notFound();
   return (
     <>
-      <style>{"html{background:#f5f5f7}"}</style>
+      <style>{"html{background:#f6f4ef}"}</style>
       <StudioV2 locale={locale as LocaleCode} />
     </>
   );

@@ -13,11 +13,17 @@ import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 // replaces it with a url-less object (N2); production builds keep the default.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
+  // The SR Studio mark (public/brand/sr-studio-mark.svg) is the tab icon of every Studio route.
+  icons: { icon: [{ url: "/brand/sr-studio-mark.svg", type: "image/svg+xml" }] },
   ...(STUDIO_PREVIEW_BUILD ? { openGraph: { siteName: siteConfig.name, type: "website" as const } } : {}),
 };
 
+// Brand type: Plus Jakarta Sans (headings), Inter (text), IBM Plex Mono (prices and figures).
+// Loaded as a plain stylesheet at run time, never fetched by `next build`, so an offline or
+// restricted build cannot fail on it; every CSS font stack has a system fallback, so a blocked
+// font request only means the system font is shown.
 const FONT_HREF =
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap";
 
 // The editorial site's header and footer are children of <body>; Studio pages
 // have their own chrome. A plain rule (not :has(), which older and in-app

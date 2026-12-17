@@ -9,6 +9,7 @@ import { localeDir } from "@/lib/studio/i18n";
 import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
+import { SrStudioMark } from "./SrStudioMark";
 import type { TemplateSlug } from "@/lib/studio/core";
 import type { V2Props } from "./types";
 import { V2Enquiry } from "./V2Enquiry";
@@ -180,8 +181,11 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
       <header className="v2-top">
         <div className="v2-top-in">
           <Link href={v2Path(locale)} prefetch={false} className="v2-logo" aria-label="SourceRating Studio">
-            <span className="v2-logo-mark" aria-hidden="true">S.</span>
-            <span className="v2-logo-word">SourceRating Studio</span>
+            <SrStudioMark size={34} className="v2-logo-mark" />
+            <span className="v2-logo-word" aria-hidden="true">
+              <span className="v2-logo-sr">SR</span>
+              <span className="v2-logo-studio">Studio</span>
+            </span>
           </Link>
           <div className="v2-top-actions">
             <button type="button" className="v2-btn" onClick={openAi} aria-haspopup="dialog">
@@ -192,7 +196,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
               <Tag size={17} aria-hidden="true" />
               {copy.pricing.title}
             </button>
-            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} />
+            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} brand />
             <button type="button" className="v2-btn v2-btn-primary" onClick={() => openEnquiry()} aria-haspopup="dialog">
               {copy.enquire}
             </button>
@@ -276,7 +280,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
             </button>
           </li>
           <li>
-            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" />
+            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" brand />
           </li>
           <li className="v2-bar-primary">
             <button type="button" onClick={() => openEnquiry()} aria-haspopup="dialog">

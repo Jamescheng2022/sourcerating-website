@@ -120,9 +120,9 @@ test("R26-7: dock CSS: corner pill, mirrored in RTL, above the phone bar, never 
   assert.match(base, /border-radius:99px/);
   assert.match(base, /backdrop-filter/);
   assert.doesNotMatch(css.slice(at, css.indexOf(".has-dock>footer", at)), /\bright:|\bleft:/, "logical properties only, so RTL mirrors");
-  assert.match(css, /\.v2-dock\[data-tone="light"\]\{[^}]*#0f172a/, "dark frosted pill on light templates");
-  assert.match(css, /\.v2-dock\[data-tone="dark"\]\{[^}]*#fff/, "white frosted pill on dark templates");
-  assert.match(css, /\.v2-dock a\.v2-dock-enquire\{background:#0071e3/, "Enquire is the brand blue");
+  assert.match(css, /\.v2-dock\[data-tone="light"\]\{[^}]*rgba\(24,32,42/, "graphite frosted pill on light templates");
+  assert.match(css, /\.v2-dock\[data-tone="dark"\]\{[^}]*rgba\(246,244,239/, "daylight frosted pill on dark templates");
+  assert.match(css, /\.v2-dock a\.v2-dock-enquire\{background:#1d5fd6/, "Enquire is the brand cobalt");
   assert.match(css, /min-height:44px/, "touch targets");
   assert.match(css, /@media\(max-width:768px\)\{\s*\.v2-dock\{bottom:calc\(var\(--demo-nav-h\) \+ 12px \+ env\(safe-area-inset-bottom\)\)\}/, "above the four-item bar on phones and tablets");
   assert.match(css, /\.ws-page\{--demo-nav-h:66px\}/);
