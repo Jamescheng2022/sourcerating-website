@@ -11,6 +11,8 @@ import { getExt } from "@/lib/studio/ext-i18n";
 import { FEED_ORDER, FEED_PHOTO, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, TOOL_PALETTE, TOOL_READOUT, industryLabel, styleLabel } from "@/lib/studio/catalog";
 import { StudioFeed, type FeedCard, type FeedCardKind, type FeedLabels } from "./StudioFeed";
 import { StudioPricing } from "./StudioPricing";
+import { StudioGrowth } from "./StudioGrowth";
+import { getGrowth } from "@/lib/studio/growth-i18n";
 
 // Feed cards, interleaved so neighbouring columns mix templates and shapes.
 const KIND_ROTATION: FeedCardKind[][] = [
@@ -57,6 +59,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
   const prefix = `/studio/${locale}`;
   const email = siteConfig.contact.email;
   const ext = getExt(locale);
+  const growth = getGrowth(locale);
   const cards = buildCards(locale, prefix);
   const feedLabels: FeedLabels = {
     fStyle: ext.fStyle,
@@ -119,7 +122,14 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
       <section id="templates" className="st-section st-feed-sec">
         <div className="st-wrap">
           <h2 className="st-h2">{ext.feedTitle}</h2>
+          <p className="st-feed-lead">{growth.feedLead}</p>
           <StudioFeed cards={cards} labels={feedLabels} />
+        </div>
+      </section>
+
+      <section id="platform" className="st-section">
+        <div className="st-wrap">
+          <StudioGrowth g={growth} />
         </div>
       </section>
 

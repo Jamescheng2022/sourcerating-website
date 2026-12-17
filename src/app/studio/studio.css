@@ -594,3 +594,25 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .dt-result.dt-result-wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr))}
 .dt-eff{font-size:13px;font-weight:800;color:var(--dt-accent);direction:ltr;unicode-bidi:isolate}
 .dt-field input[aria-invalid="true"]{border-color:var(--dt-accent);outline:1px solid var(--dt-accent)}
+
+/* ---- Growth section: Management Console, AI Smart Support, demo video slot (R16) ---- */
+.st-feed-lead{max-width:760px;color:#4c5a66;font-size:16px;line-height:1.55;margin:-6px 0 18px}
+.sg-lead{max-width:760px;color:#4c5a66;font-size:17px;line-height:1.6;margin:-4px 0 22px}
+.sg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+.sg-card{background:#fff;border:1px solid #0a1c2e1f;border-radius:14px;padding:20px 18px}
+.sg-card svg{color:#c39a5b}
+.sg-card h3{font-size:18px;font-weight:800;margin:12px 0 6px;line-height:1.25}
+.sg-card p{color:#4c5a66;font-size:14.5px;line-height:1.6}
+.sg-video{margin:26px 0 0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center}
+.sg-video video,.sg-video-slot{width:100%;aspect-ratio:16/9;border-radius:14px;background:#0a1c2e;display:block;object-fit:cover}
+.sg-video-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#dbe5ee;border:1px solid #0a1c2e}
+.sg-play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#c39a5b;color:#0a1c2e}
+.sg-soon{font-size:14px;font-weight:700;letter-spacing:.02em}
+.sg-video figcaption{display:flex;flex-direction:column;gap:6px}
+.sg-video figcaption strong{font-size:18px;font-weight:800}
+.sg-video figcaption span{color:#4c5a66;font-size:15px;line-height:1.6}
+.sg-sow{margin-top:26px}
+@media(max-width:1024px){.sg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sg-video{grid-template-columns:1fr;gap:12px}}
+@media(max-width:560px){.sg-grid{grid-template-columns:1fr}.sg-lead{font-size:16px}}
+[dir="rtl"] .sg-soon{letter-spacing:0}
