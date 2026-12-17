@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
-import { EMPTY_CART, type CartState } from "@/lib/studio/cart";
-import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
+import { cartHasChoices, EMPTY_CART, type CartState } from "@/lib/studio/cart";
+import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany, withCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
 import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
@@ -28,8 +28,15 @@ type Sheet = V2Target | null;
 const V2_SHEET_STATE = "v2Sheet";
 
 const noop = () => () => {};
+// The company name the visitor typed: kept in the session, and also carried in `?company=`
+// by links from the full sample site, so it survives a new tab or blocked storage.
 function readStored(): string {
   try {
+    const fromUrl = sanitizeCompany(new URLSearchParams(window.location.search).get("company"));
+    if (fromUrl) {
+      try { window.sessionStorage.setItem(COMPANY_KEY, fromUrl); } catch { /* storage unavailable */ }
+      return fromUrl;
+    }
     return sanitizeCompany(window.sessionStorage.getItem(COMPANY_KEY));
   } catch {
     return "";
@@ -331,10 +338,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           <button type="button" className="v2-btn v2-btn-quiet" onClick={closeSheet}>
             {copy.close}
           </button>
-          <button type="button" className="v2-btn" onClick={() => openEnquiry(card.slug)} aria-haspopup="dialog">
-            {copy.enquire}
-          </button>
-          <a href={card.sampleHref} className="v2-btn v2-btn-primary">
+          <a href={withCompany(card.sampleHref, name)} className="v2-btn v2-btn-primary" data-open-sample="">
             {copy.open}
             <ArrowUpRight size={17} aria-hidden="true" className="v2-flip" />
           </a>
@@ -370,7 +374,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
 
       <V2Sheet open={enquiryOpen} onClose={closeSheet} labelledBy="v2-enquiry-title" className="v2-menu v2-view">
         <header className="v2-sh-head">
-          <h2 id="v2-enquiry-title">{copy.enquiry.title}</h2>
+          <h2 id="v2-enquiry-title">{cartHasChoices(cart) ? cartCopy.ask : copy.enquiry.title}</h2>
           <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
             <X size={20} aria-hidden="true" />
           </button>

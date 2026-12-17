@@ -114,8 +114,8 @@ test("V2-7: tapping the centre card opens its detail sheet; a side card slides t
   assert.match(exp, /function stepDetail\(delta: number\)/);
   assert.match(exp, /goTo\(next, false\)/);
   // The full demo keeps the typed company name.
-  assert.match(exp, /<a href=\{card\.sampleHref\} className="v2-btn v2-btn-primary">/, "the full sample is a v2 sub-route");
-  assert.match(exp, /onClick=\{\(\) => openEnquiry\(card\.slug\)\}/, "enquiry opens in a sheet, preselected");
+  assert.match(exp, /<a href=\{withCompany\(card\.sampleHref, name\)\} className="v2-btn v2-btn-primary" data-open-sample="">/, "the full sample is a v2 sub-route that carries the company name");
+  assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug\)\}/, "the quote button opens the enquiry sheet, preselected");
   assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
   assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
   assert.equal(withCompany("/x", ""), "/x");

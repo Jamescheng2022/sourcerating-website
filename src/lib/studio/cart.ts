@@ -20,6 +20,9 @@ export const PRICES = {
   care: 390, // per year, optional
 } as const;
 
+// The base price already includes this many languages (the main one plus Chinese, free at
+// launch). The language steppers count the languages ADDED beyond them: the 3rd and onward.
+export const INCLUDED_LANGS = 2;
 export const MAX_EXTRA_LANGS = 5;
 
 export const EMAIL_CHOICES = ["none", "forward", "full"] as const;
@@ -108,6 +111,15 @@ export function computeCart(cart: CartState): CartTotals {
   return { lines, oneTime, yearly, firstYear: oneTime + yearly, bundleSaving };
 }
 
+/** True when the visitor chose anything beyond the starting price (an add-on, a mailbox, a web address, care, a notice). */
+export function cartHasChoices(cart: CartState): boolean {
+  const { langCommon, langRtl } = clampLangs(cart.langCommon, cart.langRtl);
+  return (
+    cart.pages || langCommon > 0 || langRtl > 0 || cart.brochure || cart.video ||
+    cart.email !== "none" || cart.domain.mode !== "later" || cart.care || cart.aiNotify
+  );
+}
+
 /** `$1,230`. Latin digits and comma grouping, the same on the server and in every browser. */
 export function formatUsd(amount: number): string {
   const abs = Math.abs(Math.round(amount)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -188,10 +200,10 @@ export function chosenDomain(domain: DomainChoice): string {
 
 // The studio inbox reads the mail, so every label here is English whatever the page language is.
 export const CART_LINE_EN: Record<CartLineKey, string> = {
-  base: "Website (1 language, up to 5 pages)",
+  base: "Website (2 languages incl. Chinese free at launch, up to 5 pages)",
   pages: "More pages and product catalogue (up to 12 pages)",
-  langCommon: "Extra common languages",
-  langRtl: "Extra Arabic / right-to-left languages",
+  langCommon: "Extra common languages (3rd and further)",
+  langRtl: "Extra Arabic / right-to-left languages (3rd and further)",
   brochure: "Company brochure PDF (8-12 pages)",
   video: "60-second promo video MP4",
   bundle: "Bundle savings (brochure + video)",
