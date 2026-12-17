@@ -106,9 +106,22 @@
 .dc-exit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 20px;background:#101613;color:#cfe3d8;font-size:12px}
 .dc-exit a{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:#fff}
 .dc-exit-links{display:inline-flex;align-items:center;gap:14px}
-.dc-exit a.dc-exit-enquire{display:inline-flex;align-items:center;min-height:30px;padding:0 16px;border-radius:99px;background:#0071e3;color:#fff;font-size:13px;text-decoration:none}
-.dc-exit a.dc-exit-enquire:hover{background:#0077ed}
-@media(max-width:768px){.dc-exit a.dc-exit-enquire{display:none}}
+/* Floating Studio dock of the v2 sample: back to the deck + the one blue Enquire action. Not part of the template's own menu. */
+.ws-page{--demo-nav-h:66px}
+.mx-glass{--demo-nav-h:76px}
+.v2-dock{position:fixed;inset-inline-end:20px;bottom:20px;z-index:75;display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+.v2-dock[data-tone="light"]{background:#0f172ad9;color:#fff;border:1px solid #ffffff38;box-shadow:0 12px 32px #0f172a59,0 2px 6px #0f172a40}
+.v2-dock[data-tone="dark"]{background:#ffffffe6;color:#0f172a;border:1px solid #0f172a24;box-shadow:0 12px 32px #00000099,0 0 0 1px #ffffff40}
+.v2-dock a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;color:inherit}
+.v2-dock a:focus-visible{outline:2px solid #4da3ff;outline-offset:2px}
+.v2-dock a.v2-dock-enquire{background:#0071e3;color:#fff;padding:0 20px}
+.v2-dock a.v2-dock-enquire:hover{background:#0077ed}
+.v2-dock a.v2-dock-back:hover{background:#7f8ea32e}
+.has-dock>footer{padding-bottom:84px}
+@media(max-width:768px){
+  .v2-dock{bottom:calc(var(--demo-nav-h) + 12px + env(safe-area-inset-bottom))}
+  .has-ab.has-dock>footer{padding-bottom:calc(var(--demo-nav-h) + 76px + env(safe-area-inset-bottom))}
+}
 .dc-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;max-width:1180px;margin:auto}
 .dc-brand{font-weight:900;font-size:20px;letter-spacing:-.03em;line-height:1.1}
 .dc-brand small{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;opacity:.75;text-transform:uppercase}

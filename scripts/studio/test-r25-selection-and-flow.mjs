@@ -1,6 +1,6 @@
 // Regression tests for round 25 (phone screenshots of the v2 pricing view):
 //  1. ticked boxes and chosen radios must look chosen (solid blue + white tick / ring + dot),
-//  2. the starting price includes 2 languages (Chinese free at launch); extra ones start at the 3rd,
+//  2. the starting price includes local language + English + free Chinese (2-3 languages); extras are "more languages",
 //  3. the template preview offers only Close and Open; the full sample has an Enquire action that
 //     leads back to #enquire for the same template and keeps the company name,
 //  4. the company name shown in the preview picture no longer covers the picture's own captions.
@@ -10,14 +10,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LOCALE_CODES } from "../../src/lib/studio/i18n.ts";
 import { CART_LOCALES, getCart } from "../../src/lib/studio/cart-i18n.ts";
-import { EMPTY_CART, INCLUDED_LANGS, PRICES, cartHasChoices, computeCart, enquiryMailto, formatUsd } from "../../src/lib/studio/cart.ts";
+import { EMPTY_CART, INCLUDED_LANGS_MAX, INCLUDED_LANGS_MIN, PRICES, cartHasChoices, computeCart, enquiryMailto, formatUsd } from "../../src/lib/studio/cart.ts";
 import { COMPANY_KEY, withCompany } from "../../src/lib/studio/company.ts";
 import { hashFor, v2Path } from "../../src/lib/studio/v2.ts";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
 const css = read("src/app/studio/v2.css");
-const studioCss = read("src/app/studio/studio.css");
 const exp = read("src/components/studio/v2/V2Experience.tsx");
 const pricing = read("src/components/studio/v2/V2Pricing.tsx");
 const domainUi = read("src/components/studio/v2/V2Domain.tsx");
@@ -67,40 +66,42 @@ test("R25-2: the language steppers are centred, uncrowded and at least 40px", ()
 
 // ---- 2. Two languages included -----------------------------------------------------
 
-test("R25-3: $890 includes 2 languages; the 3rd and further languages add $120 / $150 each", () => {
-  assert.equal(INCLUDED_LANGS, 2);
+test("R25-3: $890 includes 2-3 languages; every added language is $120 / $150 each", () => {
+  assert.equal(INCLUDED_LANGS_MIN, 2);
+  assert.equal(INCLUDED_LANGS_MAX, 3);
   assert.equal(PRICES.base, 890);
   assert.equal(total({}), 890);
-  assert.equal(total({ langCommon: 1 }), 1010, "890 + the 3rd language $120");
-  assert.equal(total({ langRtl: 1 }), 1040, "an Arabic / right-to-left 3rd language is $150");
+  assert.equal(total({ langCommon: 1 }), 1010, "890 + one added common language $120");
+  assert.equal(total({ langRtl: 1 }), 1040, "an added Arabic / right-to-left language is $150");
   assert.equal(total({ brochure: true, video: true }), 1230, "890 + 190 + 250 - 100");
   assert.equal(total({ brochure: true, video: true, langCommon: 1 }), 1350);
   assert.equal(formatUsd(total({ pages: true })), "$1,140");
 });
 
-test("R25-4: all 13 languages say 2 languages are included and name the 3rd language as the first extra", () => {
+test("R25-4: all 13 languages say local language + English + free Chinese (2-3 languages) and offer 'more languages'", () => {
   const en = getCart("en");
-  assert.match(en.inc1, /^2 languages \(Chinese included free at launch\)$/);
-  assert.match(en.langName, /3rd\+ language/);
-  assert.doesNotMatch(en.langCommon, /Chinese/, "Chinese is included, so it is not offered as an extra");
-  assert.match(getCart("zh").inc1, /2 种语言.*首发期赠送中文/);
-  assert.match(getCart("zh").langName, /第 3 种/);
+  assert.equal(en.inc1, "Local language + English, plus Chinese free (2–3 languages)");
+  assert.equal(en.langName, "Add more languages (beyond those included)");
+  assert.doesNotMatch(en.langCommon, /Chinese|English/, "Chinese and English are included, so they are not offered as extras");
+  assert.match(getCart("zh").inc1, /默认本地语言 \+ 英语.*另附送中文.*2–3 种语言/);
+  assert.equal(getCart("zh").langName, "增加更多语言（超出已含语言）");
   assert.equal(CART_LOCALES.length, 13);
   for (const code of LOCALE_CODES) {
     const d = getCart(code);
-    assert.match(d.inc1, /[2۲]|لغتان/, `${code}: inc1 names two languages`);
-    assert.ok(d.inc1.length > 12, `${code}: inc1 also says Chinese is free at launch`);
-    assert.match(d.langName, /[3۳]|ثالثة|سوم|тий|3-й|ภาษาที่ 3|3\.º|3e|3\.|ke-3|thứ 3|3\.er|تیسری/u, `${code}: langName starts at the 3rd language`);
+    assert.ok(/[2۲]/.test(d.inc1) && /[3۳]/.test(d.inc1), `${code}: inc1 states the 2-3 range`);
+    assert.match(d.inc1, /\+/, `${code}: inc1 reads local language + English`);
+    assert.ok(d.inc1.length > 30, `${code}: inc1 also says Chinese is free at launch`);
+    assert.doesNotMatch(d.langName, /[3۳]|ثالثة|سوم|тий|3-й|ภาษาที่ 3|3\.º|\b3e\b|ke-3|thứ 3|3\.er|تیسری|第 3/u, `${code}: langName no longer starts "from the 3rd"`);
     assert.doesNotMatch(d.inc1, /\bRTL\b/);
     assert.doesNotMatch(d.langName + d.langCommon + d.langRtl, /\bRTL\b/, `${code}: no RTL abbreviation in the page copy`);
   }
 });
 
-test("R25-5: the enquiry mail states the 2 included languages and the 3rd-onward extras, in English", () => {
+test("R25-5: the enquiry mail states the included languages and the extras beyond them, in English", () => {
   const href = enquiryMailto({ email: "studio@example.test", industryEn: "Trading", company: "anthai", cart: cart({ langCommon: 1 }) });
   const body = new URL(href.replace("mailto:", "mailto://")).searchParams.get("body");
-  assert.ok(body.includes("- Website (2 languages incl. Chinese free at launch, up to 5 pages): USD 890"));
-  assert.ok(body.includes("- Extra common languages (3rd and further): USD 120"));
+  assert.ok(body.includes("- Base website (local language + English + free Chinese at launch, 2-3 languages, up to 5 pages): USD 890"));
+  assert.ok(body.includes("- Extra common languages (beyond those included): USD 120"));
   assert.ok(body.includes("One-time estimate: USD 1,010"));
 });
 
@@ -121,18 +122,14 @@ test("R25-6: the template preview offers only Close and Open; Enquire is not the
   assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2);
 });
 
-test("R25-7: the full sample has an Enquire action (bottom bar and desktop strip) for the same template", () => {
-  assert.match(demo, /import \{ V2SampleEnquire \} from "\.\/v2\/V2SampleEnquire"/);
-  // Bottom bar: Enquire is the highlighted item of the v2 sample, next to the Studio exit.
-  assert.match(demo, /key: "enquire",\s*label: dict\.dEnquire,\s*primary: true/);
+test("R25-7: the full sample has one Enquire action (the floating dock) for the same template", () => {
+  assert.match(demo, /import \{ V2SampleDock \} from "\.\/v2\/V2SampleEnquire"/);
   assert.match(demo, /current: section === "contact", primary: !v2/);
-  assert.equal((demo.match(/<V2SampleEnquire href=\{enquireHref\}/g) ?? []).length, 2, "bottom bar and top strip");
+  assert.equal((demo.match(/<V2SampleDock\b/g) ?? []).length, 1, "one dock, no second Enquire in the bar or the top strip");
   // The link goes to the v2 enquiry for this template.
   assert.match(demo, /const enquireHref = v2 \? v2Path\(locale\) \+ hashFor\(\{ kind: "enquiry", slug: tpl\.slug \}\)/);
   assert.equal(hashFor({ kind: "enquiry", slug: "trading" }), "#enquire-trading");
   assert.equal(v2Path("fr") + hashFor({ kind: "enquiry", slug: "trading" }), "/studio/fr/v2#enquire-trading");
-  // The strip's button is for wide screens; the phone bar carries it below 769px.
-  assert.match(studioCss, /@media\(max-width:768px\)\{\.dc-exit a\.dc-exit-enquire\{display:none\}\}/);
   assert.equal((read("src/lib/studio/i18n.ts").match(/\bdEnquire:/g) ?? []).length, LOCALE_CODES.length + 1, "the short Enquire word exists in all 13 languages (plus its type)");
 });
 

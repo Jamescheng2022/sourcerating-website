@@ -58,6 +58,7 @@ export function V2Enquiry({
     industryEn: chosen.industryEn,
     company,
     cart,
+    locale,
     styleEn: cart.styleTag ? styleNamesEn[cart.styleTag as StyleTag] ?? "" : "",
   });
 

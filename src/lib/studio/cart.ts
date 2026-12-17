@@ -20,9 +20,11 @@ export const PRICES = {
   care: 390, // per year, optional
 } as const;
 
-// The base price already includes this many languages (the main one plus Chinese, free at
-// launch). The language steppers count the languages ADDED beyond them: the 3rd and onward.
-export const INCLUDED_LANGS = 2;
+// The base price already includes the visitor's local language + English, plus Chinese free at
+// launch: 2 languages when the local language is English or Chinese, otherwise 3. The language
+// steppers count the languages ADDED beyond those, so they never say "from the 3rd".
+export const INCLUDED_LANGS_MIN = 2;
+export const INCLUDED_LANGS_MAX = 3;
 export const MAX_EXTRA_LANGS = 5;
 
 export const EMAIL_CHOICES = ["none", "forward", "full"] as const;
@@ -200,10 +202,10 @@ export function chosenDomain(domain: DomainChoice): string {
 
 // The studio inbox reads the mail, so every label here is English whatever the page language is.
 export const CART_LINE_EN: Record<CartLineKey, string> = {
-  base: "Website (2 languages incl. Chinese free at launch, up to 5 pages)",
+  base: "Base website (local language + English + free Chinese at launch, 2-3 languages, up to 5 pages)",
   pages: "More pages and product catalogue (up to 12 pages)",
-  langCommon: "Extra common languages (3rd and further)",
-  langRtl: "Extra Arabic / right-to-left languages (3rd and further)",
+  langCommon: "Extra common languages (beyond those included)",
+  langRtl: "Extra Arabic / right-to-left languages (beyond those included)",
   brochure: "Company brochure PDF (8-12 pages)",
   video: "60-second promo video MP4",
   bundle: "Bundle savings (brochure + video)",
@@ -255,12 +257,20 @@ export function cartMailLines(cart: CartState, ctx: CartMailContext): string[] {
   return lines;
 }
 
+/** English names of the 13 page languages, so the mail says which local language the visitor used. */
+export const PAGE_LANGUAGE_EN: Record<string, string> = {
+  en: "English", es: "Spanish", zh: "Chinese", ar: "Arabic", fa: "Persian", ru: "Russian", th: "Thai",
+  pt: "Portuguese", fr: "French", tr: "Turkish", ur: "Urdu", id: "Indonesian", vi: "Vietnamese",
+};
+
 export interface CartEnquiry {
   email: string;
   industryEn: string;
   company: string;
   cart?: CartState | null;
   styleEn?: string;
+  // Page language code the visitor used; named in the mail as their local language.
+  locale?: string;
 }
 
 /**
@@ -268,12 +278,14 @@ export interface CartEnquiry {
  * language is. The template and company are always named; the configurator choices and the
  * estimate are added when the visitor made any (`cart`).
  */
-export function enquiryMailto({ email, industryEn, company, cart, styleEn }: CartEnquiry): string {
+export function enquiryMailto({ email, industryEn, company, cart, styleEn, locale }: CartEnquiry): string {
   const name = company.trim();
   const totals = cart ? computeCart(cart) : null;
   const subject = ["Studio preview request", industryEn, name, totals ? `Estimate ${usdEn(totals.oneTime)}` : ""].filter(Boolean).join(" - ");
   const lines = [`Template: ${industryEn}`];
   if (name) lines.push(`Company: ${name}`);
+  const pageLanguage = locale ? PAGE_LANGUAGE_EN[locale] : "";
+  if (pageLanguage) lines.push(`Page language used (local language): ${pageLanguage}`);
   if (cart) lines.push(...cartMailLines(cart, { templateEn: industryEn, styleEn: styleEn ?? "" }));
   const body = lines.join("\r\n");
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ArrowUpRight, House, Mail, Package, Send, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, House, Mail, Package, Wrench } from "lucide-react";
 import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
@@ -11,7 +11,7 @@ import { DemoCompany } from "./DemoCompany";
 import { DemoTool } from "./DemoTool";
 import { AppBar, type AppBarItem } from "./AppBar";
 import { StudioBackLink } from "./v2/V2Return";
-import { V2SampleEnquire } from "./v2/V2SampleEnquire";
+import { V2SampleDock } from "./v2/V2SampleEnquire";
 import { hashFor, v2Path, v2SamplePath } from "@/lib/studio/v2";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
@@ -133,37 +133,25 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
     <a key={key} href={href} aria-current={section === key ? "page" : undefined}>{label}</a>
   ));
 
-  // Phone bottom bar: the four pages, with the enquiry as the highlighted
-  // action, and a way back to the template feed.
+  // Phone bottom bar: the template's own four pages. On the v2 sample the Studio exit and the
+  // enquiry are not part of the template's navigation: they live in the floating dock (V2SampleDock).
   const barItems: AppBarItem[] = [
     { key: "", label: dict.dHome, href: base, icon: <House size={20} aria-hidden="true" />, current: section === "" },
     { key: "products", label: dict.dProducts, href: `${base}/products`, icon: <Package size={20} aria-hidden="true" />, current: section === "products" },
     { key: "services", label: dict.dServices, href: `${base}/services`, icon: <Wrench size={20} aria-hidden="true" />, current: section === "services" },
     { key: "contact", label: dict.dContact, href: `${base}/contact`, icon: <Mail size={20} aria-hidden="true" />, current: section === "contact", primary: !v2 },
-    {
-      key: "exit",
-      label: "Studio",
-      node: (
-        <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} ariaLabel={dict.dExit} v2AriaLabel={backToV2}>
-          <ArrowLeft size={20} aria-hidden="true" className="ab-flip" />
-          <span>Studio</span>
-        </StudioBackLink>
-      ),
-    },
-    // In the v2 sample the enquiry is the highlighted action: it returns to the enquiry for this template, company name kept.
     ...(v2
-      ? [{
-          key: "enquire",
-          label: dict.dEnquire,
-          primary: true,
+      ? []
+      : [{
+          key: "exit",
+          label: "Studio",
           node: (
-            <V2SampleEnquire href={enquireHref}>
-              <Send size={20} aria-hidden="true" className="ab-flip" />
-              <span>{dict.dEnquire}</span>
-            </V2SampleEnquire>
+            <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} ariaLabel={dict.dExit} v2AriaLabel={backToV2}>
+              <ArrowLeft size={20} aria-hidden="true" className="ab-flip" />
+              <span>Studio</span>
+            </StudioBackLink>
           ),
-        } satisfies AppBarItem]
-      : []),
+        } satisfies AppBarItem]),
   ];
 
   // The specifications are English sample data; other languages show none rather than
@@ -254,19 +242,16 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
   );
 
   return (
-    <div className={`ws-page mx mx-${mode} has-ab`} dir={localeDir(locale)} lang={locale}>
+    <div className={`ws-page mx mx-${mode} has-ab${v2 ? " has-dock" : ""}`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
         <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
-        <span className="dc-exit-links">
-          <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} v2Children={<>{backToV2} <ArrowUpRight size={13} style={{ display: "inline" }} /></>}>
-            {dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} />
-          </StudioBackLink>
-          {v2 && (
-            <V2SampleEnquire href={enquireHref} className="dc-exit-enquire">
-              {dict.dEnquire}
-            </V2SampleEnquire>
-          )}
-        </span>
+        {!v2 && (
+          <span className="dc-exit-links">
+            <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} v2Children={<>{backToV2} <ArrowUpRight size={13} style={{ display: "inline" }} /></>}>
+              {dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} />
+            </StudioBackLink>
+          </span>
+        )}
       </div>
       {mode === "glass" ? (
         <header style={{ position: "relative" }}>
@@ -563,6 +548,18 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
         </div>
       </footer>
       <AppBar items={barItems} label={ext.aSections} />
+      {v2 && (
+        <V2SampleDock
+          locale={locale}
+          slug={tpl.slug}
+          enquireHref={enquireHref}
+          backLabel="Studio"
+          backAriaLabel={backToV2}
+          enquireLabel={dict.dEnquire}
+          groupLabel="SourceRating Studio"
+          tone={dark ? "dark" : "light"}
+        />
+      )}
     </div>
   );
 }
