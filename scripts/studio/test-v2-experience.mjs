@@ -141,9 +141,11 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
 test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", () => {
   assert.match(exp, /<nav className="v2-bar" aria-label=\{copy\.barLabel\}>/);
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
-  const order = ["openMenu(null)", "<LocaleSwitcher", "openEnquiry()", "openDetail(active)"].map((k) => bar.indexOf(k));
-  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Menu, Language, Enquire, Open (primary last)");
-  assert.match(bar, /v2-bar-primary/);
+  const order = ["openMenu(null)", 'show({ kind: "pricing" })', "<LocaleSwitcher", "openEnquiry()"].map((k) => bar.indexOf(k));
+  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Menu, Pricing, Language, Enquire (primary last)");
+  assert.doesNotMatch(bar, /openDetail|copy\.open/, "no Open button: the card itself opens the template");
+  const primary = bar.slice(bar.indexOf("v2-bar-primary"));
+  assert.match(primary, /openEnquiry\(\)/, "the primary tile is the enquiry");
   assert.match(css, /\.v2-bar\{position:fixed;inset-inline:0;bottom:0/);
   assert.match(css, /\.v2-bar\{[^}]*env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.v2-bar button,\.v2-bar a,\.v2-bar \.st-lang-btn\{[^}]*min-height:52px/);
@@ -162,10 +164,10 @@ test("V2-10: attention layering: the stage shows no terms; scope, payment, AI st
   for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.scope.note", "copy.ai.body", "copy.video.body", "copy.video.soon"]) {
     assert.ok(menu.includes(key), `${key} is in the menu drawer`);
   }
-  // The stage only offers short entry points that open the right section.
-  assert.match(main, /openMenu\("ai-support"\)/);
-  assert.match(main, /openMenu\("video"\)/);
-  assert.match(main, /openMenu\("scope"\)/);
+  // Attention: the stage is the deck and one line. No row of secondary shortcuts competes with the card;
+  // those entries live in the menu, and pricing (the commercial entry) is in the top bar and the phone bar.
+  assert.doesNotMatch(main, /v2-chips|openMenu\(/, "no shortcut chips under the deck");
+  assert.doesNotMatch(css, /\.v2-chips/, "and no dead chip styles");
   assert.equal([...V2_SECTIONS].join(), "scope,ai-support,video");
   // One section open at a time, native disclosure.
   assert.match(menu, /<details className="v2-acc"/);
@@ -262,4 +264,22 @@ test("V2-16: the existing calculators are reused (not forked) and keep their LTR
   assert.match(tool, /<bdi dir="ltr" className="dt-ltr">/);
   assert.match(css, /--dt-accent:#0071e3/);
   assert.match(css, /\.v2 \.dt\{/);
+});
+
+test("V2-13: Pricing is one tap away on every tier; the menu is grouped actions / explanations / small print", () => {
+  const header = exp.slice(exp.indexOf('<header className="v2-top">'), exp.indexOf("</header>"));
+  const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
+  for (const [name, part] of [["top bar", header], ["phone bar", bar]]) {
+    assert.match(part, /show\(\{ kind: "pricing" \}\)/, `${name} opens pricing`);
+    assert.match(part, /copy\.pricing\.title/, `${name} labels it from the existing dictionary`);
+  }
+  assert.ok(header.indexOf('kind: "pricing"') < header.indexOf("openMenu(null)") && header.indexOf("openMenu(null)") < header.indexOf("openEnquiry()"), "top bar: Pricing, Menu, Enquire (primary last)");
+  // Menu: actions first, then the disclosures, then the small print.
+  const i = (k) => menu.indexOf(k);
+  assert.ok(i("renderLinks(actions") > 0 && i("renderLinks(actions") < i('bind("scope")') && i('bind("scope")') < i('bind("ai-support")') && i('bind("ai-support")') < i('bind("video")') && i('bind("video")') < i("renderLinks(smallPrint"), "actions, scope, AI status, video, then privacy / credits");
+  assert.match(menu, /target\.kind === "pricing" \|\| link\.target\.kind === "enquiry"/);
+  // The honest status labels stay on the menu rows.
+  assert.match(menu, /copy\.ai\.tag/);
+  assert.match(menu, /copy\.video\.soon/);
+  assert.match(css, /\.v2-menu-body\{display:grid;gap:18px\}/);
 });

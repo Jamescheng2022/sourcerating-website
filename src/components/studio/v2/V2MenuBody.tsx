@@ -3,13 +3,13 @@
 import { Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Minus, Play } from "lucide-react";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { V2Section, V2Target } from "@/lib/studio/v2";
-import type { V2Copy } from "./types";
+import type { V2Copy, V2Link } from "./types";
 
-// Everything that is not a first-screen decision: scope and payment terms, the
-// status of AI Smart Support, the demo video slot, and the way into the other
-// views of this page (pricing, enquiry, privacy, photo credits). Each block is a
-// native disclosure; only one is open at a time. The views open in place: nothing
-// here leaves the v2 experience.
+// Everything that is not a first-screen decision, in three groups by how often it
+// is needed: the two actions (pricing, enquiry) first; then the explanations as
+// native disclosures, one open at a time (scope / SOW and payment, the status of
+// AI Smart Support, the demo video slot); then the small print (privacy, photo
+// credits). The views open in place: nothing here leaves the v2 experience.
 export function V2MenuBody({
   copy,
   video,
@@ -35,8 +35,24 @@ export function V2MenuBody({
     };
   }
 
+  const actions = copy.links.filter((link) => link.target.kind === "pricing" || link.target.kind === "enquiry");
+  const smallPrint = copy.links.filter((link) => link.target.kind !== "pricing" && link.target.kind !== "enquiry");
+  const renderLinks = (links: V2Link[], label: string) => (
+    <nav className="v2-links" aria-label={label}>
+      {links.map((link) => (
+        <button key={link.label} type="button" onClick={() => onOpen(link.target)} aria-haspopup="dialog">
+          <span>{link.label}</span>
+          <ChevronRight size={18} aria-hidden="true" className="v2-flip" />
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <div className="v2-menu-body">
+      {renderLinks(actions, copy.menu)}
+
+      <div className="v2-group">
       <details className="v2-acc" {...bind("scope")}>
         <summary>
           <FileText size={20} aria-hidden="true" />
@@ -100,15 +116,9 @@ export function V2MenuBody({
           <p>{copy.video.body}</p>
         </div>
       </details>
+      </div>
 
-      <nav className="v2-links" aria-label={copy.menu}>
-        {copy.links.map((link) => (
-          <button key={link.label} type="button" onClick={() => onOpen(link.target)} aria-haspopup="dialog">
-            <span>{link.label}</span>
-            <ChevronRight size={18} aria-hidden="true" className="v2-flip" />
-          </button>
-        ))}
-      </nav>
+      {renderLinks(smallPrint, copy.info.privacy)}
     </div>
   );
 }

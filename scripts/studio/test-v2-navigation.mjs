@@ -164,9 +164,9 @@ test("N-8: the deck's current card is locked to the target while code-driven scr
   assert.match(deck, /window\.clearTimeout\(timerRef\.current\)/);
 });
 
-test("N-9: Open always opens the card that is highlighted", () => {
+test("N-9: a tap on the highlighted card opens it; a tap on another card centres it", () => {
   assert.match(exp, /onClick=\{\(\) => \(i === active \? openDetail\(i\) : goTo\(i\)\)\}/);
-  assert.match(exp, /<button type="button" onClick=\{\(\) => openDetail\(active\)\}/);
+  assert.doesNotMatch(exp, /openDetail\(active\)/, "the redundant Open button is gone: the highlighted card is the way in");
   assert.match(exp, /const card = cards\[active\]/);
   assert.match(exp, /data-active=\{i === active \? "" : undefined\}/);
   assert.match(exp, /aria-current=\{i === active \? "true" : undefined\}/);

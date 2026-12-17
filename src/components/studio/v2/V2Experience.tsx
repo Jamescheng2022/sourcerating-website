@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Mail, Menu, MessageSquareText, Play, Tag, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Menu, Tag, X } from "lucide-react";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
 import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Section, type V2Target } from "@/lib/studio/v2";
@@ -36,11 +36,13 @@ function readStored(): string {
 
 // An independent, app-style way into the Studio templates. One full-height
 // stage: a swipeable deck of template cards. A tap opens a template as a
-// full-screen sheet with its working calculator; everything else (scope,
-// payment, AI Smart Support status, demo video) sits behind the Menu, and
-// pricing, the enquiry and the privacy / credits pages are further sheets of
-// the same page. Nothing in here links to a classic page. On phones and on
-// tablets / unfolded foldables the actions live in a floating bar at the bottom.
+// full-screen sheet with its working calculator, so the card is the one way in
+// (no separate Open button). Pricing sits next to Menu and Enquire in the top bar
+// and in the phone bar; scope, payment, AI Smart Support status and the demo video
+// sit behind the Menu, and pricing, the enquiry and the privacy / credits pages
+// are further sheets of the same page. Nothing in here links to a classic page. On
+// phones and on tablets / unfolded foldables the actions live in a floating bar at
+// the bottom.
 export function V2Experience({ locale, cards, copy, ext, video, email, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
@@ -170,6 +172,10 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
           </Link>
           <div className="v2-top-actions">
             <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} />
+            <button type="button" className="v2-btn" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
+              <Tag size={17} aria-hidden="true" />
+              {copy.pricing.title}
+            </button>
             <button type="button" className="v2-btn" onClick={() => openMenu(null)} aria-haspopup="dialog">
               <Menu size={18} aria-hidden="true" />
               {copy.menu}
@@ -232,35 +238,6 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
         </div>
 
         <p className="v2-lead">{copy.lead}</p>
-
-        <ul className="v2-chips">
-          <li>
-            <button type="button" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
-              <Tag size={17} aria-hidden="true" />
-              <span>{copy.pricing.title}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" onClick={() => openMenu("ai-support")} aria-haspopup="dialog">
-              <MessageSquareText size={17} aria-hidden="true" />
-              <span>{copy.ai.title}</span>
-              <small>{copy.ai.tag}</small>
-            </button>
-          </li>
-          <li>
-            <button type="button" onClick={() => openMenu("video")} aria-haspopup="dialog">
-              <Play size={17} aria-hidden="true" />
-              <span>{copy.video.title}</span>
-              {!video && <small>{copy.video.soon}</small>}
-            </button>
-          </li>
-          <li>
-            <button type="button" onClick={() => openMenu("scope")} aria-haspopup="dialog">
-              <FileText size={17} aria-hidden="true" />
-              <span>{copy.scope.title}</span>
-            </button>
-          </li>
-        </ul>
       </main>
 
       <nav className="v2-bar" aria-label={copy.barLabel}>
@@ -272,18 +249,18 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
             </button>
           </li>
           <li>
-            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" />
+            <button type="button" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
+              <Tag size={21} aria-hidden="true" />
+              <span>{copy.pricing.title}</span>
+            </button>
           </li>
           <li>
+            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" />
+          </li>
+          <li className="v2-bar-primary">
             <button type="button" onClick={() => openEnquiry()} aria-haspopup="dialog">
               <Mail size={21} aria-hidden="true" />
               <span>{copy.enquire}</span>
-            </button>
-          </li>
-          <li className="v2-bar-primary">
-            <button type="button" onClick={() => openDetail(active)} aria-haspopup="dialog">
-              <ArrowUpRight size={21} aria-hidden="true" className="v2-flip" />
-              <span>{copy.open}</span>
             </button>
           </li>
         </ul>
