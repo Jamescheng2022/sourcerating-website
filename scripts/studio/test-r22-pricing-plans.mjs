@@ -140,3 +140,8 @@ test("R22-9: RTL and small screens: logical properties, no fixed widths, wrapped
   assert.match(css, /\.v2-pr-name\{[^}]*overflow-wrap:anywhere/);
   assert.match(pricing, /<bdi dir="ltr">\{formatMoney\(amount, market\.currency\)\}<\/bdi>/, "amounts stay left-to-right inside RTL pages");
 });
+
+test("R22-9: primary buttons keep white text over the .v2 button colour reset", () => {
+  const css = read("src/app/studio/v2.css");
+  assert.match(css, /\.v2 \.v2-btn-primary\{[^}]*color:#fff/, "specificity beats `.v2 button{color:inherit}`");
+});
