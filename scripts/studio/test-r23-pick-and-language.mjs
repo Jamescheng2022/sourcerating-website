@@ -137,8 +137,9 @@ test("R23-6: the enquiry mail carries plan, extras, template and company (Englis
 
 test("R23-7: pricing and the enquiry share one ticked list, built from native checkboxes", () => {
   assert.match(extrasSrc, /<input type="checkbox" checked=\{extras\.includes\(key\)\} onChange=\{\(\) => onExtras\(toggleExtra\(extras, key\)\)\} \/>/);
-  assert.match(extrasSrc, /<fieldset className="v2-ex">/);
-  assert.match(extrasSrc, /<legend>\{pick\.addT\}<\/legend>/);
+  assert.match(extrasSrc, /<div className="v2-ex" role="group" aria-labelledby="v2-ex-t">/);
+  assert.match(extrasSrc, /<h3 id="v2-ex-t">\{pick\.addT\}<\/h3>/);
+  assert.doesNotMatch(extrasSrc, /<legend/);
   assert.match(extrasSrc, /V2_EXTRAS\.map\(\(key\) =>/);
   assert.match(extrasSrc, /key === "template" && templateTitle \? <small>\{templateTitle\}<\/small>/, "the first tick names the template in focus");
   assert.match(pricing, /<V2Extras pick=\{pick\} extras=\{extras\} onExtras=\{onExtras\} templateTitle=\{templateTitle\} note \/>/);
@@ -166,7 +167,7 @@ test("R23-8: the pricing view reads plan, then ticks, then plain notes, then one
   assert.match(css, /\.v2-ex-item input:checked\+\.v2-ex-box/);
   assert.match(css, /\.v2-ex-item input\{position:absolute/);
   assert.match(css, /\.v2-pr-cta\{width:100%;min-height:52px/);
-  // A fieldset legend sits on the top border by default; floated, it stays inside the white card.
-  assert.match(css, /\.v2-ex legend\{float:left;/);
-  assert.match(css, /\.v2-ex-list\{clear:both;/);
+  // A fieldset legend sits on the card's top border; a labelled group with a heading stays inside the white card.
+  assert.match(css, /\.v2-ex h3\{margin:0;padding:12px 2px 4px;/);
+  assert.doesNotMatch(css, /\.v2-ex legend/);
 });
