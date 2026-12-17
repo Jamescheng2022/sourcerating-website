@@ -3,14 +3,15 @@ import type { GrowthDict } from "@/lib/studio/growth-i18n";
 import { DEMO_VIDEO } from "@/lib/studio/demo-video";
 
 export function StudioGrowth({ g }: { g: GrowthDict }) {
-  const cards: { Icon: LucideIcon; title: string; body: string }[] = [
+  const cards: { Icon: LucideIcon; title: string; body: string; tag?: string }[] = [
     { Icon: SquarePen, title: g.tConsole, body: g.gC1b },
-    { Icon: MessageSquareText, title: g.tSupport, body: g.gC2b },
+    { Icon: MessageSquareText, title: g.tSupport, body: g.gC2b, tag: g.gAiTag },
     { Icon: Factory, title: g.gC3t, body: g.gC3b },
     { Icon: BookOpen, title: g.gC4t, body: g.gC4b },
   ];
   const included = [g.gS1, g.gS2, g.gS3, g.gS4];
   const onRequest = [g.gR1, g.gR2, g.gR3, g.gR4];
+  const payment = [g.bP1, g.bP2, g.bP3, g.bP4];
 
   return (
     <div className="sg">
@@ -18,10 +19,11 @@ export function StudioGrowth({ g }: { g: GrowthDict }) {
       <p className="sg-lead">{g.gLead}</p>
 
       <ul className="sg-grid">
-        {cards.map(({ Icon, title, body }) => (
+        {cards.map(({ Icon, title, body, tag }) => (
           <li key={title} className="sg-card">
             <Icon size={22} aria-hidden="true" />
             <h3>{title}</h3>
+            {tag && <span className="sg-tag">{tag}</span>}
             <p>{body}</p>
           </li>
         ))}
@@ -63,6 +65,15 @@ export function StudioGrowth({ g }: { g: GrowthDict }) {
         </div>
       </div>
       <p className="sp-note">{g.gNote}</p>
+
+      <div className="sg-pay">
+        <h3>{g.bT}</h3>
+        <ul>
+          {payment.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, LayoutGrid, Mail, Tag } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { MobileMenu } from "./MobileMenu";
+import { AppBar, type AppBarItem } from "./AppBar";
 import { siteConfig } from "@/data/site-config";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { FEED_ORDER, FEED_PHOTO, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, TOOL_PALETTE, TOOL_READOUT, industryLabel, styleLabel } from "@/lib/studio/catalog";
@@ -72,8 +73,16 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
     industries: FEED_ORDER.map((slug) => ({ slug, label: industryLabel(t, slug) })),
   };
 
+  // Phone bottom bar: sections, language and enquiry in the thumb zone.
+  const barItems: AppBarItem[] = [
+    { key: "templates", label: t.navTemplates, href: "#templates", icon: <LayoutGrid size={20} aria-hidden="true" /> },
+    { key: "pricing", label: t.navPricing, href: "#pricing", icon: <Tag size={20} aria-hidden="true" /> },
+    { key: "lang", label: "", node: <LocaleSwitcher locale={locale} searchLabel={t.langSearch} selectLabel={t.langSelect} variant="bar" /> },
+    { key: "enquire", label: t.dEnquire, href: `${prefix}/request`, icon: <Mail size={20} aria-hidden="true" />, primary: true },
+  ];
+
   return (
-    <div className="ws-page st" dir={localeDir(locale)} lang={locale}>
+    <div className="ws-page st has-ab" dir={localeDir(locale)} lang={locale}>
       <header className="st-nav">
         <div className="st-nav-in">
           <Link href={prefix} className="st-logo" aria-label="SourceRating Studio">
@@ -197,6 +206,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
           </p>
         </div>
       </footer>
+      <AppBar items={barItems} label={ext.aSections} />
     </div>
   );
 }

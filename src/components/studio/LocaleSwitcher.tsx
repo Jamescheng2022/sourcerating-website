@@ -18,7 +18,9 @@ export function localePath(pathname: string, target: LocaleCode): string {
   return `/studio/${target}`;
 }
 
-export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: LocaleCode; searchLabel: string; selectLabel: string }) {
+// `variant="bar"` is the phone bottom-bar version: the list opens upward as a
+// full-width sheet above the bar instead of a dropdown under the header.
+export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "nav" }: { locale: LocaleCode; searchLabel: string; selectLabel: string; variant?: "nav" | "bar" }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: L
   );
 
   return (
-    <div ref={rootRef} className="st-lang" style={{ position: "relative" }}>
+    <div ref={rootRef} className={variant === "bar" ? "st-lang st-lang-bar" : "st-lang"} style={variant === "bar" ? undefined : { position: "relative" }}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -61,7 +63,11 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: L
         <div
           role="listbox"
           aria-label={selectLabel}
-          style={{ position: "absolute", insetInlineEnd: 0, top: "calc(100% + 8px)", width: 280, maxWidth: "86vw", background: "#fff", color: "#14202b", borderRadius: 14, boxShadow: "0 24px 50px #0006", padding: 10, zIndex: 60 }}
+          style={
+            variant === "bar"
+              ? { position: "fixed", insetInline: 12, bottom: "calc(76px + env(safe-area-inset-bottom))", maxWidth: 420, marginInline: "auto", background: "#fff", color: "#14202b", borderRadius: 16, boxShadow: "0 -8px 40px #0007", padding: 10, zIndex: 80 }
+              : { position: "absolute", insetInlineEnd: 0, top: "calc(100% + 8px)", width: 280, maxWidth: "86vw", background: "#fff", color: "#14202b", borderRadius: 14, boxShadow: "0 24px 50px #0006", padding: 10, zIndex: 60 }
+          }
         >
           <label style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #d8dee4", borderRadius: 99, padding: "8px 12px", marginBottom: 8 }}>
             <Search size={15} aria-hidden />
@@ -73,7 +79,7 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel }: { locale: L
               style={{ border: 0, outline: "none", width: "100%", fontSize: 14, background: "transparent" }}
             />
           </label>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 320, overflowY: "auto" }}>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: variant === "bar" ? "min(50vh, 320px)" : 320, overflowY: "auto" }}>
             {filtered.map((l) => (
               <li key={l.code}>
                 <button

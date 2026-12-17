@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, House, Mail, Package, Wrench } from "lucide-react";
 import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
@@ -8,6 +8,7 @@ import { getExt } from "@/lib/studio/ext-i18n";
 import { TOOL_KEY, industryLabel as labelFor } from "@/lib/studio/catalog";
 import { DemoCompany } from "./DemoCompany";
 import { DemoTool } from "./DemoTool";
+import { AppBar, type AppBarItem } from "./AppBar";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
 export type DemoSection = "" | "products" | "services" | "contact";
@@ -120,6 +121,16 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     <a key={key} href={href} aria-current={section === key ? "page" : undefined}>{label}</a>
   ));
 
+  // Phone bottom bar: the four pages, with the enquiry as the highlighted
+  // action, and a way back to the template feed.
+  const barItems: AppBarItem[] = [
+    { key: "", label: dict.dHome, href: base, icon: <House size={20} aria-hidden="true" />, current: section === "" },
+    { key: "products", label: dict.dProducts, href: `${base}/products`, icon: <Package size={20} aria-hidden="true" />, current: section === "products" },
+    { key: "services", label: dict.dServices, href: `${base}/services`, icon: <Wrench size={20} aria-hidden="true" />, current: section === "services" },
+    { key: "contact", label: dict.dContact, href: `${base}/contact`, icon: <Mail size={20} aria-hidden="true" />, current: section === "contact", primary: true },
+    { key: "exit", label: "Studio", ariaLabel: dict.dExit, href: prefix, icon: <ArrowLeft size={20} aria-hidden="true" className="ab-flip" /> },
+  ];
+
   const specTable = locale === "en" ? (
     <div className="mx-spec" style={{ margin: "26px 0 8px" }}>
       {specs.map(([k, v]) => (
@@ -218,7 +229,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   );
 
   return (
-    <div className={`ws-page mx mx-${mode}`} dir={localeDir(locale)} lang={locale}>
+    <div className={`ws-page mx mx-${mode} has-ab`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
         <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
         <a href={prefix}>{dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} /></a>
@@ -487,17 +498,17 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{industryLabel}</p>
           <h2 style={{ fontSize: "clamp(24px,3.6vw,38px)", fontWeight: 900, lineHeight: 1.12, margin: "8px 0 10px" }}>{content.tagline}</h2>
           <p style={{ lineHeight: 1.7, maxWidth: 760, opacity: 0.88 }}>{content.about} {note} {dict.dSpecNote}</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14, marginTop: 20 }}>
+          <div className="mx-figs">
             {content.products.map((p, i) => (
               <figure key={p} style={{ margin: 0 }}>
-                <Image src={ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]} alt={p} width={640} height={360} loading="lazy" style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }} />
+                <Image src={ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]} alt={p} width={640} height={360} loading="lazy" />
                 <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{p}</figcaption>
                 <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
               </figure>
             ))}
             {content.services.map((s, i) => (
               <figure key={s} style={{ margin: 0 }}>
-                <Image src={svcImgFor(i)} alt={s} width={640} height={360} loading="lazy" style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }} />
+                <Image src={svcImgFor(i)} alt={s} width={640} height={360} loading="lazy" />
                 <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{s}</figcaption>
                 <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
               </figure>
@@ -526,6 +537,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           </p>
         </div>
       </footer>
+      <AppBar items={barItems} label={ext.aSections} />
     </div>
   );
 }
