@@ -166,4 +166,7 @@ test("R23-8: the pricing view reads plan, then ticks, then plain notes, then one
   assert.match(css, /\.v2-ex-item input:checked\+\.v2-ex-box/);
   assert.match(css, /\.v2-ex-item input\{position:absolute/);
   assert.match(css, /\.v2-pr-cta\{width:100%;min-height:52px/);
+  // A fieldset legend sits on the top border by default; floated, it stays inside the white card.
+  assert.match(css, /\.v2-ex legend\{float:left;/);
+  assert.match(css, /\.v2-ex-list\{clear:both;/);
 });

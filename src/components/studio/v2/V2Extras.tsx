@@ -26,8 +26,8 @@ export function V2Extras({
 }) {
   const labels = extraLabels(pick);
   return (
-    <fieldset className="v2-ex">
-      <legend>{pick.addT}</legend>
+    <div className="v2-ex" role="group" aria-labelledby="v2-ex-t">
+      <h3 id="v2-ex-t">{pick.addT}</h3>
       <ul className="v2-ex-list">
         {V2_EXTRAS.map((key) => (
           <li key={key}>
@@ -43,6 +43,6 @@ export function V2Extras({
         ))}
       </ul>
       {note && <p className="v2-fine">{pick.addNote}</p>}
-    </fieldset>
+    </div>
   );
 }

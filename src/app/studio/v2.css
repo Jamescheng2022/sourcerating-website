@@ -178,8 +178,8 @@ html.v2-lock{overflow:hidden}
 .v2-pr-tick{position:absolute;inset-block-start:18px;inset-inline-end:16px;pointer-events:none}
 .v2-pr-card[data-sel] .v2-pr-tick,.v2-ex-item input:checked+.v2-ex-box{background:var(--v2-blue);box-shadow:none;color:#fff}
 .v2-ex{margin:0;padding:6px 14px 8px;border:0;border-radius:20px;background:#fff;min-width:0}
-.v2-ex legend{display:block;width:100%;margin:0;padding:12px 2px 4px;font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--v2-mute)}
-.v2-ex-list{list-style:none;margin:0;padding:0;display:grid}
+.v2-ex legend{float:left;display:block;width:100%;margin:0;padding:12px 2px 4px;font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--v2-mute)}
+.v2-ex-list{clear:both;list-style:none;margin:0;padding:0;display:grid}
 .v2-ex-list li+li{border-block-start:1px solid #00000010}
 .v2-ex-item{position:relative;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 2px;cursor:pointer}
 .v2-ex-item input{position:absolute;inset-inline-start:0;inset-block-start:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
