@@ -36,7 +36,8 @@ html.v2-on{background:#f6f4ef}
 .v2-top-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px;min-height:56px}
 .v2-logo{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-height:44px}
 .v2-logo-mark{display:block;flex:none;width:34px;height:34px}
-.v2-logo-word{display:inline-flex;align-items:baseline;gap:6px;font-size:17px;line-height:1}
+/* The wordmark is a Latin brand name: it reads "SR Studio" in right-to-left pages too. */
+.v2-logo-word{display:inline-flex;align-items:baseline;gap:6px;font-size:17px;line-height:1;direction:ltr;unicode-bidi:isolate}
 .v2-logo-sr{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:800;letter-spacing:-.02em;color:#18202a}
 .v2-logo-studio{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:500;letter-spacing:-.005em;color:#646e7a}
 .v2-top-actions{display:none;align-items:center;gap:8px}
@@ -51,7 +52,7 @@ html.v2-on{background:#f6f4ef}
 
 /* ---- Stage ---- */
 .v2-main{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:clamp(14px,3vw,40px) 0 calc(96px + env(safe-area-inset-bottom))}
-.v2-h1{margin:0 20px clamp(10px,2vw,26px);text-align:center;font-size:clamp(24px,5.2vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.v2-h1{margin:0 20px clamp(10px,2vw,26px);text-align:center;font-size:clamp(24px,5.2vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.02em;word-spacing:.08em;text-wrap:balance}
 /* A short oak rule under the heading: the one craft detail of the page. */
 .v2-h1::after{content:"";display:block;width:36px;height:2px;margin:clamp(10px,1.6vw,16px) auto 0;border-radius:2px;background:var(--v2-oak)}
 [dir="rtl"] .v2-h1{letter-spacing:0;line-height:1.3}
@@ -255,7 +256,8 @@ html.v2-lock{overflow:hidden}
 .v2-est-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .v2-est-list li,.v2-est-total,.v2-est-year{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;font-size:14px;line-height:1.4}
 .v2-est-list li span,.v2-est-total span,.v2-est-year span{min-width:0;overflow-wrap:anywhere}
-.v2-est-list li bdi,.v2-est-year bdi{flex:none;font-family:var(--v2-font-mono);font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;text-align:end}
+.v2-est-list li bdi,.v2-est-year bdi{flex:none;font-weight:600;text-align:end}
+.v2-est-list li bdi{font-family:var(--v2-font-mono);font-variant-numeric:tabular-nums;font-size:13px;font-weight:500}
 .v2-est-list li[data-saving]{color:#14753a;font-weight:700}
 .v2-est-total{padding-block-start:10px;border-block-start:1px solid var(--v2-hair);font-size:16px;font-weight:700}
 .v2-est-total strong{font-family:var(--v2-font-mono);font-variant-numeric:tabular-nums;font-size:21px;font-weight:600;letter-spacing:-.03em}

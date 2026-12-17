@@ -50,6 +50,8 @@ test("R27-2: the top bar shows mark + 'SR' (heading font, graphite) + 'Studio' (
   assert.match(exp, /<span className="v2-logo-studio">Studio<\/span>/);
   assert.match(css, /\.v2-logo-sr\{font-family:"Plus Jakarta Sans"[^}]*font-weight:800[^}]*color:#18202a\}/i);
   assert.match(css, /\.v2-logo-studio\{font-family:Inter[^}]*font-weight:500[^}]*color:#646e7a\}/i);
+  assert.match(css, /\.v2-logo-word\{[^}]*direction:ltr;unicode-bidi:isolate\}/, "reads SR Studio in right-to-left pages too");
+  assert.match(css, /\.v2-h1\{[^}]*letter-spacing:-\.02em;word-spacing:\.08em/, "heading words stay apart");
   assert.match(css, /@media\(max-width:599px\)\{[^@]*\.v2-logo-mark\{width:30px;height:30px\}/, "narrow phones: slightly smaller mark");
 });
 
