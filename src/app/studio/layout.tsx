@@ -19,9 +19,15 @@ export const metadata: Metadata = {
 const FONT_HREF =
   "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap";
 
+// The editorial site's header and footer are children of <body>; Studio pages
+// have their own chrome. A plain rule (not :has(), which older and in-app
+// browsers ignore) hides them for as long as this layout is mounted.
+const HIDE_SITE_CHROME = "body>.editorial-header,body>.editorial-footer{display:none}";
+
 export default function StudioLayout({ children }: { children: ReactNode }) {
   return (
     <>
+      <style>{HIDE_SITE_CHROME}</style>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={FONT_HREF} />

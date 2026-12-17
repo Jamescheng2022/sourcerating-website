@@ -11,7 +11,8 @@ export function localePath(pathname: string, target: LocaleCode): string {
     parts[1] = target;
     return "/" + parts.join("/");
   }
-  if (parts[1] === "demo" || parts[1] === "request") {
+  // /studio/v2 (no language yet) and the language-less demo/request routes.
+  if (parts[1] === "demo" || parts[1] === "request" || parts[1] === "v2") {
     parts.splice(1, 0, target);
     return "/" + parts.join("/");
   }
@@ -38,7 +39,9 @@ export function LocaleSwitcher({ locale, searchLabel, selectLabel, variant = "na
     try {
       window.localStorage.setItem("sr-studio-locale", code);
     } catch { /* private mode */ }
-    window.location.assign(localePath(window.location.pathname, code) + window.location.search);
+    // Keep the query (?from=v2, company) and the hash (#try-<template>, #menu):
+    // switching language must not drop an open view or the way back to v2.
+    window.location.assign(localePath(window.location.pathname, code) + window.location.search + window.location.hash);
   }
 
   const filtered = LOCALES.filter(

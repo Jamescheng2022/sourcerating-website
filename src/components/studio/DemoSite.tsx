@@ -5,10 +5,12 @@ import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { getDemoNote } from "@/lib/studio/demo-notes";
 import { getExt } from "@/lib/studio/ext-i18n";
+import { getGrowth } from "@/lib/studio/growth-i18n";
 import { TOOL_KEY, industryLabel as labelFor } from "@/lib/studio/catalog";
 import { DemoCompany } from "./DemoCompany";
 import { DemoTool } from "./DemoTool";
 import { AppBar, type AppBarItem } from "./AppBar";
+import { StudioBackLink } from "./v2/V2Return";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
 export type DemoSection = "" | "products" | "services" | "contact";
@@ -108,6 +110,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
   const note = getDemoNote(locale, tpl.slug);
   const industryLabel = labelFor(dict, tpl.slug);
   const ext = getExt(locale);
+  const backToV2 = getGrowth(locale).v2Back;
   const brand = <DemoCompany name={company} demoLabel={dict.demoWord} />;
   const tool = <DemoTool slug={tpl.slug} ext={ext} title={String(ext[TOOL_KEY[tpl.slug]])} products={content.products} />;
 
@@ -128,7 +131,16 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     { key: "products", label: dict.dProducts, href: `${base}/products`, icon: <Package size={20} aria-hidden="true" />, current: section === "products" },
     { key: "services", label: dict.dServices, href: `${base}/services`, icon: <Wrench size={20} aria-hidden="true" />, current: section === "services" },
     { key: "contact", label: dict.dContact, href: `${base}/contact`, icon: <Mail size={20} aria-hidden="true" />, current: section === "contact", primary: true },
-    { key: "exit", label: "Studio", ariaLabel: dict.dExit, href: prefix, icon: <ArrowLeft size={20} aria-hidden="true" className="ab-flip" /> },
+    {
+      key: "exit",
+      label: "Studio",
+      node: (
+        <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} ariaLabel={dict.dExit} v2AriaLabel={backToV2}>
+          <ArrowLeft size={20} aria-hidden="true" className="ab-flip" />
+          <span>Studio</span>
+        </StudioBackLink>
+      ),
+    },
   ];
 
   const specTable = locale === "en" ? (
@@ -232,7 +244,9 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     <div className={`ws-page mx mx-${mode} has-ab`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
         <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
-        <a href={prefix}>{dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} /></a>
+        <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} v2Children={<>{backToV2} <ArrowUpRight size={13} style={{ display: "inline" }} /></>}>
+          {dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} />
+        </StudioBackLink>
       </div>
       {mode === "glass" ? (
         <header style={{ position: "relative" }}>
@@ -527,7 +541,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <a href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</a> ·{" "}
             <a href={`${base}/services`} style={{ fontWeight: 700 }}>{dict.dServices}</a> ·{" "}
             <a href={`${base}/contact`} style={{ fontWeight: 700 }}>{dict.dContact}</a> ·{" "}
-            <a href={prefix} style={{ fontWeight: 700 }}>SourceRating Studio</a>
+            <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} style={{ fontWeight: 700 }} v2AriaLabel={backToV2}>SourceRating Studio</StudioBackLink>
           </p>
           <p style={{ marginTop: 12, opacity: 0.75 }}>
             {dict.dLayoutNote}{" "}

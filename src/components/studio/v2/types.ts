@@ -21,6 +21,8 @@ export interface V2Card {
 export interface V2Link {
   label: string;
   href: string;
+  // True for pages that should offer the way back to this v2 preview (?from=v2).
+  v2?: boolean;
 }
 
 // Every visible string comes from the existing Studio dictionaries, so all 13

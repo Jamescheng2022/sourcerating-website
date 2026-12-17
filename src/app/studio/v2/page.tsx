@@ -15,7 +15,7 @@ export default function StudioV2RootPage() {
       const stored = window.localStorage.getItem("sr-studio-locale");
       if (stored && LOCALES.some((l) => l.code === stored)) target = stored;
     } catch { /* ignore */ }
-    window.location.replace(v2Path(target) + window.location.hash);
+    window.location.replace(v2Path(target) + window.location.search + window.location.hash);
   }, []);
 
   return (

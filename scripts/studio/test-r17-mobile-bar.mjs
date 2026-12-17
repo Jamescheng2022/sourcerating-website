@@ -62,7 +62,7 @@ test("R17-4: bottom app bar is wired into the landing and every demo page", () =
   assert.match(demo, /<AppBar items=\{barItems\}/);
   for (const key of ['key: ""', 'key: "products"', 'key: "services"', 'key: "contact"', 'key: "exit"']) assert.ok(demo.includes(key), `demo bar item ${key}`);
   assert.match(demo, /primary: true/);
-  assert.match(demo, /ariaLabel: dict\.dExit/);
+  assert.match(demo, /ariaLabel=\{dict\.dExit\}/);
   const landing = read("src/components/studio/StudioLanding.tsx");
   assert.match(landing, /ws-page st has-ab/);
   assert.match(landing, /<AppBar items=\{barItems\}/);

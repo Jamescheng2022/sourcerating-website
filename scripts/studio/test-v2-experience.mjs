@@ -67,7 +67,7 @@ test("V2-4: every rule is scoped to .v2 so the classic pages are untouched", () 
   assert.ok(selectors.length > 80);
   for (const sel of selectors) {
     for (const part of sel.split(",")) {
-      assert.match(part.trim(), /^(html:has\(\.v2(-sheet\[open\])?\)|\.ws-page\.v2|\.v2|\[dir="rtl"\] \.v2|\[dir="rtl"\] \.ws-page\.v2|\.ws-page\.v2\[dir="rtl"\])/, `unscoped selector: ${part.trim()}`);
+      assert.match(part.trim(), /^(html\.v2-(on|lock)|\.ws-page\.v2|\.v2|\[dir="rtl"\] \.v2|\[dir="rtl"\] \.ws-page\.v2|\.ws-page\.v2\[dir="rtl"\])/, `unscoped selector: ${part.trim()}`);
     }
   }
 });
@@ -111,7 +111,7 @@ test("V2-7: tapping the centre card opens its detail sheet; a side card slides t
   assert.match(exp, /function stepDetail\(delta: number\)/);
   assert.match(exp, /goTo\(next, false\)/);
   // The full demo keeps the typed company name.
-  assert.match(exp, /href=\{withCompany\(card\.demoHref, name\)\}/);
+  assert.match(exp, /href=\{withV2Context\(card\.demoHref, name\)\}/);
   assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
   assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
   assert.equal(withCompany("/x", ""), "/x");
@@ -130,7 +130,8 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.match(css, /\.v2-sh-body:focus\{outline:none\}/);
   assert.match(css, /\.v2-detail\{[^}]*width:100%;max-width:none;height:100vh;height:100dvh;max-height:none/);
   assert.match(css, /\.v2-sh-foot\{[^}]*env\(safe-area-inset-bottom\)/);
-  assert.match(css, /html:has\(\.v2-sheet\[open\]\)\{overflow:hidden\}/);
+  assert.match(css, /html\.v2-lock\{overflow:hidden\}/);
+  assert.doesNotMatch(css, /:has\(/, "no :has() dependency");
   assert.match(css, /\.v2-sh-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
   assert.match(css, /\.v2-menu\{[^}]*margin:auto auto 0/, "menu is a bottom sheet on phones");
   assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-menu\{[^}]*margin-inline-start:auto/, "and a side panel on larger screens");
@@ -139,7 +140,7 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
 test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", () => {
   assert.match(exp, /<nav className="v2-bar" aria-label=\{copy\.barLabel\}>/);
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
-  const order = ["openMenu(null)", "<LocaleSwitcher", `href={\`\${prefix}/request\`}`, "openDetail(active)"].map((k) => bar.indexOf(k));
+  const order = ["openMenu(null)", "<LocaleSwitcher", "href={enquireHref}", "openDetail(active)"].map((k) => bar.indexOf(k));
   assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Menu, Language, Enquire, Open (primary last)");
   assert.match(bar, /v2-bar-primary/);
   assert.match(css, /\.v2-bar\{position:fixed;inset-inline:0;bottom:0/);

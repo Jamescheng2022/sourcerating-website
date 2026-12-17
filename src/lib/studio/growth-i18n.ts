@@ -16,7 +16,7 @@ export interface GrowthDict {
   gSubT: string; gS1: string; gS2: string; gS3: string; gS4: string;
   gReqT: string; gR1: string; gR2: string; gR3: string; gR4: string;
   gNote: string;
-  swOpen: string; swClose: string; termsT: string;
+  swOpen: string; swClose: string; v2Back: string; termsT: string;
   gAiTag: string; bT: string; bP1: string; bP2: string; bP3: string; bP4: string;
   vTitle: string; vBody: string; vSoon: string;
 }
@@ -48,6 +48,7 @@ const en = (() => {
     gNote: "Scope and price are fixed in the written quote you approve before any work starts.",
     swOpen: "Open", termsT: "Scope, extras & payment",
     swClose: "Close",
+    v2Back: "Back to the v2 preview",
     gAiTag: "Planned · demo stage",
     bT: "How payment works",
     bP1: "Subscription: billed monthly or yearly; the cycle and amount are stated in your written quote.",
@@ -81,6 +82,7 @@ const es = (() => {
     gNote: "El alcance y el precio se fijan en la cotización escrita que usted aprueba antes de empezar.",
     swOpen: "Abrir", termsT: "Alcance, extras y pago",
     swClose: "Cerrar",
+    v2Back: "Volver a la vista previa v2",
     gAiTag: "Planificado · fase de demostración",
     bT: "Cómo se paga",
     bP1: "Suscripción: se factura mensual o anualmente; el ciclo y el importe constan en su cotización escrita.",
@@ -114,6 +116,7 @@ const zh = (() => {
     gNote: "范围与价格以您开工前确认的书面报价为准。",
     swOpen: "打开", termsT: "范围、增项与付款",
     swClose: "关闭",
+    v2Back: "返回 v2 预览",
     gAiTag: "规划中 · 演示阶段",
     bT: "付款方式",
     bP1: "订阅：按月或按年计费，周期与金额以书面报价为准。",
@@ -147,6 +150,7 @@ const ar = (() => {
     gNote: "يُحدَّد النطاق والسعر في عرض السعر المكتوب الذي توافق عليه قبل بدء أي عمل.",
     swOpen: "فتح", termsT: "النطاق والإضافات والدفع",
     swClose: "إغلاق",
+    v2Back: "العودة إلى معاينة v2",
     gAiTag: "قيد التخطيط · مرحلة العرض التجريبي",
     bT: "طريقة الدفع",
     bP1: "الاشتراك: يُحاسَب شهريًا أو سنويًا، وتُذكر الدورة والمبلغ في عرض السعر المكتوب.",
@@ -180,6 +184,7 @@ const fa = (() => {
     gNote: "دامنه و قیمت در پیشنهاد قیمت کتبی‌ای مشخص می‌شود که پیش از شروع هر کار تأیید می‌کنید.",
     swOpen: "باز کردن", termsT: "دامنه، موارد جانبی و پرداخت",
     swClose: "بستن",
+    v2Back: "بازگشت به پیش‌نمایش v2",
     gAiTag: "در دست برنامه‌ریزی · مرحلهٔ نمایشی",
     bT: "نحوهٔ پرداخت",
     bP1: "اشتراک: ماهانه یا سالانه صورت‌حساب می‌شود؛ دوره و مبلغ در پیشنهاد قیمت کتبی ذکر می‌شود.",
@@ -213,6 +218,7 @@ const ru = (() => {
     gNote: "Объём работ и цена фиксируются в письменном предложении, которое вы утверждаете до начала работы.",
     swOpen: "Открыть", termsT: "Объём, допуслуги и оплата",
     swClose: "Закрыть",
+    v2Back: "Назад к превью v2",
     gAiTag: "В планах · демонстрационный этап",
     bT: "Порядок оплаты",
     bP1: "Подписка: оплата помесячно или за год; период и сумма указываются в письменном предложении.",
@@ -246,6 +252,7 @@ const th = (() => {
     gNote: "ขอบเขตและราคากำหนดในใบเสนอราคาที่คุณอนุมัติเป็นลายลักษณ์อักษรก่อนเริ่มงานทุกครั้ง",
     swOpen: "เปิด", termsT: "ขอบเขต ส่วนเสริม และการชำระเงิน",
     swClose: "ปิด",
+    v2Back: "กลับไปที่พรีวิว v2",
     gAiTag: "อยู่ระหว่างวางแผน · ขั้นสาธิต",
     bT: "วิธีชำระเงิน",
     bP1: "แพ็กเกจสมัครใช้: เรียกเก็บรายเดือนหรือรายปี รอบและจำนวนเงินระบุในใบเสนอราคาที่เป็นลายลักษณ์อักษร",
@@ -279,6 +286,7 @@ const pt = (() => {
     gNote: "O âmbito e o preço ficam definidos no orçamento escrito que aprova antes de qualquer trabalho começar.",
     swOpen: "Abrir", termsT: "Âmbito, extras e pagamento",
     swClose: "Fechar",
+    v2Back: "Voltar à prévia v2",
     gAiTag: "Planeado · fase de demonstração",
     bT: "Como se paga",
     bP1: "Subscrição: faturada mensal ou anualmente; o ciclo e o valor constam do orçamento escrito.",
@@ -312,6 +320,7 @@ const fr = (() => {
     gNote: "Le périmètre et le prix sont fixés dans le devis écrit que vous approuvez avant le début de tout travail.",
     swOpen: "Ouvrir", termsT: "Périmètre, options et paiement",
     swClose: "Fermer",
+    v2Back: "Retour à l'aperçu v2",
     gAiTag: "En projet · phase de démonstration",
     bT: "Modalités de paiement",
     bP1: "Abonnement : facturé au mois ou à l'année ; la périodicité et le montant figurent dans votre devis écrit.",
@@ -345,6 +354,7 @@ const tr = (() => {
     gNote: "Kapsam ve fiyat, iş başlamadan önce onayladığınız yazılı teklifte belirlenir.",
     swOpen: "Aç", termsT: "Kapsam, ek işler ve ödeme",
     swClose: "Kapat",
+    v2Back: "v2 önizlemesine dön",
     gAiTag: "Planlanıyor · demo aşaması",
     bT: "Ödeme nasıl yapılır",
     bP1: "Abonelik: aylık veya yıllık faturalanır; dönem ve tutar yazılı teklifte belirtilir.",
@@ -378,6 +388,7 @@ const ur = (() => {
     gNote: "دائرہ کار اور قیمت اس تحریری کوٹیشن میں طے ہوتی ہے جسے آپ کام شروع ہونے سے پہلے منظور کرتے ہیں۔",
     swOpen: "کھولیں", termsT: "دائرۂ کار، اضافی کام اور ادائیگی",
     swClose: "بند کریں",
+    v2Back: "v2 پیش منظر پر واپس جائیں",
     gAiTag: "منصوبہ بندی میں · ڈیمو مرحلہ",
     bT: "ادائیگی کیسے ہوتی ہے",
     bP1: "سبسکرپشن: ماہانہ یا سالانہ بل کیا جاتا ہے؛ مدت اور رقم تحریری کوٹیشن میں درج ہوتی ہے۔",
@@ -411,6 +422,7 @@ const id = (() => {
     gNote: "Lingkup dan harga ditetapkan dalam penawaran tertulis yang Anda setujui sebelum pekerjaan dimulai.",
     swOpen: "Buka", termsT: "Cakupan, tambahan & pembayaran",
     swClose: "Tutup",
+    v2Back: "Kembali ke pratinjau v2",
     gAiTag: "Direncanakan · tahap demo",
     bT: "Cara pembayaran",
     bP1: "Langganan: ditagih bulanan atau tahunan; siklus dan jumlahnya tercantum dalam penawaran tertulis Anda.",
@@ -444,6 +456,7 @@ const vi = (() => {
     gNote: "Phạm vi và giá được chốt trong báo giá bằng văn bản mà bạn duyệt trước khi bắt đầu bất kỳ công việc nào.",
     swOpen: "Mở", termsT: "Phạm vi, hạng mục thêm & thanh toán",
     swClose: "Đóng",
+    v2Back: "Quay lại bản xem trước v2",
     gAiTag: "Đang lên kế hoạch · giai đoạn demo",
     bT: "Cách thanh toán",
     bP1: "Gói đăng ký: tính phí theo tháng hoặc theo năm; chu kỳ và số tiền được nêu trong báo giá bằng văn bản.",

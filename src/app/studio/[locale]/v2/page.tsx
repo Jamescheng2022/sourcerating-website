@@ -31,5 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function StudioV2Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <StudioV2 locale={locale as LocaleCode} />;
+  return (
+    <>
+      <style>{"html{background:#f5f5f7}"}</style>
+      <StudioV2 locale={locale as LocaleCode} />
+    </>
+  );
 }

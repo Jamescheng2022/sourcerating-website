@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
+import { V2ReturnBar } from "@/components/studio/v2/V2Return";
+import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDict, isLocale, LOCALES, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { studioAlternates, studioLanguageAlternates } from "@/lib/studio/seo";
 import "../../studio.css";
@@ -42,6 +44,7 @@ export default async function LocalizedRequestPage({
   // available. The form still preselects from the URL and the saved draft.
   return (
     <div className="ws-page ws-studio" dir={localeDir(code)} lang={code} style={{ background: "#f6f5f1" }}>
+      <V2ReturnBar locale={code} label={getGrowth(code).v2Back} />
       <header className="st-nav">
         <div className="st-nav-in">
           <Link href={`/studio/${code}`} className="st-logo"><span className="st-logo-mark">S.</span><span className="st-logo-word">SourceRating <span>Studio</span></span></Link>

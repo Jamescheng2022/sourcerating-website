@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { CREDITS } from "@/lib/studio/credits";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
+import { getGrowth } from "@/lib/studio/growth-i18n";
+import { V2ReturnBar } from "./v2/V2Return";
 import { siteConfig } from "@/data/site-config";
 
 function Shell({ locale, title, children }: { locale: LocaleCode; title: string; children: React.ReactNode }) {
   const prefix = `/studio/${locale}`;
   return (
     <div className="ws-page" dir={localeDir(locale)} lang={locale} style={{ background: "#f6f5f1", minHeight: "60vh" }}>
+      <V2ReturnBar locale={locale} label={getGrowth(locale).v2Back} />
       <div className="ws-nav">
         <Link href={prefix} className="ws-logo">S<span>.</span><span>STUDIO</span></Link>
         <Link href={`${prefix}/request`} className="ws-nav-cta">{getDict(locale).navCta}</Link>

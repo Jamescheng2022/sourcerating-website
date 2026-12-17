@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Mail, Menu, MessageSquareText, Play, X } from "lucide-react";
-import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany, withCompany } from "@/lib/studio/company";
+import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, type V2Section, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, withV2Context, type V2Section, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
@@ -15,6 +15,9 @@ import { V2Sheet } from "./V2Sheet";
 import { useDeck } from "./useDeck";
 
 type Sheet = { kind: "detail" } | { kind: "menu"; section: V2Section | null } | null;
+
+// Marks the history entry that opening a sheet pushed, so closing knows to undo it.
+const V2_SHEET_STATE = "v2Sheet";
 
 const noop = () => () => {};
 function readStored(): string {
@@ -30,7 +33,7 @@ function readStored(): string {
 // full-screen sheet with its working calculator; everything else (scope,
 // payment, AI Smart Support status, demo video, secondary pages) sits behind
 // the Menu. On phones the actions live in a floating bar at the bottom.
-export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Props) {
+export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -49,59 +52,113 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
     } catch { /* storage unavailable */ }
   }
 
-  const writeHash = useCallback((target: V2Target | null) => {
+  // The open sheet, mirrored in a ref so history handlers always see the latest
+  // value and closing is idempotent (Escape, the backdrop, the Back button and
+  // a hash change can all ask for it at once).
+  const sheetRef = useRef<Sheet>(null);
+  const apply = useCallback((next: Sheet) => {
+    sheetRef.current = next;
+    setSheet(next);
+  }, []);
+
+  // Opening a sheet adds one history entry, so the browser's Back button (and the
+  // Android back gesture) closes the sheet instead of leaving v2. Changes made
+  // while a sheet is already open (stepping templates, opening another menu
+  // section) replace that entry rather than stacking more. The entry keeps the
+  // router's own history state, so Next.js still recognises it on Back.
+  const writeHistory = useCallback((target: V2Target | null, mode: "push" | "replace") => {
     try {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search + hashFor(target));
+      const url = window.location.pathname + window.location.search + hashFor(target);
+      if (mode === "push") window.history.pushState({ ...window.history.state, [V2_SHEET_STATE]: true }, "", url);
+      else window.history.replaceState(window.history.state, "", url);
     } catch { /* history unavailable */ }
   }, []);
 
-  const openDetail = useCallback(
-    (index: number) => {
-      setSheet({ kind: "detail" });
-      writeHash({ kind: "detail", slug: slugs[index] });
+  const show = useCallback(
+    (next: NonNullable<Sheet>, target: V2Target) => {
+      writeHistory(target, sheetRef.current ? "replace" : "push");
+      apply(next);
     },
-    [slugs, writeHash],
+    [apply, writeHistory],
+  );
+  const openDetail = useCallback(
+    (index: number) => show({ kind: "detail" }, { kind: "detail", slug: slugs[index] }),
+    [show, slugs],
   );
   const openMenu = useCallback(
-    (section: V2Section | null) => {
-      setSheet({ kind: "menu", section });
-      writeHash({ kind: "menu", section });
-    },
-    [writeHash],
+    (section: V2Section | null) => show({ kind: "menu", section }, { kind: "menu", section }),
+    [show],
   );
   const closeSheet = useCallback(() => {
-    setSheet(null);
-    if (isV2Hash(window.location.hash, slugs)) writeHash(null);
-  }, [slugs, writeHash]);
+    if (!sheetRef.current) return;
+    apply(null);
+    try {
+      if (window.history.state?.[V2_SHEET_STATE]) window.history.back(); // undo the entry opening pushed
+      else if (isV2Hash(window.location.hash, slugs)) writeHistory(null, "replace"); // opened by a link: just clear the hash
+    } catch { /* history unavailable */ }
+  }, [apply, slugs, writeHistory]);
 
-  // A link to #menu, #scope, #ai-support, #video or #try-<template> opens that view.
+  // Page background and scroll lock live on <html>, set from here rather than
+  // with :has(), which older and in-app browsers do not support.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("v2-on");
+    return () => root.classList.remove("v2-on", "v2-lock");
+  }, []);
+  const sheetOpen = sheet !== null;
+  useEffect(() => {
+    document.documentElement.classList.toggle("v2-lock", sheetOpen);
+  }, [sheetOpen]);
+
+  // The address bar is the source of truth: a link to #menu, #scope, #ai-support,
+  // #video or #try-<template>, the Back/Forward buttons, and anything that
+  // clears the hash all land here and open or close the matching view.
   useEffect(() => {
     const sync = () => {
       const target = parseV2Hash(window.location.hash, slugs);
-      if (!target) return;
+      if (!target) {
+        if (sheetRef.current) apply(null);
+        return;
+      }
       if (target.kind === "detail") {
         goTo(slugs.indexOf(target.slug), false);
-        setSheet({ kind: "detail" });
+        apply({ kind: "detail" });
       } else {
-        setSheet({ kind: "menu", section: target.section });
+        apply({ kind: "menu", section: target.section });
       }
     };
     sync();
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, [slugs, goTo]);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, [slugs, goTo, apply]);
 
   // Moving between templates inside the detail sheet keeps the deck behind it in step.
   function stepDetail(delta: number) {
     const next = stepIndex(active, delta, cards.length);
     if (next === active) return;
     goTo(next, false);
-    writeHash({ kind: "detail", slug: slugs[next] });
+    writeHistory({ kind: "detail", slug: slugs[next] }, "replace");
   }
 
   const card = cards[active];
   const prev = cards[active - 1];
   const next = cards[active + 1];
+  // Enquiries from the top bar and the phone bar are about the card in focus
+  // and keep the way back to this page.
+  const enquireHref = withV2Context(card.requestHref, name);
+  const menuCopy = useMemo(
+    () => ({
+      ...copy,
+      links: copy.links.map((l) =>
+        l.v2 ? { ...l, href: withV2Context(l.href.endsWith("/request") ? card.requestHref : l.href, name) } : l,
+      ),
+    }),
+    [copy, card.requestHref, name],
+  );
   const detailOpen = sheet?.kind === "detail";
   const menuOpen = sheet?.kind === "menu";
 
@@ -109,7 +166,7 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
       <header className="v2-top">
         <div className="v2-top-in">
-          <Link href={prefix} className="v2-logo" aria-label="SourceRating Studio">
+          <Link href={v2Path(locale)} className="v2-logo" aria-label="SourceRating Studio">
             <span className="v2-logo-mark" aria-hidden="true">S.</span>
             <span className="v2-logo-word">SourceRating Studio</span>
           </Link>
@@ -119,7 +176,7 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
               <Menu size={18} aria-hidden="true" />
               {copy.menu}
             </button>
-            <Link href={`${prefix}/request`} className="v2-btn v2-btn-primary">
+            <Link href={enquireHref} className="v2-btn v2-btn-primary">
               {copy.enquire}
             </Link>
           </div>
@@ -214,7 +271,7 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
             <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" />
           </li>
           <li>
-            <Link href={`${prefix}/request`}>
+            <Link href={enquireHref}>
               <Mail size={21} aria-hidden="true" />
               <span>{copy.enquire}</span>
             </Link>
@@ -279,10 +336,10 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
           <button type="button" className="v2-btn v2-btn-quiet" onClick={closeSheet}>
             {copy.close}
           </button>
-          <Link href={card.requestHref} className="v2-btn">
+          <Link href={withV2Context(card.requestHref, name)} className="v2-btn">
             {copy.enquire}
           </Link>
-          <a href={withCompany(card.demoHref, name)} className="v2-btn v2-btn-primary">
+          <a href={withV2Context(card.demoHref, name)} className="v2-btn v2-btn-primary">
             {copy.open}
             <ArrowUpRight size={17} aria-hidden="true" className="v2-flip" />
           </a>
@@ -298,13 +355,10 @@ export function V2Experience({ locale, prefix, cards, copy, ext, video }: V2Prop
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
           <V2MenuBody
-            copy={copy}
+            copy={menuCopy}
             video={video}
             section={sheet?.kind === "menu" ? sheet.section : null}
-            onSection={(section) => {
-              setSheet({ kind: "menu", section });
-              writeHash({ kind: "menu", section });
-            }}
+            onSection={(section) => show({ kind: "menu", section }, { kind: "menu", section })}
           />
         </div>
       </V2Sheet>

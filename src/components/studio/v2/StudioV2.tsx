@@ -66,9 +66,9 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
     links: [
       { label: t.navPricing, href: `${prefix}#pricing` },
-      { label: t.navBrief, href: `${prefix}/request` },
-      { label: t.navPrivacy, href: `${prefix}/privacy` },
-      { label: t.creditsLink, href: `${prefix}/credits` },
+      { label: t.navBrief, href: `${prefix}/request`, v2: true },
+      { label: t.navPrivacy, href: `${prefix}/privacy`, v2: true },
+      { label: t.creditsLink, href: `${prefix}/credits`, v2: true },
       { label: t.navTemplates, href: prefix },
     ],
   };
