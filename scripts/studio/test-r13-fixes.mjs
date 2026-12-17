@@ -192,16 +192,6 @@ test("step badges sit in their own gutter on phones", () => {
   assert.doesNotMatch(mobile, /inset-inline-start:-\d+px/, "no negative badge offsets that clip");
 });
 
-test("filter chips fade only where more chips are hidden", () => {
-  const css = read("src/app/studio/studio.css");
-  assert.match(css, /\.sf-chips\[data-more-end\]\{--sf-fade-e:\d+px\}/);
-  assert.match(css, /\[dir="rtl"\] \.sf-chips\{[^}]*to left/);
-  const feed = read("src/components/studio/StudioFeed.tsx");
-  assert.match(feed, /data-more-start/);
-  assert.match(feed, /data-more-end/);
-  assert.match(feed, /Math\.abs\(el\.scrollLeft\)/);
-});
-
 test("the phone hero is shorter than the previous 62vh minimum", () => {
   const css = block(read("src/app/studio/studio.css"), "Phones: shorter hero");
   assert.match(css, /\.st \.st-hero\{min-height:0\}/);

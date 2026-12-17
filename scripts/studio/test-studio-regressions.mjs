@@ -318,14 +318,14 @@ test("the sitemap declares itself static so the export build can emit it", () =>
 });
 
 
-test("landing is a card feed with filters, live company name and pricing scope", () => {
+test("landing is a swipe deck of template cards, live company name and pricing scope", () => {
   const landing = read("src/components/studio/StudioLanding.tsx");
   const feed = read("src/components/studio/StudioFeed.tsx");
   const pricing = read("src/components/studio/StudioPricing.tsx");
   assert.ok(landing.includes("<StudioFeed") && landing.includes("<StudioPricing"), "feed and pricing are rendered");
-  assert.ok(feed.includes('aria-label={labels.fStyle}') && feed.includes('aria-label={labels.fIndustry}'), "style and industry filters");
+  assert.ok(feed.includes('className="sf-deck"') && feed.includes('className="sf-dots"'), "swipe deck with position dots");
   assert.ok(feed.includes("sessionStorage") && feed.includes("?company="), "company name carries into the demos");
-  assert.ok(pricing.includes("STUDIO_EMAIL") && pricing.includes("ext.pxIncluded") && pricing.includes("ext.pxExcluded"), "included, excluded and contact");
+  assert.ok(pricing.includes("STUDIO_EMAIL") && pricing.includes("ext.pxIncluded") && pricing.includes("ext.pxExcluded"), "included, excluded and contact (inside the drawer)");
   assert.ok(read("src/lib/studio/markets.ts").includes('"contact@sourcerating.com"'), "verified enquiry address");
 });
 

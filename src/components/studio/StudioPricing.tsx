@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Check, Mail, Minus } from "lucide-react";
+import { InfoDrawer } from "./InfoDrawer";
 import type { LocaleCode } from "@/lib/studio/i18n";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import { DEFAULT_MARKET, MARKETS, MARKET_STORAGE_KEY, PACKAGE_KEYS, STUDIO_EMAIL, formatMoney, getMarket, isMarketCode, marketName, resolveMarket, type PackageKey } from "@/lib/studio/markets";
@@ -43,7 +44,7 @@ function readMarket(locale: LocaleCode): string {
   return resolveMarket(locale, { param: chosen ? null : param, stored: isMarketCode(stored) ? stored : null, timeZone, languages }).code;
 }
 
-export function StudioPricing({ locale, ext }: { locale: LocaleCode; ext: ExtDict }) {
+export function StudioPricing({ locale, ext, includedLabel, addonsNote, closeLabel }: { locale: LocaleCode; ext: ExtDict; includedLabel: string; addonsNote: string; closeLabel: string }) {
   const code = useSyncExternalStore(subscribe, () => readMarket(locale), () => DEFAULT_MARKET[locale]);
   const market = getMarket(code);
   const pk: Record<PackageKey, [string, string]> = {
@@ -99,30 +100,32 @@ export function StudioPricing({ locale, ext }: { locale: LocaleCode; ext: ExtDic
       </p>
       <p className="sp-note">{ext.pxNote}</p>
 
-      <div id="included" className="sp-sow">
-        <div>
-          <h3>{ext.pxIncluded}</h3>
-          <ul>
-            {included.map((item) => (
-              <li key={item}><Check size={17} aria-hidden="true" className="sp-yes" />{item}</li>
-            ))}
-          </ul>
+      <InfoDrawer id="included" title={includedLabel} trigger={includedLabel} closeLabel={closeLabel}>
+        <div className="sp-sow">
+          <div>
+            <h3>{ext.pxIncluded}</h3>
+            <ul>
+              {included.map((item) => (
+                <li key={item}><Check size={17} aria-hidden="true" className="sp-yes" />{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3>{ext.pxExcluded}</h3>
+            <ul>
+              {excluded.map((item) => (
+                <li key={item}><Minus size={17} aria-hidden="true" className="sp-no" />{item}</li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div>
-          <h3>{ext.pxExcluded}</h3>
-          <ul>
-            {excluded.map((item) => (
-              <li key={item}><Minus size={17} aria-hidden="true" className="sp-no" />{item}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <p className="sp-contact">
-        <Mail size={18} aria-hidden="true" />
-        <span>{ext.pxEmail}:</span>
-        <a href={`mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(`Studio quote - ${market.code}`)}`} dir="ltr">{STUDIO_EMAIL}</a>
-      </p>
+        <p className="sp-note">{addonsNote}</p>
+        <p className="sp-contact">
+          <Mail size={18} aria-hidden="true" />
+          <span>{ext.pxEmail}:</span>
+          <a href={`mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(`Studio quote - ${market.code}`)}`} dir="ltr">{STUDIO_EMAIL}</a>
+        </p>
+      </InfoDrawer>
     </div>
   );
 }

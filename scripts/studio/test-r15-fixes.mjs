@@ -174,8 +174,7 @@ test("every locale has the new labels and none falls back to English", () => {
 test("feed thumbnails: English screenshots are tagged on every other language", () => {
   const landing = read("src/components/studio/StudioLanding.tsx");
   assert.match(landing, /const sampleTag = locale === "en" \? undefined : ext\.cardEn/);
-  assert.equal((landing.match(/sample: sampleTag/g) ?? []).length, 2, "both screenshot kinds (home, mobile) are tagged");
-  assert.doesNotMatch(landing.split("kind === \"photo\"")[1].split("kind: 'tool'")[0] ?? "", /sample: sampleTag/, "photo and tool tiles carry no tag");
+  assert.equal((landing.match(/sample: sampleTag/g) ?? []).length, 1, "every template card carries the tag");
   assert.match(read("src/components/studio/StudioFeed.tsx"), /card\.sample && <span className="sf-sample">/);
   assert.match(read("src/app/studio/studio.css"), /\.sf-sample\{[^}]*inset-inline-start/);
   // Every thumbnail the feed references exists on disk.

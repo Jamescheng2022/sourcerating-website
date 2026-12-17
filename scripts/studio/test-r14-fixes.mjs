@@ -58,15 +58,9 @@ test("narrow-screen CSS: wrapping, compact header, single column, adaptive grids
   assert.match(r14, /\.st-lang-name\{[^}]*text-overflow:ellipsis/);
   assert.match(r14, /\.st-nav-links a:nth-child\(4\)\{display:none\}/);
   assert.doesNotMatch(css, /\.st-nav-links\{min-width:0;overflow:hidden\}/);
-  assert.match(r14, /@media\(max-width:360px\)\{[^@]*\.sf-feed\{columns:1\}[^@]*\.st-ind-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(r14, /@media\(max-width:360px\)\{[^@]*\.st-ind-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
   assert.match(r14, /\.dt-result\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,160px\),1fr\)\)\}/);
   assert.match(r14, /\.dt-result\.dt-result-wide\{/);
-});
-
-test("ChipRow observes size changes (N5)", () => {
-  const feed = read("src/components/studio/StudioFeed.tsx");
-  assert.match(feed, /new ResizeObserver\(sync\)/);
-  assert.match(feed, /observer\?\.disconnect\(\)/);
 });
 
 test("count fields round and show the effective value; no setState in effects (C2/C3, lint)", () => {

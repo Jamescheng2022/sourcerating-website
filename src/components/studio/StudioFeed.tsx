@@ -1,38 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { StyleTag } from "@/lib/studio/catalog";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 
-export type FeedCardKind = "home" | "mobile" | "tool" | "photo";
-
+// One card per template. The deck swipes sideways like a short-video feed: the
+// card in the middle is the one you are looking at, the neighbours peek in from
+// both sides, and a tap anywhere on a card opens that template's full demo.
 export interface FeedCard {
   id: string;
   slug: string;
-  kind: FeedCardKind;
   href: string;
-  img?: string;
-  imgW?: number;
-  imgH?: number;
+  imgDesktop: string;
+  imgMobile: string;
   title: string; // industry label
-  sub: string; // tagline or tool name
-  badge: string; // kind label
-  sample?: string; // set when the screenshot is the English demo shown on a non-English page
-  readout?: string; // tool tiles only, LTR designation
-  palette?: { bg: string; fg: string; accent: string };
+  sub: string; // one-line positioning
   company: string; // default demo company name
   styles: StyleTag[];
+  sample?: string; // set when the screenshot is the English demo shown on a non-English page
 }
 
 export interface FeedLabels {
-  fStyle: string;
-  fIndustry: string;
-  fAll: string;
+  deck: string; // accessible name of the swipe area and the position dots
   companyLabel: string;
   companyPh: string;
-  noMatch: string;
+  open: string;
   styles: Record<StyleTag, string>;
-  industries: { slug: string; label: string }[];
 }
 
 const noop = () => () => {};
@@ -50,47 +44,12 @@ function withCompany(href: string, company: string): string {
   return `${path}?company=${encodeURIComponent(company)}${hash ? `#${hash}` : ""}`;
 }
 
-// Horizontally scrolling chip row. Fades appear only on the side that still has
-// hidden chips (`data-more-start` / `data-more-end`, styled in studio.css).
-// scrollLeft is negative in RTL, so only its magnitude is used.
-function ChipRow({ "aria-label": label, children }: { "aria-label": string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const sync = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const pos = Math.abs(el.scrollLeft);
-      el.toggleAttribute("data-more-start", pos > 2);
-      el.toggleAttribute("data-more-end", max - pos > 2);
-    };
-    sync();
-    el.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    // The row itself can change size without a window resize (font loading,
-    // locale text, the controls grid reflowing), and so can the chips inside it.
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
-    observer?.observe(el);
-    for (const child of Array.from(el.children)) observer?.observe(child);
-    return () => {
-      el.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-      observer?.disconnect();
-    };
-  }, []);
-  return (
-    <div className="sf-chips" role="group" aria-label={label} ref={ref}>
-      {children}
-    </div>
-  );
-}
-
 export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedLabels }) {
-  const [style, setStyle] = useState<StyleTag | "">("");
-  const [industry, setIndustry] = useState("");
   const stored = useSyncExternalStore(noop, readStored, () => "");
   const [typed, setCompany] = useState<string | null>(null);
   const company = typed ?? stored;
+  const [active, setActive] = useState(0);
+  const deckRef = useRef<HTMLUListElement>(null);
 
   function updateCompany(value: string) {
     // Keep what the visitor typed (including a space between words) but drop
@@ -103,81 +62,124 @@ export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedL
     } catch { /* storage unavailable */ }
   }
 
-  const visible = useMemo(
-    () => cards.filter((c) => (!style || c.styles.includes(style)) && (!industry || c.slug === industry)),
-    [cards, style, industry],
-  );
+  // The active card is the one whose centre is closest to the deck's centre.
+  // Measured from bounding boxes, so it is the same in LTR and RTL (where
+  // scrollLeft is negative).
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      const box = deck.getBoundingClientRect();
+      const mid = box.left + box.width / 2;
+      let best = 0;
+      let bestGap = Infinity;
+      Array.from(deck.children).forEach((slide, i) => {
+        const r = slide.getBoundingClientRect();
+        const gap = Math.abs(r.left + r.width / 2 - mid);
+        if (gap < bestGap) {
+          bestGap = gap;
+          best = i;
+        }
+      });
+      setActive(best);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(sync);
+    };
+    deck.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      deck.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const goTo = useCallback((index: number) => {
+    const deck = deckRef.current;
+    const slide = deck?.children[index] as HTMLElement | undefined;
+    if (!deck || !slide) return;
+    const box = deck.getBoundingClientRect();
+    const r = slide.getBoundingClientRect();
+    // Positive delta moves content left in both writing directions.
+    const delta = r.left + r.width / 2 - (box.left + box.width / 2);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    deck.scrollTo({ left: deck.scrollLeft + delta, behavior: reduce ? "auto" : "smooth" });
+  }, []);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
+    if (e.target !== e.currentTarget) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const forward = (e.key === "ArrowRight") !== rtl;
+    e.preventDefault();
+    goTo(Math.min(cards.length - 1, Math.max(0, active + (forward ? 1 : -1))));
+  }
+
   const name = company.trim();
+  const prev = cards[active - 1];
+  const next = cards[active + 1];
 
   return (
     <div className="sf">
-      <div className="sf-controls">
-        <label className="sf-company">
-          <span className="sr-only">{labels.companyLabel}</span>
-          <input
-            type="text"
-            value={company}
-            onChange={(e) => updateCompany(e.target.value)}
-            placeholder={labels.companyPh}
-            autoComplete="organization"
-            maxLength={COMPANY_MAX}
-            dir="auto"
-          />
-        </label>
-        <ChipRow aria-label={labels.fStyle}>
-          <button type="button" aria-pressed={style === ""} onClick={() => setStyle("")}>{labels.fAll}</button>
-          {(Object.keys(labels.styles) as StyleTag[]).map((tag) => (
-            <button key={tag} type="button" aria-pressed={style === tag} onClick={() => setStyle(style === tag ? "" : tag)}>
-              {labels.styles[tag]}
-            </button>
-          ))}
-        </ChipRow>
-        <ChipRow aria-label={labels.fIndustry}>
-          <button type="button" aria-pressed={industry === ""} onClick={() => setIndustry("")}>{labels.fAll}</button>
-          {labels.industries.map((ind) => (
-            <button key={ind.slug} type="button" aria-pressed={industry === ind.slug} onClick={() => setIndustry(industry === ind.slug ? "" : ind.slug)}>
-              {ind.label}
-            </button>
-          ))}
-        </ChipRow>
-      </div>
+      <label className="sf-company">
+        <span className="sr-only">{labels.companyLabel}</span>
+        <input
+          type="text"
+          value={company}
+          onChange={(e) => updateCompany(e.target.value)}
+          placeholder={labels.companyPh}
+          autoComplete="organization"
+          maxLength={COMPANY_MAX}
+          dir="auto"
+        />
+      </label>
 
-      {visible.length === 0 ? (
-        <p className="sf-empty">{labels.noMatch}</p>
-      ) : (
-        <ul className="sf-feed">
-          {visible.map((card) => (
-            <li key={card.id} className={`sf-card sf-k-${card.kind}`}>
+      <div className="sf-stage">
+        <ul className="sf-deck" ref={deckRef} tabIndex={0} aria-label={labels.deck} onKeyDown={onKeyDown}>
+          {cards.map((card, i) => (
+            <li key={card.id} className="sf-slide" data-active={i === active ? "" : undefined}>
               <a href={withCompany(card.href, name)} data-slug={card.slug}>
-                {card.kind === "tool" && card.palette ? (
-                  <span className="sf-tool" style={{ background: card.palette.bg, color: card.palette.fg }}>
-                    <span className="sf-tool-dot" style={{ background: card.palette.accent }} />
-                    <span className="sf-tool-name">{card.sub}</span>
-                    <bdi dir="ltr" className="sf-readout" style={{ borderColor: card.palette.accent }}>{card.readout}</bdi>
-                    <span className="sf-tool-bars" aria-hidden="true">
-                      <i style={{ background: card.palette.accent, width: "72%" }} />
-                      <i style={{ background: card.palette.fg, width: "48%", opacity: 0.35 }} />
-                      <i style={{ background: card.palette.fg, width: "60%", opacity: 0.2 }} />
-                    </span>
-                  </span>
-                ) : (
-                  <span className="sf-media">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.img} alt="" width={card.imgW} height={card.imgH} loading="lazy" decoding="async" />
+                <span className="sf-media">
+                  <picture>
+                    <source media="(max-width: 768px)" srcSet={card.imgMobile} width={390} height={550} />
+                    <img src={card.imgDesktop} alt="" width={960} height={427} loading={i < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                  </picture>
+                  <span className="sf-pills">
+                    <span className="sf-brand" dir="auto">{name || card.company}</span>
                     {card.sample && <span className="sf-sample">{card.sample}</span>}
                   </span>
-                )}
-                <span className="sf-brand" dir="auto">{name || card.company}</span>
+                </span>
                 <span className="sf-meta">
-                  <span className="sf-badge">{card.badge}</span>
                   <span className="sf-title">{card.title}</span>
-                  {card.kind !== "tool" && <span className="sf-sub">{card.sub}</span>}
+                  <span className="sf-sub">{card.sub}</span>
+                  <span className="sf-tags">
+                    {card.styles.map((tag) => (
+                      <span key={tag}>{labels.styles[tag]}</span>
+                    ))}
+                  </span>
+                  <span className="sf-open">
+                    {labels.open}
+                    <ChevronRight size={16} aria-hidden="true" className="sf-open-ic" />
+                  </span>
                 </span>
               </a>
             </li>
           ))}
         </ul>
-      )}
+        <button type="button" className="sf-nav sf-prev" onClick={() => goTo(active - 1)} disabled={!prev} aria-label={prev?.title ?? labels.deck} tabIndex={prev ? 0 : -1}>
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
+        <button type="button" className="sf-nav sf-next" onClick={() => goTo(active + 1)} disabled={!next} aria-label={next?.title ?? labels.deck} tabIndex={next ? 0 : -1}>
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="sf-dots" role="group" aria-label={labels.deck}>
+        {cards.map((card, i) => (
+          <button key={card.id} type="button" onClick={() => goTo(i)} aria-label={card.title} aria-current={i === active ? "true" : undefined} />
+        ))}
+      </div>
     </div>
   );
 }

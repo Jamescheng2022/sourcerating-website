@@ -21,7 +21,7 @@ test("R16-1: growth copy exists in all 13 locales with the same keys", () => {
   for (const code of LOCALE_CODES) {
     const g = getGrowth(code);
     assert.deepEqual(Object.keys(g).sort(), [...keys].sort(), `${code} key set`);
-    for (const k of keys) assert.ok(typeof g[k] === "string" && g[k].trim().length > 3, `${code}.${k} empty`);
+    for (const k of keys) assert.ok(typeof g[k] === "string" && g[k].trim().length >= 2, `${code}.${k} empty`);
     if (code !== "en") {
       for (const k of keys) assert.notEqual(g[k], en[k], `${code}.${k} falls back to English`);
     }

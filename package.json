@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "check:publication": "node scripts/check-editorial-publication.mjs --all",
     "test:publication": "node --test scripts/test-editorial-publication.mjs",
-    "test:studio": "node --test scripts/studio/test-studio.mjs && node --test scripts/studio/test-i18n.mjs && node --test scripts/studio/test-studio-regressions.mjs && node --test scripts/studio/test-r13-fixes.mjs && node --test scripts/studio/test-r14-fixes.mjs && node --test scripts/studio/test-r15-fixes.mjs && node --test scripts/studio/test-r16-positioning.mjs && node --test scripts/studio/test-r17-mobile-bar.mjs && node --test scripts/studio/test-worker.mjs && node --test scripts/studio/test-outbox-sqlite.mjs",
+    "test:studio": "node --test scripts/studio/test-studio.mjs && node --test scripts/studio/test-i18n.mjs && node --test scripts/studio/test-studio-regressions.mjs && node --test scripts/studio/test-r13-fixes.mjs && node --test scripts/studio/test-r14-fixes.mjs && node --test scripts/studio/test-r15-fixes.mjs && node --test scripts/studio/test-r16-positioning.mjs && node --test scripts/studio/test-r17-mobile-bar.mjs && node --test scripts/studio/test-r18-deck-drawer.mjs && node --test scripts/studio/test-worker.mjs && node --test scripts/studio/test-outbox-sqlite.mjs",
     "studio:dry-run": "node scripts/studio/dry-run.mjs",
     "studio:build": "node scripts/studio/build-worker.mjs",
     "studio:build:launch": "node scripts/studio/build-worker.mjs --manual-intake",
