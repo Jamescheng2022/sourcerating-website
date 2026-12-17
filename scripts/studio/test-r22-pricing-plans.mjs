@@ -1,6 +1,6 @@
 // Regression tests for the v2 pricing view: tap-to-choose plans that travel into the
 // enquiry, collapsed included / not included / terms, and no scope text repeated in
-// the menu. Source-level checks plus the pure helpers; no browser.
+// the AI & Video view. Source-level checks plus the pure helpers; no browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,14 +8,14 @@ import { LOCALE_CODES, localeDir } from "../../src/lib/studio/i18n.ts";
 import { getExt } from "../../src/lib/studio/ext-i18n.ts";
 import { getGrowth } from "../../src/lib/studio/growth-i18n.ts";
 import { FEED_ORDER } from "../../src/lib/studio/catalog.ts";
-import { V2_PLANS, V2_SECTIONS, enquiryMailto, hashFor, isV2Plan, parseV2Hash, togglePlan } from "../../src/lib/studio/v2.ts";
+import { V2_PLANS, enquiryMailto, hashFor, isV2Plan, parseV2Hash, togglePlan } from "../../src/lib/studio/v2.ts";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
 const pricing = read("src/components/studio/v2/V2Pricing.tsx");
 const enquiry = read("src/components/studio/v2/V2Enquiry.tsx");
 const exp = read("src/components/studio/v2/V2Experience.tsx");
-const menu = read("src/components/studio/v2/V2MenuBody.tsx");
+const ai = read("src/components/studio/v2/V2AiBody.tsx");
 const assemble = read("src/components/studio/v2/StudioV2.tsx");
 const css = read("src/app/studio/v2.css");
 
@@ -82,31 +82,34 @@ test("R22-5: the enquiry shows the chosen plan and lets the visitor change it (e
   assert.match(exp, /planTitle=\{copy\.pricing\.title\}/, "labelled from the existing dictionary, no new copy");
 });
 
-test("R22-6: included / not included / terms are collapsed, below the prices", () => {
+test("R22-6: included and terms are two collapsed folds, below the prices", () => {
   const cards = pricing.indexOf('className="v2-pr-list"');
   const note = pricing.indexOf("{ext.pxNote}");
   const inc = pricing.indexOf('data-terms="included"');
-  const exc = pricing.indexOf('data-terms="excluded"');
   const terms = pricing.indexOf('data-terms="terms"');
-  assert.ok(cards > 0 && cards < note && note < inc && inc < exc && exc < terms, "prices, the written-quote note, then the three folds");
-  assert.equal((pricing.match(/<details className="v2-acc"/g) ?? []).length, 3);
+  assert.ok(cards > 0 && cards < note && note < inc && inc < terms, "prices, the written-quote note, then the two folds");
+  assert.equal((pricing.match(/<details className="v2-acc"/g) ?? []).length, 2);
+  assert.doesNotMatch(pricing, /data-terms="excluded"/, "the not-included list sits inside the terms fold");
   assert.doesNotMatch(pricing, /<details[^>]*\sopen[\s>=]/, "all folds start closed");
   assert.match(pricing, /\{ext\.pxIncluded\}/);
   assert.match(pricing, /\{ext\.pxExcluded\}/);
   assert.match(pricing, /\{scope\.title\}/);
-  for (const key of ["included.map", "excluded.map", "scope.included", "scope.request", "scope.pay"]) assert.ok(pricing.includes(key), key);
-  // The reference-price disclosure is not hidden inside a fold.
+  // Fold one: what the package includes, then what the subscription includes. Fold two: not included, on request, payment.
+  const fold2 = pricing.slice(terms);
+  assert.ok(pricing.indexOf("included.map") > inc && pricing.indexOf("included.map") < terms);
+  assert.ok(pricing.indexOf("scope.included") > inc && pricing.indexOf("scope.included") < terms);
+  for (const key of ["excluded.map", "scope.request", "scope.pay"]) assert.ok(fold2.includes(key), `${key} is in the terms fold`);
+  // The reference-price disclosure is not hidden inside a fold, and no competitor range is printed.
   assert.ok(note < inc);
+  assert.doesNotMatch(pricing, /pxLocal|market\.local|v2-pr-local/);
   assert.doesNotMatch(pricing, /className="v2-pr-sow"/, "no flat two-column list any more");
 });
 
-test("R22-7: scope, extras and payment are in pricing only; the menu keeps AI status and the video", () => {
-  assert.deepEqual([...V2_SECTIONS], ["ai-support", "video"]);
-  assert.doesNotMatch(menu, /scope\.|bind\("scope"\)|kind === "pricing"|kind === "enquiry"/);
-  assert.match(menu, /copy\.ai\.tag/);
-  assert.match(menu, /copy\.video\.soon/);
-  assert.match(menu, /renderLinks\(copy\.links, copy\.info\.privacy\)/);
-  assert.doesNotMatch(assemble, /navBrief|addonsNote|target: \{ kind: "(pricing|enquiry)"/, "no pricing / brief entries or duplicate add-on sentence in the assembled menu");
+test("R22-7: scope, extras and payment are in pricing only; AI & Video keeps AI Smart Support and the video", () => {
+  assert.doesNotMatch(ai, /scope\.|kind === "pricing"|kind === "enquiry"/);
+  assert.match(ai, /copy\.ai\.tag/);
+  assert.match(ai, /copy\.video\.soon/);
+  assert.doesNotMatch(assemble, /navBrief|addonsNote|target: \{ kind: "(pricing|enquiry)"/, "no pricing / brief entries or duplicate add-on sentence in the assembled copy");
   assert.deepEqual(parseV2Hash("#scope", FEED_ORDER), { kind: "pricing" });
   assert.deepEqual(parseV2Hash("#pricing", FEED_ORDER), { kind: "pricing" });
   assert.equal(hashFor({ kind: "pricing" }), "#pricing");
@@ -122,9 +125,9 @@ test("R22-8: AI Smart Support and the demo video stay honestly labelled in every
     assert.ok(g.gAiTag !== g.vSoon);
   }
   const en = getGrowth("en");
-  assert.match(en.gAiTag, /Planned/);
-  assert.match(en.gC2b, /not live yet/);
-  assert.match(en.gS2, /planned, not live yet/);
+  assert.equal(en.gAiTag, "Coming soon");
+  assert.match(en.gC2b, /Not open yet/);
+  assert.equal(en.gS2, `${en.tSupport}, coming soon`);
   assert.match(en.vSoon, /coming soon/i);
 });
 

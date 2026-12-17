@@ -101,10 +101,6 @@ export function StudioPricing({ locale, ext, includedLabel, addonsNote, closeLab
         </article>
       </div>
 
-      <p className="sp-local">
-        {ext.pxLocal}:{" "}
-        <bdi dir="ltr">{formatMoney(market.local[0], market.currency)} – {market.local[1].toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</bdi>
-      </p>
       <p className="sp-note">{ext.pxNote}</p>
 
       <InfoDrawer id="included" title={includedLabel} trigger={includedLabel} closeLabel={closeLabel}>

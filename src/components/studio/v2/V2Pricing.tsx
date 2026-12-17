@@ -13,7 +13,7 @@ import type { V2Copy } from "./types";
 // chosen by tapping its card; the quote action of a card carries that choice, with
 // the template in focus and the company name, into the enquiry. What is included,
 // what is not, and the scope / extras / payment terms are collapsed under the
-// cards, and live only here (the menu does not repeat them).
+// cards in two disclosures, and live only here.
 export function V2Pricing({
   locale,
   ext,
@@ -77,10 +77,6 @@ export function V2Pricing({
         {card("maintenance", ext.pkM, ext.pkMd, market.maintenance, true)}
       </ul>
 
-      <p className="v2-pr-local">
-        {ext.pxLocal}:{" "}
-        <bdi dir="ltr">{formatMoney(market.local[0], market.currency)} – {market.local[1].toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</bdi>
-      </p>
       <p className="v2-fine">{ext.pxNote}</p>
 
       <div className="v2-group v2-pr-terms">
@@ -95,18 +91,10 @@ export function V2Pricing({
                 <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
               ))}
             </ul>
-          </div>
-        </details>
-
-        <details className="v2-acc" data-terms="excluded">
-          <summary>
-            <span className="v2-acc-t">{ext.pxExcluded}</span>
-            <ChevronDown size={18} aria-hidden="true" className="v2-acc-chev" />
-          </summary>
-          <div className="v2-acc-body">
+            <h3>{scope.includedT}</h3>
             <ul className="v2-checks">
-              {excluded.map((item) => (
-                <li key={item}><Minus size={17} aria-hidden="true" className="v2-no" /><span>{item}</span></li>
+              {scope.included.map((item) => (
+                <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
               ))}
             </ul>
           </div>
@@ -118,10 +106,10 @@ export function V2Pricing({
             <ChevronDown size={18} aria-hidden="true" className="v2-acc-chev" />
           </summary>
           <div className="v2-acc-body">
-            <h3>{scope.includedT}</h3>
+            <h3>{ext.pxExcluded}</h3>
             <ul className="v2-checks">
-              {scope.included.map((item) => (
-                <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
+              {excluded.map((item) => (
+                <li key={item}><Minus size={17} aria-hidden="true" className="v2-no" /><span>{item}</span></li>
               ))}
             </ul>
             <h3>{scope.requestT}</h3>

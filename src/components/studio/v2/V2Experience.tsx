@@ -2,23 +2,23 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Menu, Tag, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Plan, type V2Section, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Plan, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
 import type { V2Props } from "./types";
 import { V2Enquiry } from "./V2Enquiry";
 import { V2Info } from "./V2Info";
-import { V2MenuBody } from "./V2MenuBody";
+import { V2AiBody } from "./V2AiBody";
 import { V2Pricing } from "./V2Pricing";
 import { V2Sheet } from "./V2Sheet";
 import { useDeck } from "./useDeck";
 
-// What is open on top of the deck: a template, the menu, or one of the views
-// (pricing, enquiry, privacy / photo credits). All of them are sheets of this one
+// What is open on top of the deck: a template, or one of the views (AI & Video,
+// pricing, enquiry, privacy / photo credits). All of them are sheets of this one
 // page, driven by the address bar's hash.
 type Sheet = V2Target | null;
 
@@ -37,12 +37,13 @@ function readStored(): string {
 // An independent, app-style way into the Studio templates. One full-height
 // stage: a swipeable deck of template cards. A tap opens a template as a
 // full-screen sheet with its working calculator, so the card is the one way in
-// (no separate Open button). Pricing sits next to Menu and Enquire in the top bar
-// and in the phone bar, and holds the scope, extras and payment terms; AI Smart
-// Support status and the demo video sit behind the Menu, and pricing, the enquiry
-// and the privacy / credits pages are further sheets of the same page. Nothing in here links to a classic page. On
-// phones and on tablets / unfolded foldables the actions live in a floating bar at
-// the bottom.
+// (no separate Open button). There is no menu: AI & Video, Pricing, the language and
+// Enquire are the four actions, in the top bar and in the phone bar. AI & Video holds
+// the walkthrough video and AI Smart Support, Pricing holds the scope, extras and
+// payment terms, and these, the enquiry and the privacy / credits pages (small links
+// under the stage) are sheets of the same page. Nothing in here links to a classic
+// page. On phones and on tablets / unfolded foldables the actions live in a floating
+// bar at the bottom.
 export function V2Experience({ locale, cards, copy, ext, video, email, planNames, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
@@ -75,8 +76,8 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
 
   // Opening a sheet adds one history entry, so the browser's Back button (and the
   // Android back gesture) closes the sheet instead of leaving v2. Changes made
-  // while a sheet is already open (stepping templates, opening another menu
-  // section) replace that entry rather than stacking more. The entry keeps the
+  // while a sheet is already open (stepping templates, switching to another
+  // view) replace that entry rather than stacking more. The entry keeps the
   // router's own history state, so Next.js still recognises it on Back.
   const writeHistory = useCallback((target: V2Target | null, mode: "push" | "replace") => {
     try {
@@ -94,7 +95,7 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
     [apply, writeHistory],
   );
   const openDetail = useCallback((index: number) => show({ kind: "detail", slug: slugs[index] }), [show, slugs]);
-  const openMenu = useCallback((section: V2Section | null) => show({ kind: "menu", section }), [show]);
+  const openAi = useCallback(() => show({ kind: "ai" }), [show]);
   const closeSheet = useCallback(() => {
     if (!sheetRef.current) return;
     apply(null);
@@ -116,9 +117,9 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
     document.documentElement.classList.toggle("v2-lock", sheetOpen);
   }, [sheetOpen]);
 
-  // The address bar is the source of truth: a link to #menu, #ai-support,
-  // #video or #try-<template>, the Back/Forward buttons, and anything that
-  // clears the hash all land here and open or close the matching view.
+  // The address bar is the source of truth: a link to #ai (or the older #menu and
+  // #video) or #try-<template>, the Back/Forward buttons, and anything that clears
+  // the hash all land here and open or close the matching view.
   useEffect(() => {
     const sync = () => {
       const target = parseV2Hash(window.location.hash, slugs);
@@ -129,6 +130,8 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
       // A link to a template (detail or enquiry) brings that card to the centre of the deck.
       const focus = target.kind === "detail" || target.kind === "enquiry" ? target.slug : null;
       if (focus) goTo(slugs.indexOf(focus), false);
+      // An older hash (#menu, #video, #scope) is rewritten to the one it now maps to.
+      if (window.location.hash !== hashFor(target)) writeHistory(target, "replace");
       apply(target);
     };
     sync();
@@ -138,7 +141,7 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
     };
-  }, [slugs, goTo, apply]);
+  }, [slugs, goTo, apply, writeHistory]);
 
   // Moving between templates inside the detail sheet keeps the deck behind it in step.
   function stepDetail(delta: number) {
@@ -157,12 +160,10 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
   const enquirySlug = (sheet?.kind === "enquiry" && sheet.slug) || card.slug;
   const infoPage = sheet?.kind === "info" ? sheet.page : "privacy";
   const detailOpen = sheet?.kind === "detail";
-  const menuOpen = sheet?.kind === "menu";
+  const aiOpen = sheet?.kind === "ai";
   const pricingOpen = sheet?.kind === "pricing";
   const enquiryOpen = sheet?.kind === "enquiry";
   const infoOpen = sheet?.kind === "info";
-  // A menu entry opens its view (the small print).
-  const openFromMenu = (target: V2Target) => show(target);
   // A plan's quote action chooses that plan and opens the enquiry for the card in focus.
   const askForPlan = (picked: V2Plan) => {
     setPlan(picked);
@@ -178,15 +179,15 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
             <span className="v2-logo-word">SourceRating Studio</span>
           </Link>
           <div className="v2-top-actions">
-            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} />
+            <button type="button" className="v2-btn" onClick={openAi} aria-haspopup="dialog">
+              <Sparkles size={17} aria-hidden="true" />
+              {copy.aiNav}
+            </button>
             <button type="button" className="v2-btn" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
               <Tag size={17} aria-hidden="true" />
               {copy.pricing.title}
             </button>
-            <button type="button" className="v2-btn" onClick={() => openMenu(null)} aria-haspopup="dialog">
-              <Menu size={18} aria-hidden="true" />
-              {copy.menu}
-            </button>
+            <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} />
             <button type="button" className="v2-btn v2-btn-primary" onClick={() => openEnquiry()} aria-haspopup="dialog">
               {copy.enquire}
             </button>
@@ -245,14 +246,22 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
         </div>
 
         <p className="v2-lead">{copy.lead}</p>
+
+        <nav className="v2-legal" aria-label={copy.info.privacy}>
+          {copy.legal.map((link) => (
+            <button key={link.label} type="button" onClick={() => show(link.target)} aria-haspopup="dialog">
+              {link.label}
+            </button>
+          ))}
+        </nav>
       </main>
 
       <nav className="v2-bar" aria-label={copy.barLabel}>
         <ul>
           <li>
-            <button type="button" onClick={() => openMenu(null)} aria-haspopup="dialog">
-              <Menu size={21} aria-hidden="true" />
-              <span>{copy.menu}</span>
+            <button type="button" onClick={openAi} aria-haspopup="dialog">
+              <Sparkles size={21} aria-hidden="true" />
+              <span>{copy.aiNav}</span>
             </button>
           </li>
           <li>
@@ -334,21 +343,15 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
         </footer>
       </V2Sheet>
 
-      <V2Sheet open={menuOpen} onClose={closeSheet} labelledBy="v2-menu-title" className="v2-menu">
+      <V2Sheet open={aiOpen} onClose={closeSheet} labelledBy="v2-ai-title" className="v2-menu v2-view" lazy>
         <header className="v2-sh-head">
-          <h2 id="v2-menu-title">{copy.menu}</h2>
+          <h2 id="v2-ai-title">{copy.aiNav}</h2>
           <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
             <X size={20} aria-hidden="true" />
           </button>
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
-          <V2MenuBody
-            copy={copy}
-            video={video}
-            section={sheet?.kind === "menu" ? sheet.section : null}
-            onSection={(section) => show({ kind: "menu", section })}
-            onOpen={openFromMenu}
-          />
+          <V2AiBody copy={copy} video={video} onEnquire={() => openEnquiry()} />
         </div>
       </V2Sheet>
 

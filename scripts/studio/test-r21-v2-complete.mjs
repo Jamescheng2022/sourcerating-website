@@ -54,8 +54,7 @@ test("R21-2: every view has a v2 hash and the hashes round-trip", () => {
     { kind: "info", page: "privacy" },
     { kind: "info", page: "credits" },
     { kind: "detail", slug: "construction-steel" },
-    { kind: "menu", section: null },
-    { kind: "menu", section: "ai-support" },
+    { kind: "ai" },
   ];
   for (const t of targets) assert.deepEqual(parseV2Hash(hashFor(t), FEED_ORDER), t, hashFor(t));
   assert.equal(hashFor({ kind: "pricing" }), "#pricing");

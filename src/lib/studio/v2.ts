@@ -7,11 +7,11 @@ export function v2Path(locale: string): string {
   return `/studio/${locale}/${V2_SEGMENT}`;
 }
 
-// Sections of the menu drawer. Each one can be opened by a hash link. Scope, extras
-// and payment live in the pricing view (one place), so the menu only explains the
-// status of AI Smart Support and the demo video.
-export const V2_SECTIONS = ["ai-support", "video"] as const;
-export type V2Section = (typeof V2_SECTIONS)[number];
+// The AI & Video view: the walkthrough video and what AI Smart Support will do for a
+// buyer. It has its own entry in the top bar and the phone bar (there is no menu).
+// Older links to the former menu drawer, or to its video / AI sections, land here.
+export const V2_AI = "ai";
+export const V2_AI_ALIASES = ["menu", "video", "ai-support"] as const;
 
 // Secondary pages that used to be classic long pages. In v2 they are views of the
 // same page: the privacy notice and the photo credits.
@@ -61,7 +61,7 @@ export function enquiryMailto({ email, industryEn, company, plan }: V2EnquiryMai
 }
 
 export type V2Target =
-  | { kind: "menu"; section: V2Section | null }
+  | { kind: "ai" }
   | { kind: "detail"; slug: string }
   | { kind: "pricing" }
   | { kind: "enquiry"; slug: string | null }
@@ -69,15 +69,14 @@ export type V2Target =
 
 /**
  * Maps a location hash to what should be open:
- * `#menu`, `#ai-support`, `#video` -> the menu drawer (section open),
+ * `#ai` (and the older `#menu`, `#video`, `#ai-support`) -> the AI & Video view,
  * `#try-<slug>` -> that template's detail sheet, `#pricing` (and the older `#scope`) -> pricing,
  * `#enquire` / `#enquire-<slug>` -> the enquiry view (for that template),
  * `#privacy` / `#credits` -> the information views. Anything else is ignored.
  */
 export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | null {
   const id = hash.replace(/^#/, "");
-  if (id === "menu") return { kind: "menu", section: null };
-  if ((V2_SECTIONS as readonly string[]).includes(id)) return { kind: "menu", section: id as V2Section };
+  if (id === V2_AI || (V2_AI_ALIASES as readonly string[]).includes(id)) return { kind: "ai" };
   if (id === V2_PRICING || id === V2_SCOPE_ALIAS) return { kind: "pricing" };
   if ((V2_INFO_PAGES as readonly string[]).includes(id)) return { kind: "info", page: id as V2InfoPage };
   if (id === V2_ENQUIRE) return { kind: "enquiry", slug: null };
@@ -104,7 +103,7 @@ export function hashFor(target: V2Target | null): string {
     case "info":
       return `#${target.page}`;
     default:
-      return `#${target.section ?? "menu"}`;
+      return `#${V2_AI}`;
   }
 }
 

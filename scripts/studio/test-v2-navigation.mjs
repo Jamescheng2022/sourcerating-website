@@ -49,14 +49,16 @@ test("N-1: opening a panel pushes one history entry; Back closes the panel, not 
   assert.match(exp, /closeSheet = useCallback\(\(\) => \{\s*if \(!sheetRef\.current\) return;\s*apply\(null\);/);
   // The dialog's close event (Escape, close watcher, backdrop) is wired to the same close.
   assert.match(exp, /<V2Sheet open=\{detailOpen\} onClose=\{closeSheet\}/);
-  assert.match(exp, /<V2Sheet open=\{menuOpen\} onClose=\{closeSheet\}/);
+  assert.match(exp, /<V2Sheet open=\{aiOpen\} onClose=\{closeSheet\}/);
   assert.match(read("src/components/studio/v2/V2Sheet.tsx"), /if \(openRef\.current\) onClose\(\)/);
   assert.match(read("src/components/studio/v2/V2Sheet.tsx"), /showModal\(\)/, "modal dialogs get the browser's close watcher for the Android back gesture");
 });
 
 test("N-2: hash <-> view mapping keeps working with history", () => {
   assert.equal(hashFor({ kind: "detail", slug: "trading" }), "#try-trading");
-  assert.deepEqual(parseV2Hash(hashFor({ kind: "menu", section: "ai-support" }), FEED_ORDER), { kind: "menu", section: "ai-support" });
+  assert.deepEqual(parseV2Hash(hashFor({ kind: "ai" }), FEED_ORDER), { kind: "ai" });
+  assert.deepEqual(parseV2Hash("#menu", FEED_ORDER), { kind: "ai" }, "the former menu hash maps to AI & Video");
+  assert.deepEqual(parseV2Hash("#video", FEED_ORDER), { kind: "ai" }, "so does the former video hash");
   assert.equal(parseV2Hash("", FEED_ORDER), null, "no hash means nothing open");
 });
 
@@ -65,15 +67,15 @@ test("N-3: the logo and every way out of v2 keep the v2 context", () => {
   assert.doesNotMatch(exp, /<Link href=\{prefix\} className="v2-logo"/);
   // Top bar, phone bar and sheet footer: enquiry for the focused card, demo for the focused card, both with context.
   // Enquiry opens as a v2 sheet from the top bar, the phone bar and the detail footer; the sample is a v2 sub-route.
-  assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar");
+  assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar (the AI & Video view has its own onEnquire)");
   assert.match(exp, /onClick=\{\(\) => openEnquiry\(card\.slug\)\}/);
   assert.match(exp, /<a href=\{card\.sampleHref\} className="v2-btn v2-btn-primary">/);
-  // Menu pages (pricing, enquiry, privacy, credits) are v2 views, never classic routes.
-  // Pricing and the enquiry are in the top bar and the phone bar, not repeated in the menu.
+  // The views (AI & Video, pricing, enquiry, privacy, credits) are v2 views, never classic routes.
+  // Pricing and the enquiry are in the top bar and the phone bar, not repeated under the stage.
   assert.doesNotMatch(assemble, /target: \{ kind: "pricing" \}|target: \{ kind: "enquiry"/);
   assert.match(assemble, /navPrivacy, target: \{ kind: "info", page: "privacy" \}/);
   assert.match(assemble, /creditsLink, target: \{ kind: "info", page: "credits" \}/);
-  assert.match(exp, /<V2MenuBody\s+copy=\{copy\}/);
+  assert.match(exp, /<V2AiBody copy=\{copy\} video=\{video\} onEnquire=\{\(\) => openEnquiry\(\)\} \/>/);
 });
 
 test("N-4: withV2Context / isFromV2 / v2ReturnHref", () => {
@@ -121,13 +123,13 @@ test("N-5: enquiry, privacy, credits and demo pages offer a way back to the v2 p
 });
 
 test("N-6: the label comes from the dictionary in all 13 locales", () => {
-  assert.equal(getGrowth("zh").v2Back, "返回 v2 预览");
-  assert.match(getGrowth("en").v2Back, /preview/i);
+  assert.equal(getGrowth("zh").v2Back, "返回模板");
+  assert.equal(getGrowth("en").v2Back, "Back to templates");
   const seen = new Set();
   for (const code of LOCALE_CODES) {
     const label = getGrowth(code).v2Back;
     assert.ok(typeof label === "string" && label.length >= 4, `${code}.v2Back`);
-    assert.match(label, /v2/, `${code} names the v2 preview`);
+    assert.doesNotMatch(label, /v2|preview/i, `${code} does not name the internal v2 preview`);
     seen.add(label);
   }
   assert.equal(seen.size, 13, "every locale has its own wording");

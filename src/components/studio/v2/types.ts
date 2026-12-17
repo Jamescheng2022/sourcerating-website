@@ -19,9 +19,8 @@ export interface V2Card {
   sample?: string; // set when the screenshot is the English demo on a non-English page
 }
 
-// An entry of the menu: it opens a view of this page (pricing, enquiry, privacy,
-// credits), it never navigates to a classic page. The enquiry entry is for the
-// template in focus; the experience fills that in when it is tapped.
+// A small-print link under the stage: it opens a view of this page (privacy,
+// photo credits), it never navigates to a classic page.
 export interface V2Link {
   label: string;
   target: V2Target;
@@ -35,7 +34,7 @@ export interface V2Copy {
   deck: string;
   open: string;
   close: string;
-  menu: string;
+  aiNav: string;
   enquire: string;
   prev: string;
   next: string;
@@ -45,7 +44,8 @@ export interface V2Copy {
   langSelect: string;
   barLabel: string;
   styles: Record<StyleTag, string>;
-  // Scope, extras and payment: shown in the pricing view only.
+  // The terms shown in the pricing view only (what the subscription includes, what is
+  // made on request, how payment works).
   scope: {
     title: string;
     includedT: string;
@@ -55,9 +55,9 @@ export interface V2Copy {
     payT: string;
     pay: string[];
   };
-  ai: { title: string; tag: string; body: string };
+  ai: { title: string; tag: string; points: string[]; end: string; cta: string };
   video: { title: string; body: string; soon: string };
-  links: V2Link[];
+  legal: V2Link[];
   pricing: {
     title: string;
   };

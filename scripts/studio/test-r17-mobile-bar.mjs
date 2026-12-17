@@ -14,10 +14,13 @@ const en = getGrowth("en");
 const css = read("src/app/studio/studio.css");
 const r17 = css.slice(css.indexOf("Bottom app bar: thumb-zone actions"));
 
-test("R17-1: AI Smart Support is labelled planned / demo stage in every locale", () => {
-  assert.match(en.gAiTag, /Planned/);
-  assert.match(en.gC2b, /not live yet/);
-  assert.match(en.gS2, /planned, not live yet/);
+test("R17-1: AI Smart Support is labelled 'coming soon' in every locale, without internal wording", () => {
+  assert.equal(en.gAiTag, "Coming soon");
+  assert.equal(getGrowth("zh").gAiTag, "即将推出");
+  assert.match(en.gC2b, /Not open yet/);
+  assert.equal(en.gS2, `${en.tSupport}, coming soon`);
+  const internal = /demo stage|agreed in writing|once built|planned,? not live|in production|SOW|Sermuna/i;
+  for (const k of ["gAiTag", "gC2b", "gS2", "aiP1", "aiP2", "aiP3", "aiEnd", "vSoon"]) assert.doesNotMatch(en[k], internal, `en.${k} has no internal wording`);
   assert.doesNotMatch(en.vBody, new RegExp(en.tSupport), "the video blurb does not promise an AI walkthrough");
   const scripts = { zh: /[一-鿿]/, ar: /[؀-ۿ]/, fa: /[؀-ۿ]/, ur: /[؀-ۿ]/, ru: /[Ѐ-ӿ]/, th: /[฀-๿]/ };
   for (const code of LOCALE_CODES) {
@@ -36,6 +39,7 @@ test("R17-2: billing wording covers cycle, stages and over-allowance usage witho
   assert.match(en.bP2, /in stages/);
   assert.match(en.bP2, /deposit/);
   assert.match(en.bP3, /beyond the agreed allowance/);
+  assert.doesNotMatch(en.bP3, /AI/, "no example of a feature that is not live");
   assert.match(en.bP4, /confirmed with you in writing before it is charged/);
   const all = [en.bP1, en.bP2, en.bP3, en.bP4].join(" ");
   assert.doesNotMatch(all, /\b(unlimited|free forever|always|never|guarantee)/i);
@@ -45,9 +49,11 @@ test("R17-2: billing wording covers cycle, stages and over-allowance usage witho
   assert.match(comp, /\[g\.bP1, g\.bP2, g\.bP3, g\.bP4\]/);
 });
 
-test("R17-3: demo video stays a quiet 'in production' placeholder until a same-origin file exists", () => {
-  assert.equal(DEMO_VIDEO, null);
-  assert.match(en.vSoon, /In production/);
+test("R17-3: demo video is a quiet 'coming soon' placeholder until a same-origin file exists", () => {
+  if (DEMO_VIDEO !== null) assert.match(DEMO_VIDEO.src, /^\/[^/]/, "a published video is a same-origin path");
+  assert.equal(en.vSoon, "Walkthrough video coming soon");
+  assert.doesNotMatch(`${en.vBody} ${en.vSoon}`, /in production/i, "no duplicated 'in production' wording");
+  assert.notEqual(en.vSoon, en.gAiTag);
   const comp = read("src/components/studio/StudioGrowth.tsx");
   assert.doesNotMatch(comp, /https?:\/\//);
   assert.match(comp, /sg-video-slot/);

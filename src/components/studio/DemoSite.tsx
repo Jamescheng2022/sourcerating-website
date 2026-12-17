@@ -151,19 +151,15 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
     },
   ];
 
+  // The specifications are English sample data; other languages show none rather than
+  // repeating the page note on every row.
   const specTable = locale === "en" ? (
     <div className="mx-spec" style={{ margin: "26px 0 8px" }}>
       {specs.map(([k, v]) => (
         <div key={k}><span style={{ fontWeight: 700 }}>{k}</span><span style={{ textAlign: "end" }}>{v}</span></div>
       ))}
     </div>
-  ) : (
-    <div className="mx-spec" style={{ margin: "26px 0 8px" }}>
-      {content.services.map((s) => (
-        <div key={s}><span style={{ fontWeight: 700 }}>{s}</span><span style={{ textAlign: "end" }}>{note}</span></div>
-      ))}
-    </div>
-  );
+  ) : null;
 
   const listing = (
     <>
@@ -173,7 +169,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <article key={item} className="mx-swiss-cell">
               <p className="mx-swiss-num">0{i + 1}</p>
               <h3>{item}</h3>
-              <p>{note}</p>
             </article>
           ))}
         </div>
@@ -184,7 +179,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <article key={item} className="mx-hud-cell">
               <p className="mx-hud-num">0{i + 1}</p>
               <h3>{item}</h3>
-              <p>{note}</p>
             </article>
           ))}
         </div>
@@ -197,7 +191,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <div className="b">
                 <p className="mx-euro-num">0{i + 1}</p>
                 <h3>{item}</h3>
-                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -210,7 +203,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <Image src={imgFor(i)} alt={item} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
               <div style={{ flex: 1 }}>
                 <h3><bdi dir="ltr">0{i + 1}</bdi> / {item}</h3>
-                <p>{note}</p>
               </div>
               <ArrowRight size={20} />
             </div>
@@ -225,7 +217,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <Image src={imgFor(i)} alt={item} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
               <div>
                 <h3>{item}</h3>
-                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -239,7 +230,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <div>
                 <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                 <h3>{item}</h3>
-                <p>{note}</p>
               </div>
             </article>
           ))}
@@ -296,7 +286,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               {content.products.map((p, i) => (
                 <article key={p} className="mx-swiss-cell">
                   <p className="mx-swiss-num">0{i + 1}</p><h3>{p}</h3>
-                  <p>{note}</p>
                 </article>
               ))}
             </div>
@@ -325,7 +314,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               {content.products.map((p, i) => (
                 <article key={p} className="mx-hud-cell">
                   <p className="mx-hud-num">0{i + 1}</p><h3>{p}</h3>
-                  <p>{note}</p>
                 </article>
               ))}
             </div>
@@ -353,7 +341,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               {content.products.map((p, i) => (
                 <article key={p} className="mx-euro-card">
                   <Image src={imgFor(i)} alt={p} width={640} height={300} loading="eager" className="mx-thumb" />
-                  <div className="b"><p className="mx-euro-num">0{i + 1}</p><h3>{p}</h3><p>{note}</p></div>
+                  <div className="b"><p className="mx-euro-num">0{i + 1}</p><h3>{p}</h3></div>
                 </article>
               ))}
             </div>
@@ -385,7 +373,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
                 <Image src={svcImgFor(i)} alt={s} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
                 <div style={{ flex: 1 }}>
                   <h3><bdi dir="ltr">0{i + 1}</bdi> / {s}</h3>
-                  <p>{note}</p>
                 </div>
                 <ArrowRight size={20} />
               </div>
@@ -411,7 +398,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <article key={p} className="mx-slab">
                 <span className="n">{i + 1}</span>
                 <Image src={imgFor(i)} alt={p} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
-                <div><h3>{p}</h3><p>{note}</p></div>
+                <div><h3>{p}</h3></div>
               </article>
             ))}
           </div>
@@ -443,7 +430,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
                     <div>
                       <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                       <h3>{p}</h3>
-                      <p>{note}</p>
                     </div>
                   </article>
                 ))}
@@ -465,7 +451,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
                 <Image src={svcImgFor(i)} alt={s} width={184} height={116} loading="eager" style={{ width: 92, height: 58, objectFit: "cover", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: 17, fontWeight: 800 }}>{s}</h3>
-                  <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55 }}>{note}</p>
                 </div>
                 <a href={`${base}/services`} aria-label={s} style={{ fontWeight: 800 }}>→</a>
               </div>
@@ -488,13 +473,13 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, textTransform: mode === "nippon" ? "none" : "uppercase", letterSpacing: "-.01em", margin: "8px 0" }}>
               {section === "products" ? dict.dProducts : dict.dServices}
             </h1>
-            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 640 }}>{content.about}</p>
+            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 640 }}>{content.about} {note}</p>
             {listing}
             {section === "products" && tool}
             {mode !== "glass" ? specTable : (
               <div style={{ margin: "18px 0 30px" }}>{content.services.map((s) => (
                 <div key={s} className="mx-glass-card" style={{ alignItems: "center" }}>
-                  <div style={{ flex: 1 }}><strong>{s}</strong><span style={{ display: "block", color: "#5a6b7a", fontSize: 13, marginTop: 2 }}>{note}</span></div>
+                  <div style={{ flex: 1 }}><strong>{s}</strong></div>
                 </div>
               ))}</div>
             )}
@@ -525,14 +510,12 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
               <figure key={p} style={{ margin: 0 }}>
                 <Image src={ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]} alt={p} width={640} height={360} loading="lazy" />
                 <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{p}</figcaption>
-                <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
               </figure>
             ))}
             {content.services.map((s, i) => (
               <figure key={s} style={{ margin: 0 }}>
                 <Image src={svcImgFor(i)} alt={s} width={640} height={360} loading="lazy" />
                 <figcaption style={{ fontWeight: 700, fontSize: 14, padding: "8px 2px 0" }}>{s}</figcaption>
-                <p style={{ fontSize: 13, opacity: 0.78, lineHeight: 1.55, margin: "2px 0 0" }}>{note}</p>
               </figure>
             ))}
           </div>
@@ -544,7 +527,6 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
       <footer style={dark ? { background: "#05070a", color: "#9db2c3" } : undefined}>
         <div className="mx-foot">
           <p style={{ fontWeight: 800, fontSize: 16 }}>{brand}</p>
-          <p style={{ marginTop: 6 }}>{dict.dProducts} · {dict.dServices} · {dict.dContact} — {dict.dLayoutNote.split(".")[0]}.</p>
           <p style={{ marginTop: 10 }}>
             <a href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</a> ·{" "}
             <a href={`${base}/services`} style={{ fontWeight: 700 }}>{dict.dServices}</a> ·{" "}
@@ -552,8 +534,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} style={{ fontWeight: 700 }} v2AriaLabel={backToV2}>SourceRating Studio</StudioBackLink>
           </p>
           <p style={{ marginTop: 12, opacity: 0.75 }}>
-            {dict.dLayoutNote}{" "}
-            <a href={creditsHref} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</a>
+            <a href={creditsHref} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.dLayoutNote}</a>
             {" · "}
             <a href={privacyHref} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</a>
           </p>

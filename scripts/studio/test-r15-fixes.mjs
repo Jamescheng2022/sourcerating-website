@@ -42,9 +42,9 @@ test("promises are softened: no guaranteed one-day reply, no 'no data stored', n
   const en = getDict("en");
   assert.doesNotMatch(en.mailNote, /within one business day/i);
   assert.doesNotMatch(en.mailNote, /no data is stored/i);
-  assert.match(en.mailNote, /no guaranteed response time/);
-  assert.match(en.mailNote, /Privacy page/);
-  assert.match(getDict("zh").mailNote, /不保证具体回复时间/);
+  assert.match(en.mailNote, /usually within 1–2 business days/);
+  assert.doesNotMatch(en.mailNote, /guarantee/i);
+  assert.match(getDict("zh").mailNote, /通常在 1–2 个工作日内/);
   assert.doesNotMatch(getDict("zh").mailNote, /不存储任何数据/);
   for (const code of LOCALE_CODES) {
     const d = getDict(code);
@@ -88,7 +88,7 @@ test("market-first pricing: the currency follows the market, not the page langua
   assert.doesNotMatch(pricing, /fetch\(|cdn-cgi|ipapi|geolocation/i, "no network or IP lookup for the fallback");
 });
 
-test("local-agency range uses the same reference rate as each market's package prices", () => {
+test("the market data keeps one reference rate; the pricing view no longer shows a competitor range", () => {
   const [lo, hi] = LOCAL_AGENCY_USD_BAND;
   for (const m of MARKETS) {
     const rate = m.prices.launch / 699;
@@ -98,7 +98,9 @@ test("local-agency range uses the same reference rate as each market's package p
     assert.ok(m.prices.global < m.local[1], `${m.code} top package sits inside or below the range`);
   }
   assert.deepEqual(getMarket("US").local, [3000, 15000]);
-  assert.match(getExt("en").pxNote, /same reference rate/);
+  assert.match(getExt("en").pxNote, /^Starting reference prices/);
+  assert.doesNotMatch(getExt("en").pxNote, /agency|same reference rate/i);
+  assert.equal("pxLocal" in getExt("en"), false, "the local-agency label is gone from the dictionary");
 });
 
 test("terminology: PEB is a pre-engineered / portal-frame system, never 'prestressed'", () => {

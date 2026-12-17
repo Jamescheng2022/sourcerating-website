@@ -91,6 +91,8 @@ test("R16-5: demo walkthrough video slot is safe in both states", () => {
   } else {
     assert.match(DEMO_VIDEO.src, /^\/[^/]/, "video is a same-origin path");
     assert.ok(existsSync(new URL(`public${DEMO_VIDEO.src}`, root)), "video file exists");
+    assert.ok(statSync(new URL(`public${DEMO_VIDEO.src}`, root)).size < 20 * 1024 * 1024, "video is under 20 MiB");
+    assert.doesNotMatch(DEMO_VIDEO.src, /youtu/, "no YouTube embed");
     if (DEMO_VIDEO.poster) assert.ok(existsSync(new URL(`public${DEMO_VIDEO.poster}`, root)), "poster exists");
   }
   for (const code of LOCALE_CODES) {

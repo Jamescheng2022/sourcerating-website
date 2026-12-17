@@ -48,7 +48,7 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     deck: ext.feedTitle,
     open: g.swOpen,
     close: g.swClose,
-    menu: t.dMenu,
+    aiNav: g.aiNav,
     enquire: t.dEnquire,
     prev: t.navTemplates,
     next: t.navTemplates,
@@ -67,11 +67,11 @@ export function buildV2Props(locale: LocaleCode): V2Props {
       payT: g.bT,
       pay: [g.bP1, g.bP2, g.bP3, g.bP4],
     },
-    ai: { title: g.tSupport, tag: g.gAiTag, body: g.gC2b },
+    ai: { title: g.tSupport, tag: g.gAiTag, points: [g.aiP1, g.aiP2, g.aiP3], end: g.aiEnd, cta: t.dEnquire },
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
-    // Pricing and the enquiry are in the top bar and the phone bar, so the menu keeps
-    // only the small print. Every entry opens a view of the v2 page; none leaves it.
-    links: [
+    // AI & Video, Pricing and the enquiry are in the top bar and the phone bar; only the
+    // small print sits under the stage. Every entry opens a view of the v2 page.
+    legal: [
       { label: t.navPrivacy, target: { kind: "info", page: "privacy" } },
       { label: t.creditsLink, target: { kind: "info", page: "credits" } },
     ],
