@@ -1,166 +1,198 @@
 "use client";
 
-import { Check, ChevronDown, Minus } from "lucide-react";
-import type { ExtDict } from "@/lib/studio/ext-i18n";
-import type { LocaleCode } from "@/lib/studio/i18n";
-import { MARKETS, PACKAGE_KEYS, formatMoney, getMarket, marketName, type PackageKey } from "@/lib/studio/markets";
-import type { PickDict } from "@/lib/studio/pick-i18n";
-import { togglePlan, type V2Extra, type V2Plan } from "@/lib/studio/v2";
-import { useStudioMarket } from "../StudioPricing";
-import type { V2Copy } from "./types";
-import { V2Extras, extraLabels } from "./V2Extras";
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
+import { MAX_EXTRA_LANGS, PRICES, clampLangs, computeCart, formatUsd, type CartState, type EmailChoice } from "@/lib/studio/cart";
+import type { CartDict } from "@/lib/studio/cart-i18n";
+import type { StyleTag } from "@/lib/studio/catalog";
+import { CartLines } from "./V2Cart";
+import { V2Domain } from "./V2Domain";
 
-// Pricing as a view of the v2 page: the same packages and market selector as the
-// classic pricing section (same market resolution, same prices). A package is
-// chosen by tapping its card; the quote action of a card carries that choice, with
-// the template in focus and the company name, into the enquiry. Under the cards the
-// visitor ticks the extras they want (a chosen template, a brochure, a video, more
-// languages), reads three plain-language notes for people new to websites, and asks
-// for a written quote in one action. What is included, what is not, and the scope /
-// extras / payment terms are collapsed in two disclosures, and live only here.
+// Pricing as a view of the v2 page: one starting price, then everything the visitor can
+// add, ticked or counted, with the estimate updating as they go. Every amount is USD.
+// The quote button lives in the footer of the sheet (see V2Cart), so it stays in reach.
+// Notes about what is separate are in one folded block at the bottom.
 export function V2Pricing({
-  locale,
-  ext,
-  scope,
-  pick,
-  plan,
-  onPlan,
-  extras,
-  onExtras,
+  dict,
+  cart,
+  onCart,
   templateTitle,
-  onAsk,
+  styles,
+  styleNames,
+  company,
+  open,
 }: {
-  locale: LocaleCode;
-  ext: ExtDict;
-  scope: V2Copy["scope"];
-  pick: PickDict;
-  plan: V2Plan | null;
-  onPlan: (plan: V2Plan | null) => void;
-  extras: readonly V2Extra[];
-  onExtras: (next: V2Extra[]) => void;
+  dict: CartDict;
+  cart: CartState;
+  onCart: (next: CartState) => void;
   templateTitle: string;
-  onAsk: () => void;
+  styles: StyleTag[];
+  styleNames: Record<StyleTag, string>;
+  company: string;
+  open: boolean;
 }) {
-  const { code, choose } = useStudioMarket(locale);
-  const market = getMarket(code);
-  const pk: Record<PackageKey, [string, string]> = {
-    launch: [ext.pk1, ext.pk1d],
-    export: [ext.pk2, ext.pk2d],
-    global: [ext.pk3, ext.pk3d],
-  };
-  const planName: Record<V2Plan, string> = { launch: ext.pk1, export: ext.pk2, global: ext.pk3, maintenance: ext.pkM };
-  const labels = extraLabels(pick);
-  const summary = [...(plan ? [planName[plan]] : []), ...extras.map((k) => labels[k])];
-  const included = [ext.i1, ext.i2, ext.i3, ext.i4, ext.i5, ext.i6, ext.i7, ext.i8];
-  const excluded = [ext.x1, ext.x2, ext.x3, ext.x4, ext.x5, ext.x6];
+  const totals = computeCart(cart);
+  const set = (patch: Partial<CartState>) => onCart({ ...cart, ...patch });
+  const setCommon = (n: number) => set(clampLangs(n, cart.langRtl));
+  const setRtl = (n: number) => set(clampLangs(cart.langCommon, n));
+  const langTotal = cart.langCommon + cart.langRtl;
+  const included = [dict.inc1, dict.inc2, dict.inc3, dict.inc4, dict.inc5, dict.inc6];
+  const emailChoices: { key: EmailChoice; label: string; note?: string; price: number }[] = [
+    { key: "none", label: dict.emailNone, price: 0 },
+    { key: "forward", label: dict.emailForward, note: dict.emailForwardNote, price: PRICES.emailForward },
+    { key: "full", label: dict.emailFull, note: dict.emailFullNote, price: PRICES.emailFull },
+  ];
 
-  const card = (key: V2Plan, name: string, desc: string, amount: number, yearly: boolean) => {
-    const selected = plan === key;
-    return (
-      <li key={key} className={`v2-pr-card${key === "maintenance" ? " v2-pr-card-m" : ""}`} data-plan={key} data-sel={selected ? "" : undefined}>
-        <button type="button" className="v2-pr-pick" aria-pressed={selected} onClick={() => onPlan(togglePlan(plan, key))}>
-          <span className="v2-pr-tick" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>
-          <span className="v2-pr-name">{name}</span>
-          <span className="v2-pr-price">
-            <small>{ext.pxFrom}</small>
-            <bdi dir="ltr">{formatMoney(amount, market.currency)}</bdi>
-            {yearly && <small>{ext.pxYear}</small>}
+  const tick = (checked: boolean, name: string, label: string, price: string, note: string, onChange: () => void) => (
+    <li key={name}>
+      <label className="v2-ex-item" data-extra={name}>
+        <input type="checkbox" checked={checked} onChange={onChange} />
+        <span className="v2-ex-box" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>
+        <span className="v2-ex-txt">
+          <span className="v2-ex-row">
+            <span>{label}</span>
+            {price && <bdi dir="ltr" className="v2-ex-price">{price}</bdi>}
           </span>
-          <span className="v2-pr-desc">{desc}</span>
+          {note && <small>{note}</small>}
+        </span>
+      </label>
+    </li>
+  );
+
+  const stepper = (name: string, label: string, price: number, value: number, canAdd: boolean, onSet: (n: number) => void) => (
+    <div className="v2-step-row" data-lang={name}>
+      <div className="v2-step-txt">
+        <span>{label}</span>
+        <bdi dir="ltr" className="v2-ex-price">+{formatUsd(price)} {dict.perLang}</bdi>
+      </div>
+      <div className="v2-qty">
+        <button type="button" className="v2-ic" onClick={() => onSet(value - 1)} disabled={value <= 0} aria-label={`${dict.less}: ${label}`}>
+          <Minus size={18} aria-hidden="true" />
         </button>
-      </li>
-    );
-  };
+        <output className="v2-qty-n" aria-live="polite">{value}</output>
+        <button type="button" className="v2-ic" onClick={() => onSet(value + 1)} disabled={!canAdd} aria-label={`${dict.more}: ${label}`}>
+          <Plus size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const showStyle = cart.brochure || cart.video;
 
   return (
-    <div className="v2-pr">
-      <label className="v2-field">
-        <span>{ext.pxMarket}</span>
-        <select value={code} onChange={(e) => choose(e.target.value)}>
-          {MARKETS.map((m) => (
-            <option key={m.code} value={m.code}>
-              {marketName(m.code, locale)} · {m.currency}
-            </option>
+    <div className="v2-pr v2-cart">
+      <section className="v2-base" aria-labelledby="v2-base-t">
+        <div className="v2-base-head">
+          <h3 id="v2-base-t">{dict.baseName}</h3>
+          <span className="v2-base-price"><bdi dir="ltr" data-base-price="">{formatUsd(PRICES.base)}</bdi></span>
+        </div>
+        <p className="v2-base-note">{dict.baseNote}</p>
+        <ul className="v2-checks">
+          {included.map((item) => (
+            <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
           ))}
-        </select>
-      </label>
-
-      <ul className="v2-pr-list">
-        {PACKAGE_KEYS.map((key) => card(key, pk[key][0], pk[key][1], market.prices[key], false))}
-        {card("maintenance", ext.pkM, ext.pkMd, market.maintenance, true)}
-      </ul>
-
-      <V2Extras pick={pick} extras={extras} onExtras={onExtras} templateTitle={templateTitle} note />
-
-      <section className="v2-easy" aria-labelledby="v2-easy-t">
-        <h3 id="v2-easy-t">{pick.easyT}</h3>
-        <ul className="v2-plain">
-          <li>{pick.easy1}</li>
-          <li>{pick.easy2}</li>
-          <li>{pick.easy3}</li>
         </ul>
       </section>
 
-      <p className="v2-fine">{ext.pxNote}</p>
+      <div className="v2-ex" role="group" aria-labelledby="v2-ex-t">
+        <h3 id="v2-ex-t">{dict.addT}</h3>
+        <ul className="v2-ex-list">
+          {tick(cart.pages, "pages", dict.pagesName, `+${formatUsd(PRICES.pages)}`, dict.pagesNote, () => set({ pages: !cart.pages }))}
 
-      {summary.length > 0 && (
-        <p className="v2-pr-sum" aria-live="polite">
-          <strong>{pick.sumT}</strong>
-          <span>{summary.join(" · ")}</span>
-        </p>
-      )}
-      <button type="button" className="v2-btn v2-btn-primary v2-pr-cta" onClick={onAsk} aria-haspopup="dialog">
-        {ext.pxAsk}
-      </button>
+          <li className="v2-lang" data-extra="languages">
+            <div className="v2-lang-head">
+              <span className="v2-lang-t">{dict.langName}</span>
+              <small>{dict.langNote}</small>
+            </div>
+            {stepper("common", dict.langCommon, PRICES.langCommon, cart.langCommon, langTotal < MAX_EXTRA_LANGS, setCommon)}
+            {stepper("rtl", dict.langRtl, PRICES.langRtl, cart.langRtl, langTotal < MAX_EXTRA_LANGS, setRtl)}
+          </li>
 
-      <div className="v2-group v2-pr-terms">
-        <details className="v2-acc" data-terms="included">
-          <summary>
-            <span className="v2-acc-t">{ext.pxIncluded}</span>
-            <ChevronDown size={18} aria-hidden="true" className="v2-acc-chev" />
-          </summary>
-          <div className="v2-acc-body">
-            <ul className="v2-checks">
-              {included.map((item) => (
-                <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
-              ))}
-            </ul>
-            <h3>{scope.includedT}</h3>
-            <ul className="v2-checks">
-              {scope.included.map((item) => (
-                <li key={item}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{item}</span></li>
-              ))}
-            </ul>
+          {tick(cart.brochure, "brochure", dict.broName, `+${formatUsd(PRICES.brochure)}`, dict.broNote, () => set({ brochure: !cart.brochure }))}
+          {tick(cart.video, "video", dict.vidName, `+${formatUsd(PRICES.video)}`, dict.vidNote, () => set({ video: !cart.video }))}
+        </ul>
+
+        {totals.bundleSaving > 0 && (
+          <p className="v2-bundle" role="status" data-bundle="">
+            <Check size={16} strokeWidth={3} aria-hidden="true" />
+            <span>{dict.bundle}</span>
+            <bdi dir="ltr">{formatUsd(-totals.bundleSaving)}</bdi>
+          </p>
+        )}
+
+        {showStyle && (
+          <div className="v2-style" data-style="">
+            <p className="v2-style-t">
+              <span>{dict.styleSame}</span> <strong dir="auto">{templateTitle}</strong>
+            </p>
+            {styles.length > 0 && (
+              <div className="v2-style-tags" role="group" aria-label={dict.styleT}>
+                {styles.map((tag) => (
+                  <button key={tag} type="button" className="v2-enq-tpl" aria-pressed={cart.styleTag === tag} onClick={() => set({ styleTag: cart.styleTag === tag ? "" : tag })}>
+                    {styleNames[tag]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </details>
-
-        <details className="v2-acc" data-terms="terms">
-          <summary>
-            <span className="v2-acc-t">{scope.title}</span>
-            <ChevronDown size={18} aria-hidden="true" className="v2-acc-chev" />
-          </summary>
-          <div className="v2-acc-body">
-            <h3>{ext.pxExcluded}</h3>
-            <ul className="v2-checks">
-              {excluded.map((item) => (
-                <li key={item}><Minus size={17} aria-hidden="true" className="v2-no" /><span>{item}</span></li>
-              ))}
-            </ul>
-            <h3>{scope.requestT}</h3>
-            <ul className="v2-checks">
-              {scope.request.map((item) => (
-                <li key={item}><Minus size={17} aria-hidden="true" className="v2-no" /><span>{item}</span></li>
-              ))}
-            </ul>
-            <h3>{scope.payT}</h3>
-            <ul className="v2-plain">
-              {scope.pay.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        </details>
+        )}
       </div>
+
+      <div className="v2-ex" role="radiogroup" aria-labelledby="v2-mail-t">
+        <h3 id="v2-mail-t">{dict.emailT}</h3>
+        <ul className="v2-ex-list">
+          {emailChoices.map((choice) => (
+            <li key={choice.key}>
+              <label className="v2-ex-item" data-email={choice.key}>
+                <input type="radio" name="v2-email" checked={cart.email === choice.key} onChange={() => set({ email: choice.key })} />
+                <span className="v2-ex-box v2-ex-radio" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>
+                <span className="v2-ex-txt">
+                  <span className="v2-ex-row">
+                    <span>{choice.label}</span>
+                    {choice.price > 0 && <bdi dir="ltr" className="v2-ex-price">+{formatUsd(choice.price)}</bdi>}
+                  </span>
+                  {choice.note && <small>{choice.note}</small>}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <V2Domain dict={dict} value={cart.domain} onChange={(domain) => set({ domain })} company={company} active={open} />
+
+      <div className="v2-ex" role="group" aria-labelledby="v2-care-t">
+        <h3 id="v2-care-t">{dict.careName}</h3>
+        <ul className="v2-ex-list">
+          {tick(cart.care, "care", dict.careName, `+${formatUsd(PRICES.care)} ${dict.perYear}`, dict.careNote, () => set({ care: !cart.care }))}
+        </ul>
+      </div>
+
+      <div className="v2-ex v2-ai-soon" role="group" aria-labelledby="v2-aisoon-t">
+        <h3 id="v2-aisoon-t">
+          {dict.aiName} <span className="v2-tag">{dict.aiTag}</span>
+        </h3>
+        <ul className="v2-ex-list">
+          {tick(cart.aiNotify, "ai", dict.aiNotify, "", "", () => set({ aiNotify: !cart.aiNotify }))}
+        </ul>
+      </div>
+
+      <CartLines cart={cart} dict={dict} />
+
+      <p className="v2-fine">{dict.fine}</p>
+
+      <details className="v2-acc" data-terms="terms">
+        <summary>
+          <span className="v2-acc-t">{dict.termsT}</span>
+          <ChevronDown size={18} aria-hidden="true" className="v2-acc-chev" />
+        </summary>
+        <div className="v2-acc-body">
+          <ul className="v2-plain">
+            {[dict.t1, dict.t2, dict.t3, dict.t4].map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </details>
     </div>
   );
 }

@@ -2,8 +2,8 @@ import type { StyleTag } from "@/lib/studio/catalog";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { LocaleCode } from "@/lib/studio/i18n";
-import type { PickDict } from "@/lib/studio/pick-i18n";
-import type { V2Plan, V2Target } from "@/lib/studio/v2";
+import type { CartDict } from "@/lib/studio/cart-i18n";
+import type { V2Target } from "@/lib/studio/v2";
 
 export interface V2Card {
   slug: string;
@@ -27,8 +27,8 @@ export interface V2Link {
   target: V2Target;
 }
 
-// Every visible string comes from the existing Studio dictionaries, so all 13
-// locales (including the three RTL ones) are covered without new translations.
+// Every visible string comes from the Studio dictionaries (the price configurator from
+// cart-i18n), so all 13 locales (including the three RTL ones) are covered.
 export interface V2Copy {
   heading: string;
   lead: string;
@@ -45,17 +45,6 @@ export interface V2Copy {
   langSelect: string;
   barLabel: string;
   styles: Record<StyleTag, string>;
-  // The terms shown in the pricing view only (what the subscription includes, what is
-  // made on request, how payment works).
-  scope: {
-    title: string;
-    includedT: string;
-    included: string[];
-    requestT: string;
-    request: string[];
-    payT: string;
-    pay: string[];
-  };
   ai: { title: string; tag: string; points: string[]; end: string; cta: string };
   video: { title: string; body: string; soon: string };
   legal: V2Link[];
@@ -80,11 +69,11 @@ export interface V2Props {
   cards: V2Card[];
   copy: V2Copy;
   ext: ExtDict;
-  pick: PickDict;
+  cart: CartDict;
   video: DemoVideo | null;
   email: string;
-  // English plan names, for the enquiry mail (the Studio inbox reads English).
-  planNames: Record<V2Plan, string>;
+  // English style names, for the enquiry mail (the Studio inbox reads English).
+  styleNamesEn: Record<StyleTag, string>;
   // The public launch build takes enquiries by email only; the staging build keeps the form.
   manualIntake: boolean;
 }

@@ -153,8 +153,8 @@ test("R21-7: pricing, enquiry and info are v2 views that stay in the sheet syste
     assert.match(exp, new RegExp(`labelledBy="v2-${id}-title"[^>]*className="[^"]*${cls}`), `${id} sheet`);
   }
   assert.match(read(V2_DIR + "V2Enquiry.tsx"), /enquiryMailto\(/);
-  assert.match(read("src/lib/studio/v2.ts"), /`mailto:/);
-  assert.match(read(V2_DIR + "V2Pricing.tsx"), /useStudioMarket/);
+  assert.match(read("src/lib/studio/cart.ts"), /`mailto:/);
+  assert.doesNotMatch(read(V2_DIR + "V2Pricing.tsx"), /useStudioMarket|MARKETS/, "one USD price, no market switch");
   assert.match(read(V2_DIR + "V2Info.tsx"), /PrivacyBody/);
   assert.match(read(V2_DIR + "V2Info.tsx"), /CreditsBody/);
   // The privacy copy no longer promises things that are not live.

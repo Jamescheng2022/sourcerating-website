@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
+import { EMPTY_CART, type CartState } from "@/lib/studio/cart";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Extra, type V2Plan, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
@@ -13,6 +14,7 @@ import type { V2Props } from "./types";
 import { V2Enquiry } from "./V2Enquiry";
 import { V2Info } from "./V2Info";
 import { V2AiBody } from "./V2AiBody";
+import { CartBar } from "./V2Cart";
 import { V2Pricing } from "./V2Pricing";
 import { V2Sheet } from "./V2Sheet";
 import { useDeck } from "./useDeck";
@@ -44,14 +46,13 @@ function readStored(): string {
 // under the stage) are sheets of the same page. Nothing in here links to a classic
 // page. On phones and on tablets / unfolded foldables the actions live in a floating
 // bar at the bottom.
-export function V2Experience({ locale, cards, copy, ext, pick, video, email, planNames, manualIntake }: V2Props) {
+export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, email, styleNamesEn, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
   const [sheet, setSheet] = useState<Sheet>(null);
-  // The plan chosen in the pricing view (or in the enquiry); it travels into the enquiry mail.
-  const [plan, setPlan] = useState<V2Plan | null>(null);
-  // The extras ticked next to it (chosen template, brochure, video, languages): same journey.
-  const [extras, setExtras] = useState<V2Extra[]>([]);
+  // Everything chosen in the pricing view (add-ons, languages, email, web address, care).
+  // The enquiry reads the same cart, so the choices travel into the mail.
+  const [cart, setCart] = useState<CartState>(EMPTY_CART);
 
   const stored = useSyncExternalStore(noop, readStored, () => "");
   const [typed, setTyped] = useState<string | null>(null);
@@ -360,8 +361,11 @@ export function V2Experience({ locale, cards, copy, ext, pick, video, email, pla
           </button>
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
-          <V2Pricing locale={locale} ext={ext} scope={copy.scope} pick={pick} plan={plan} onPlan={setPlan} extras={extras} onExtras={setExtras} templateTitle={card.title} onAsk={() => openEnquiry(card.slug)} />
+          <V2Pricing dict={cartCopy} cart={cart} onCart={setCart} templateTitle={card.title} styles={card.styles} styleNames={copy.styles} company={name} open={pricingOpen} />
         </div>
+        <footer className="v2-sh-foot v2-cart-foot">
+          <CartBar cart={cart} dict={cartCopy} onAsk={() => openEnquiry(card.slug)} />
+        </footer>
       </V2Sheet>
 
       <V2Sheet open={enquiryOpen} onClose={closeSheet} labelledBy="v2-enquiry-title" className="v2-menu v2-view">
@@ -375,14 +379,10 @@ export function V2Experience({ locale, cards, copy, ext, pick, video, email, pla
           <V2Enquiry
             locale={locale}
             cards={cards}
-            ext={ext}
-            planTitle={copy.pricing.title}
-            planNames={planNames}
-            plan={plan}
-            onPlan={setPlan}
-            pick={pick}
-            extras={extras}
-            onExtras={setExtras}
+            dict={cartCopy}
+            cart={cart}
+            onEditCart={() => show({ kind: "pricing" })}
+            styleNamesEn={styleNamesEn}
             slug={enquirySlug}
             onSlug={(slug) => show({ kind: "enquiry", slug })}
             company={company}

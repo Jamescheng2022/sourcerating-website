@@ -2,10 +2,10 @@ import { FEED_ORDER, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, industryLabel, style
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { DEMO_VIDEO } from "@/lib/studio/demo-video";
+import { getCart } from "@/lib/studio/cart-i18n";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
-import { getPick } from "@/lib/studio/pick-i18n";
 import { siteConfig } from "@/data/site-config";
 import { v2SamplePath } from "@/lib/studio/v2";
 import type { V2Card, V2Copy, V2Props } from "./types";
@@ -59,15 +59,6 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     langSelect: t.langSelect,
     barLabel: ext.aSections,
     styles: Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(ext, tag)])) as V2Copy["styles"],
-    scope: {
-      title: g.termsT,
-      includedT: g.gSubT,
-      included: [g.gS1, g.gS2, g.gS3, g.gS4],
-      requestT: g.gReqT,
-      request: [g.gR1, g.gR2, g.gR3, g.gR4],
-      payT: g.bT,
-      pay: [g.bP1, g.bP2, g.bP3, g.bP4],
-    },
     ai: { title: g.tSupport, tag: g.gAiTag, points: [g.aiP1, g.aiP2, g.aiP3], end: g.aiEnd, cta: t.dEnquire },
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
     // AI & Video, Pricing and the enquiry are in the top bar and the phone bar; only the
@@ -81,8 +72,8 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     info: { privacy: t.privTitle, credits: t.creditsTitle },
   };
 
-  const planNames: V2Props["planNames"] = { launch: en.pk1, export: en.pk2, global: en.pk3, maintenance: en.pkM };
-  return { locale, prefix, cards, copy, ext, pick: getPick(locale), video: DEMO_VIDEO, email: siteConfig.contact.email, planNames, manualIntake: MANUAL_INTAKE };
+  const styleNamesEn = Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(en, tag)])) as V2Props["styleNamesEn"];
+  return { locale, prefix, cards, copy, ext, cart: getCart(locale), video: DEMO_VIDEO, email: siteConfig.contact.email, styleNamesEn, manualIntake: MANUAL_INTAKE };
 }
 
 export function StudioV2({ locale }: { locale: LocaleCode }) {

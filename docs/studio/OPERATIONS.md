@@ -130,6 +130,43 @@ Run the invariant suite with real SQLite (migrations are applied by
 `node --test scripts/studio/test-outbox-sqlite.mjs`
 
 
+## Price configurator and the read-only address lookup (Round 24)
+
+The v2 pricing view is one configurator in US dollars for every visitor and every page
+language: a $890 website, add-ons that sum live (more pages $250, extra languages $120 each or
+$150 for Arabic and other right-to-left languages, brochure $190, promo video $250, with a
+$100 saving when both are chosen, work email setup $49 / $99), optional yearly care $390 shown
+beside, not inside, the one-time total. The arithmetic and the English enquiry mail are in
+`src/lib/studio/cart.ts`, the 13-language copy in `src/lib/studio/cart-i18n.ts`, and
+`scripts/studio/test-r24-cart-pricing.mjs` pins them. Address, mailbox and renewal fees are
+paid at cost to their providers and are never in the estimate. The old Launch / Export / Global
+cards and the market switcher are gone from v2 (the classic pages keep `markets.ts`).
+
+Web address suggestions use two Cloudflare Pages Functions in the repository root `functions/`
+folder (`wrangler pages deploy` runs from the repo root, so `studio:deploy:pages` bundles them
+with the static export into `sr-studio-preview`):
+
+- `GET /api/domains/search?q=<word>` calls Cloudflare Registrar `domain-search` (a GET).
+- `GET /api/domains/check?domains=a.com,b.ai` calls Registrar `domain-check` (a POST that only
+  looks up availability and price).
+
+They are **read-only**: nothing in `functions/` may call the registration endpoint or any write,
+payment or transfer endpoint (the test fails the build if it does). Two settings turn the live
+lookup on; without them both functions answer `200 { "configured": false, "domains": [] }` and
+the page shows a typed-address field with no error and nothing in the console:
+
+| Name | Kind | Value |
+|---|---|---|
+| `CF_ACCOUNT_ID` | Pages variable | the 32-character account id |
+| `CF_REGISTRAR_READ_TOKEN` | Pages **secret** | an API token with the read-only Registrar permission only |
+
+Set them on the `sr-studio-preview` Pages project (Settings, Variables and Secrets), or
+`wrangler pages secret put CF_REGISTRAR_READ_TOKEN --project-name sr-studio-preview`. Never
+commit, print or paste the token, and never put either value in front-end code. Extensions the
+lookup cannot price (`.co.th`, `.cn`, premium names) are shown as "we will check this one by
+hand"; `.ai` is shown as a two-year minimum. Answers are cached for 5 minutes and carry
+`X-Robots-Tag: noindex`.
+
 ## Owner blockers (separate from done work)
 
 - Dedicated mailbox + sender verification (SPF/DKIM) before real email delivery.

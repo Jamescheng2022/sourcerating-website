@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { LOCALE_CODES, getDict, localeDir } from "../../src/lib/studio/i18n.ts";
 import { getExt } from "../../src/lib/studio/ext-i18n.ts";
 import { getGrowth } from "../../src/lib/studio/growth-i18n.ts";
+import { getCart } from "../../src/lib/studio/cart-i18n.ts";
 import { DEMO_VIDEO } from "../../src/lib/studio/demo-video.ts";
 import { FEED_ORDER } from "../../src/lib/studio/catalog.ts";
 import { COMPANY_MAX, withCompany } from "../../src/lib/studio/company.ts";
@@ -158,7 +159,7 @@ test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", ()
   assert.match(css, /\.v2-main\{[^}]*padding:[^;}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("V2-10: attention layering: the stage shows no terms; scope / payment live in pricing, AI Smart Support and the video in AI & Video", () => {
+test("V2-10: attention layering: the stage shows no terms; the notes live in pricing, AI Smart Support and the video in AI & Video", () => {
   const main = exp.slice(exp.indexOf("<main"), exp.indexOf("</main>"));
   for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.ai.points", "copy.ai.end", "copy.video.body"]) {
     assert.ok(!main.includes(key), `${key} is not printed on the stage`);
@@ -167,7 +168,7 @@ test("V2-10: attention layering: the stage shows no terms; scope / payment live 
   for (const key of ["copy.ai.points", "copy.ai.end", "copy.ai.tag", "copy.video.body", "copy.video.soon"]) {
     assert.ok(ai.includes(key), `${key} is in the AI & Video view`);
   }
-  for (const key of ["scope.included", "scope.request", "scope.pay"]) {
+  for (const key of ["dict.t1", "dict.t4", "dict.termsT", "dict.fine"]) {
     assert.ok(pricing.includes(key), `${key} is in the pricing view`);
     assert.ok(!ai.includes(key), `${key} is not repeated in AI & Video`);
   }
@@ -209,16 +210,15 @@ test("V2-11: AI Smart Support is a customer-facing 'coming soon'; the video is a
   }
 });
 
-test("V2-12: SOW and payment rules reach the drawer: stages, deposit, billing cycle, over-allowance usage", () => {
-  const en = getGrowth("en");
-  assert.match(en.bP1, /monthly or yearly/);
-  assert.match(en.bP2, /in stages/);
-  assert.match(en.bP2, /deposit/);
-  assert.match(en.bP3, /beyond the agreed allowance/);
-  assert.match(en.bP4, /in writing before it is charged/);
-  assert.match(assemble, /pay: \[g\.bP1, g\.bP2, g\.bP3, g\.bP4\]/);
-  assert.match(assemble, /included: \[g\.gS1, g\.gS2, g\.gS3, g\.gS4\]/);
-  assert.match(assemble, /request: \[g\.gR1, g\.gR2, g\.gR3, g\.gR4\]/);
+test("V2-12: the payment and scope notes reach the pricing view as one collapsed fold, in the cart dictionary", () => {
+  const en = getCart("en");
+  assert.match(en.t1, /paid at cost/);
+  assert.match(en.t2, /not included/);
+  assert.match(en.t3, /written quote/);
+  assert.match(en.t3, /balance before launch/);
+  assert.match(en.t4, /quoted separately/);
+  assert.match(assemble, /cart: getCart\(locale\)/);
+  assert.doesNotMatch(assemble, /scope: \{/, "the old three-tier scope block is gone");
 });
 
 test("V2-13: no hard-coded visible English: every label comes from the 13 locale dictionaries", () => {
