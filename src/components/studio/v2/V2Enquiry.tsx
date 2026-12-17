@@ -6,10 +6,12 @@ import { COMPANY_MAX } from "@/lib/studio/company";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { LocaleCode } from "@/lib/studio/i18n";
 import { formatMoney, getMarket } from "@/lib/studio/markets";
-import { V2_PLANS, enquiryMailto, togglePlan, type V2Plan } from "@/lib/studio/v2";
+import type { PickDict } from "@/lib/studio/pick-i18n";
+import { V2_PLANS, enquiryMailto, togglePlan, type V2Extra, type V2Plan } from "@/lib/studio/v2";
 import { useStudioMarket } from "../StudioPricing";
 import { StudioRequestForm } from "../StudioRequestForm";
 import type { V2Card, V2Copy } from "./types";
+import { V2Extras } from "./V2Extras";
 
 // The enquiry as a view of the v2 page. The public launch build takes enquiries
 // by ordinary email: nothing is posted or stored here, the button opens the
@@ -24,6 +26,9 @@ export function V2Enquiry({
   planNames,
   plan,
   onPlan,
+  pick,
+  extras,
+  onExtras,
   slug,
   onSlug,
   company,
@@ -42,6 +47,9 @@ export function V2Enquiry({
   planNames: Record<V2Plan, string>;
   plan: V2Plan | null;
   onPlan: (plan: V2Plan | null) => void;
+  pick: PickDict;
+  extras: readonly V2Extra[];
+  onExtras: (next: V2Extra[]) => void;
   slug: string;
   onSlug: (slug: string) => void;
   company: string;
@@ -69,6 +77,7 @@ export function V2Enquiry({
           market: market.code,
         }
       : null,
+    extras,
   });
 
   return (
@@ -98,6 +107,8 @@ export function V2Enquiry({
           </div>
         </div>
       )}
+
+      {manualIntake && <V2Extras pick={pick} extras={extras} onExtras={onExtras} templateTitle={chosen.title} />}
 
       <label className="v2-field v2-company">
         <span>{companyLabel}</span>

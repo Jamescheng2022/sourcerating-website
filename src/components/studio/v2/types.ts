@@ -2,6 +2,7 @@ import type { StyleTag } from "@/lib/studio/catalog";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { LocaleCode } from "@/lib/studio/i18n";
+import type { PickDict } from "@/lib/studio/pick-i18n";
 import type { V2Plan, V2Target } from "@/lib/studio/v2";
 
 export interface V2Card {
@@ -79,6 +80,7 @@ export interface V2Props {
   cards: V2Card[];
   copy: V2Copy;
   ext: ExtDict;
+  pick: PickDict;
   video: DemoVideo | null;
   email: string;
   // English plan names, for the enquiry mail (the Studio inbox reads English).

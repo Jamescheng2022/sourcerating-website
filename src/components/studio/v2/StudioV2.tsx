@@ -5,6 +5,7 @@ import { DEMO_VIDEO } from "@/lib/studio/demo-video";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
+import { getPick } from "@/lib/studio/pick-i18n";
 import { siteConfig } from "@/data/site-config";
 import { v2SamplePath } from "@/lib/studio/v2";
 import type { V2Card, V2Copy, V2Props } from "./types";
@@ -81,7 +82,7 @@ export function buildV2Props(locale: LocaleCode): V2Props {
   };
 
   const planNames: V2Props["planNames"] = { launch: en.pk1, export: en.pk2, global: en.pk3, maintenance: en.pkM };
-  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO, email: siteConfig.contact.email, planNames, manualIntake: MANUAL_INTAKE };
+  return { locale, prefix, cards, copy, ext, pick: getPick(locale), video: DEMO_VIDEO, email: siteConfig.contact.email, planNames, manualIntake: MANUAL_INTAKE };
 }
 
 export function StudioV2({ locale }: { locale: LocaleCode }) {

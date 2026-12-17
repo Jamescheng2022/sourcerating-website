@@ -37,12 +37,38 @@ export function togglePlan(current: V2Plan | null, picked: V2Plan): V2Plan | nul
   return current === picked ? null : picked;
 }
 
+// Optional extras a visitor can tick next to a plan. They add no price anywhere: each
+// one is quoted in writing. English names, because the Studio inbox reads the mail.
+export const V2_EXTRAS = ["template", "brochure", "video", "languages"] as const;
+export type V2Extra = (typeof V2_EXTRAS)[number];
+
+export const V2_EXTRA_EN: Record<V2Extra, string> = {
+  template: "Build on the chosen template",
+  brochure: "Brochure / catalogue",
+  video: "Promo video",
+  languages: "Extra languages",
+};
+
+export function isV2Extra(value: unknown): value is V2Extra {
+  return typeof value === "string" && (V2_EXTRAS as readonly string[]).includes(value);
+}
+
+/** Ticks or unticks one extra; the result keeps the fixed display order and never repeats a key. */
+export function toggleExtra(current: readonly V2Extra[], key: V2Extra): V2Extra[] {
+  const next = new Set(current);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return V2_EXTRAS.filter((k) => next.has(k));
+}
+
 export interface V2EnquiryMail {
   email: string;
   industryEn: string;
   company: string;
   // English plan name, the price line as shown ("from USD 1,490") and the market code.
   plan?: { name: string; price: string; market: string } | null;
+  // The extras ticked in the pricing view (or the enquiry), in English via V2_EXTRA_EN.
+  extras?: readonly V2Extra[];
 }
 
 /**
@@ -50,12 +76,14 @@ export interface V2EnquiryMail {
  * whatever the page language is. The template and company are always named; the
  * plan, its price and the market are added when the visitor chose one.
  */
-export function enquiryMailto({ email, industryEn, company, plan }: V2EnquiryMail): string {
+export function enquiryMailto({ email, industryEn, company, plan, extras }: V2EnquiryMail): string {
   const name = company.trim();
   const subject = ["Studio preview request", industryEn, name, plan ? `Plan ${plan.name}` : ""].filter(Boolean).join(" - ");
   const lines = [`Template: ${industryEn}`];
   if (name) lines.push(`Company: ${name}`);
   if (plan) lines.push(`Plan: ${plan.name} (${plan.price}, market ${plan.market})`);
+  const picked = (extras ?? []).filter(isV2Extra);
+  if (picked.length) lines.push(`Extras: ${picked.map((k) => V2_EXTRA_EN[k]).join(", ")}`);
   const body = lines.join("\r\n");
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

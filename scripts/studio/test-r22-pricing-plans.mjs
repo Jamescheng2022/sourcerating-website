@@ -29,8 +29,8 @@ test("R22-1: every plan card is a pressable choice, not a static highlight", () 
   assert.match(pricing, /card\("maintenance"/, "maintenance is its own, selectable card");
   assert.match(css, /\.v2-pr-card\[data-sel\]\{box-shadow:0 0 0 2px var\(--v2-blue\)\}/);
   assert.match(css, /\.v2-pr-card-m\{/, "maintenance reads differently from the packages");
-  // The pick button and the quote button are siblings: no interactive element inside another.
-  assert.match(pricing, /<\/button>\s*<button type="button" className=\{`v2-btn v2-pr-ask/);
+  // One pick button per card, and no interactive element nested inside another.
+  assert.doesNotMatch(pricing, /v2-pr-ask/, "the quote action is a single button below the choices, not one per card");
 });
 
 test("R22-2: choosing is a toggle and unknown values are not plans", () => {
@@ -42,15 +42,17 @@ test("R22-2: choosing is a toggle and unknown values are not plans", () => {
   assert.equal(isV2Plan(undefined), false);
 });
 
-test("R22-3: the quote action chooses the plan and opens the enquiry for the card in focus", () => {
-  assert.match(pricing, /onClick=\{\(\) => onAsk\(key\)\}/);
+test("R22-3: one quote action carries the choices into the enquiry for the card in focus", () => {
+  assert.match(pricing, /onClick=\{onAsk\}/);
+  assert.equal((pricing.match(/\{ext\.pxAsk\}/g) ?? []).length, 1, "a single quote button");
   assert.doesNotMatch(pricing, /mailto:/, "pricing no longer jumps straight to a mail app without the template and company");
   assert.match(exp, /const \[plan, setPlan\] = useState<V2Plan \| null>\(null\)/);
-  assert.match(exp, /const askForPlan = \(picked: V2Plan\) => \{\s*setPlan\(picked\);\s*openEnquiry\(card\.slug\);\s*\}/);
-  assert.match(exp, /<V2Pricing [^>]*plan=\{plan\} onPlan=\{setPlan\} onAsk=\{askForPlan\}/);
-  assert.match(exp, /<V2Enquiry[\s\S]*?plan=\{plan\}\s*onPlan=\{setPlan\}/);
+  assert.match(exp, /const \[extras, setExtras\] = useState<V2Extra\[\]>\(\[\]\)/);
+  assert.match(exp, /<V2Pricing [^>]*plan=\{plan\} onPlan=\{setPlan\} extras=\{extras\} onExtras=\{setExtras\} templateTitle=\{card\.title\} onAsk=\{\(\) => openEnquiry\(card\.slug\)\}/);
+  assert.match(exp, /<V2Enquiry[\s\S]*?plan=\{plan\}\s*onPlan=\{setPlan\}[\s\S]*?extras=\{extras\}\s*onExtras=\{setExtras\}/);
   // The same state serves both views, so the choice survives closing and reopening them.
   assert.equal((exp.match(/useState<V2Plan/g) ?? []).length, 1);
+  assert.equal((exp.match(/useState<V2Extra/g) ?? []).length, 1);
 });
 
 test("R22-4: the enquiry mail names template, company, plan, price and market, in English", () => {

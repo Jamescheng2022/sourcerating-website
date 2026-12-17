@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Plan, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Extra, type V2Plan, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
@@ -44,12 +44,14 @@ function readStored(): string {
 // under the stage) are sheets of the same page. Nothing in here links to a classic
 // page. On phones and on tablets / unfolded foldables the actions live in a floating
 // bar at the bottom.
-export function V2Experience({ locale, cards, copy, ext, video, email, planNames, manualIntake }: V2Props) {
+export function V2Experience({ locale, cards, copy, ext, pick, video, email, planNames, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
   const [sheet, setSheet] = useState<Sheet>(null);
   // The plan chosen in the pricing view (or in the enquiry); it travels into the enquiry mail.
   const [plan, setPlan] = useState<V2Plan | null>(null);
+  // The extras ticked next to it (chosen template, brochure, video, languages): same journey.
+  const [extras, setExtras] = useState<V2Extra[]>([]);
 
   const stored = useSyncExternalStore(noop, readStored, () => "");
   const [typed, setTyped] = useState<string | null>(null);
@@ -164,11 +166,6 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
   const pricingOpen = sheet?.kind === "pricing";
   const enquiryOpen = sheet?.kind === "enquiry";
   const infoOpen = sheet?.kind === "info";
-  // A plan's quote action chooses that plan and opens the enquiry for the card in focus.
-  const askForPlan = (picked: V2Plan) => {
-    setPlan(picked);
-    openEnquiry(card.slug);
-  };
 
   return (
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
@@ -363,7 +360,7 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
           </button>
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
-          <V2Pricing locale={locale} ext={ext} scope={copy.scope} plan={plan} onPlan={setPlan} onAsk={askForPlan} />
+          <V2Pricing locale={locale} ext={ext} scope={copy.scope} pick={pick} plan={plan} onPlan={setPlan} extras={extras} onExtras={setExtras} templateTitle={card.title} onAsk={() => openEnquiry(card.slug)} />
         </div>
       </V2Sheet>
 
@@ -383,6 +380,9 @@ export function V2Experience({ locale, cards, copy, ext, video, email, planNames
             planNames={planNames}
             plan={plan}
             onPlan={setPlan}
+            pick={pick}
+            extras={extras}
+            onExtras={setExtras}
             slug={enquirySlug}
             onSlug={(slug) => show({ kind: "enquiry", slug })}
             company={company}
