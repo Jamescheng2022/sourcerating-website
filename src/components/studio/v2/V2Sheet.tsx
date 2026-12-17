@@ -22,8 +22,12 @@ export function V2Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Only a close the visitor started (Escape, the backdrop, the close button) is reported. A sheet
+  // that closes because another one replaced it must not close its replacement.
+  const openRef = useRef(open);
 
   useEffect(() => {
+    openRef.current = open;
     const dlg = ref.current;
     if (!dlg || typeof dlg.showModal !== "function") return;
     if (open && !dlg.open) {
@@ -39,7 +43,9 @@ export function V2Sheet({
       ref={ref}
       className={`v2-sheet ${className}`}
       aria-labelledby={labelledBy}
-      onClose={onClose}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       onClick={(e) => {
         // A click on the backdrop lands on the <dialog> element itself.
         if (e.target === e.currentTarget) ref.current?.close();

@@ -124,7 +124,7 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.match(sheet, /<dialog/);
   assert.match(sheet, /showModal\(\)/);
   assert.match(sheet, /aria-labelledby=\{labelledBy\}/);
-  assert.match(sheet, /onClose=\{onClose\}/);
+  assert.match(sheet, /if \(openRef\.current\) onClose\(\)/);
   assert.match(sheet, /e\.target === e\.currentTarget/);
   assert.match(sheet, /querySelector<HTMLElement>\("\[data-v2-focus\]"\)\?\.focus\(\{ preventScroll: true \}\)/, "initial focus on the content, no ring on the close button");
   assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5, "detail, menu, pricing, enquiry and info sheets mark their scroll area");

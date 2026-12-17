@@ -50,7 +50,7 @@ test("N-1: opening a panel pushes one history entry; Back closes the panel, not 
   // The dialog's close event (Escape, close watcher, backdrop) is wired to the same close.
   assert.match(exp, /<V2Sheet open=\{detailOpen\} onClose=\{closeSheet\}/);
   assert.match(exp, /<V2Sheet open=\{menuOpen\} onClose=\{closeSheet\}/);
-  assert.match(read("src/components/studio/v2/V2Sheet.tsx"), /onClose=\{onClose\}/);
+  assert.match(read("src/components/studio/v2/V2Sheet.tsx"), /if \(openRef\.current\) onClose\(\)/);
   assert.match(read("src/components/studio/v2/V2Sheet.tsx"), /showModal\(\)/, "modal dialogs get the browser's close watcher for the Android back gesture");
 });
 

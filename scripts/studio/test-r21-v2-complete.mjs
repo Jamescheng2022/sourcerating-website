@@ -165,6 +165,14 @@ test("R21-7: pricing, enquiry and info are v2 views that stay in the sheet syste
   }
 });
 
+test("R21-7b: a sheet replaced by another one never closes its replacement", () => {
+  const sheet = read(V2_DIR + "V2Sheet.tsx");
+  assert.match(sheet, /const openRef = useRef\(open\)/);
+  assert.match(sheet, /openRef\.current = open;/);
+  assert.match(sheet, /if \(openRef\.current\) onClose\(\)/, "the close event of a programmatic close is ignored");
+  assert.doesNotMatch(sheet, /onClose=\{onClose\}/);
+});
+
 test("R21-8: three viewport tiers share the constants in v2.ts and v2.css", () => {
   assert.equal(V2_MID_MIN, 600);
   assert.equal(V2_DESKTOP_MIN, 1024);
