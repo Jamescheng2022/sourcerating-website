@@ -172,7 +172,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
       <header className="v2-top">
         <div className="v2-top-in">
-          <Link href={v2Path(locale)} className="v2-logo" aria-label="SourceRating Studio">
+          <Link href={v2Path(locale)} prefetch={false} className="v2-logo" aria-label="SourceRating Studio">
             <span className="v2-logo-mark" aria-hidden="true">S.</span>
             <span className="v2-logo-word">SourceRating Studio</span>
           </Link>

@@ -302,6 +302,11 @@ test("R24-12: four actions, no Menu button, and the phone language sheet is stil
   assert.match(switcher, /minHeight: 44/);
 });
 
+test("R24-12b: the logo link does not prefetch its own page (a static export has no prefetch files, so it would log a 404)", () => {
+  assert.match(exp, /<Link href=\{v2Path\(locale\)\} prefetch=\{false\} className="v2-logo"/);
+  assert.doesNotMatch(exp, /<Link(?![^>]*prefetch=\{false\})/, "every Link in the v2 page opts out of prefetching");
+});
+
 test("R24-13: brochure and video show the style link to the chosen website; no files are invented", () => {
   assert.match(pricing, /const showStyle = cart\.brochure \|\| cart\.video/);
   assert.match(pricing, /\{dict\.styleSame\}/);
