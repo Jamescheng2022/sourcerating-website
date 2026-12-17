@@ -7,8 +7,10 @@ export function v2Path(locale: string): string {
   return `/studio/${locale}/${V2_SEGMENT}`;
 }
 
-// Sections of the menu drawer. Each one can be opened by a hash link.
-export const V2_SECTIONS = ["scope", "ai-support", "video"] as const;
+// Sections of the menu drawer. Each one can be opened by a hash link. Scope, extras
+// and payment live in the pricing view (one place), so the menu only explains the
+// status of AI Smart Support and the demo video.
+export const V2_SECTIONS = ["ai-support", "video"] as const;
 export type V2Section = (typeof V2_SECTIONS)[number];
 
 // Secondary pages that used to be classic long pages. In v2 they are views of the
@@ -19,6 +21,44 @@ export type V2InfoPage = (typeof V2_INFO_PAGES)[number];
 export const V2_TRY_PREFIX = "try-";
 export const V2_ENQUIRE = "enquire";
 export const V2_PRICING = "pricing";
+// Older links to the scope section now land on pricing, where the terms live.
+export const V2_SCOPE_ALIAS = "scope";
+
+// The plans a visitor can pick in the pricing view and carry into the enquiry.
+export const V2_PLANS = ["launch", "export", "global", "maintenance"] as const;
+export type V2Plan = (typeof V2_PLANS)[number];
+
+export function isV2Plan(value: unknown): value is V2Plan {
+  return typeof value === "string" && (V2_PLANS as readonly string[]).includes(value);
+}
+
+/** Clicking the chosen plan again clears the choice; clicking another plan switches to it. */
+export function togglePlan(current: V2Plan | null, picked: V2Plan): V2Plan | null {
+  return current === picked ? null : picked;
+}
+
+export interface V2EnquiryMail {
+  email: string;
+  industryEn: string;
+  company: string;
+  // English plan name, the price line as shown ("from USD 1,490") and the market code.
+  plan?: { name: string; price: string; market: string } | null;
+}
+
+/**
+ * The enquiry mail. The Studio inbox reads it, so subject and body are English
+ * whatever the page language is. The template and company are always named; the
+ * plan, its price and the market are added when the visitor chose one.
+ */
+export function enquiryMailto({ email, industryEn, company, plan }: V2EnquiryMail): string {
+  const name = company.trim();
+  const subject = ["Studio preview request", industryEn, name, plan ? `Plan ${plan.name}` : ""].filter(Boolean).join(" - ");
+  const lines = [`Template: ${industryEn}`];
+  if (name) lines.push(`Company: ${name}`);
+  if (plan) lines.push(`Plan: ${plan.name} (${plan.price}, market ${plan.market})`);
+  const body = lines.join("\r\n");
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export type V2Target =
   | { kind: "menu"; section: V2Section | null }
@@ -29,8 +69,8 @@ export type V2Target =
 
 /**
  * Maps a location hash to what should be open:
- * `#menu`, `#scope`, `#ai-support`, `#video` -> the menu drawer (section open),
- * `#try-<slug>` -> that template's detail sheet, `#pricing` -> pricing,
+ * `#menu`, `#ai-support`, `#video` -> the menu drawer (section open),
+ * `#try-<slug>` -> that template's detail sheet, `#pricing` (and the older `#scope`) -> pricing,
  * `#enquire` / `#enquire-<slug>` -> the enquiry view (for that template),
  * `#privacy` / `#credits` -> the information views. Anything else is ignored.
  */
@@ -38,7 +78,7 @@ export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | 
   const id = hash.replace(/^#/, "");
   if (id === "menu") return { kind: "menu", section: null };
   if ((V2_SECTIONS as readonly string[]).includes(id)) return { kind: "menu", section: id as V2Section };
-  if (id === V2_PRICING) return { kind: "pricing" };
+  if (id === V2_PRICING || id === V2_SCOPE_ALIAS) return { kind: "pricing" };
   if ((V2_INFO_PAGES as readonly string[]).includes(id)) return { kind: "info", page: id as V2InfoPage };
   if (id === V2_ENQUIRE) return { kind: "enquiry", slug: null };
   if (id.startsWith(`${V2_ENQUIRE}-`)) {

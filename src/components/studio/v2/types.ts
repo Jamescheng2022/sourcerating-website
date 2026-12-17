@@ -2,7 +2,7 @@ import type { StyleTag } from "@/lib/studio/catalog";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { LocaleCode } from "@/lib/studio/i18n";
-import type { V2Target } from "@/lib/studio/v2";
+import type { V2Plan, V2Target } from "@/lib/studio/v2";
 
 export interface V2Card {
   slug: string;
@@ -45,13 +45,13 @@ export interface V2Copy {
   langSelect: string;
   barLabel: string;
   styles: Record<StyleTag, string>;
+  // Scope, extras and payment: shown in the pricing view only.
   scope: {
     title: string;
     includedT: string;
     included: string[];
     requestT: string;
     request: string[];
-    note: string;
     payT: string;
     pay: string[];
   };
@@ -60,8 +60,6 @@ export interface V2Copy {
   links: V2Link[];
   pricing: {
     title: string;
-    included: string;
-    addons: string;
   };
   enquiry: {
     title: string;
@@ -83,6 +81,8 @@ export interface V2Props {
   ext: ExtDict;
   video: DemoVideo | null;
   email: string;
+  // English plan names, for the enquiry mail (the Studio inbox reads English).
+  planNames: Record<V2Plan, string>;
   // The public launch build takes enquiries by email only; the staging build keeps the form.
   manualIntake: boolean;
 }

@@ -56,7 +56,7 @@ test("N-1: opening a panel pushes one history entry; Back closes the panel, not 
 
 test("N-2: hash <-> view mapping keeps working with history", () => {
   assert.equal(hashFor({ kind: "detail", slug: "trading" }), "#try-trading");
-  assert.deepEqual(parseV2Hash(hashFor({ kind: "menu", section: "scope" }), FEED_ORDER), { kind: "menu", section: "scope" });
+  assert.deepEqual(parseV2Hash(hashFor({ kind: "menu", section: "ai-support" }), FEED_ORDER), { kind: "menu", section: "ai-support" });
   assert.equal(parseV2Hash("", FEED_ORDER), null, "no hash means nothing open");
 });
 
@@ -69,8 +69,8 @@ test("N-3: the logo and every way out of v2 keep the v2 context", () => {
   assert.match(exp, /onClick=\{\(\) => openEnquiry\(card\.slug\)\}/);
   assert.match(exp, /<a href=\{card\.sampleHref\} className="v2-btn v2-btn-primary">/);
   // Menu pages (pricing, enquiry, privacy, credits) are v2 views, never classic routes.
-  assert.match(assemble, /navPricing, target: \{ kind: "pricing" \}/);
-  assert.match(assemble, /navBrief, target: \{ kind: "enquiry", slug: null \}/);
+  // Pricing and the enquiry are in the top bar and the phone bar, not repeated in the menu.
+  assert.doesNotMatch(assemble, /target: \{ kind: "pricing" \}|target: \{ kind: "enquiry"/);
   assert.match(assemble, /navPrivacy, target: \{ kind: "info", page: "privacy" \}/);
   assert.match(assemble, /creditsLink, target: \{ kind: "info", page: "credits" \}/);
   assert.match(exp, /<V2MenuBody\s+copy=\{copy\}/);

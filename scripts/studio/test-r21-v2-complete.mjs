@@ -55,7 +55,7 @@ test("R21-2: every view has a v2 hash and the hashes round-trip", () => {
     { kind: "info", page: "credits" },
     { kind: "detail", slug: "construction-steel" },
     { kind: "menu", section: null },
-    { kind: "menu", section: "scope" },
+    { kind: "menu", section: "ai-support" },
   ];
   for (const t of targets) assert.deepEqual(parseV2Hash(hashFor(t), FEED_ORDER), t, hashFor(t));
   assert.equal(hashFor({ kind: "pricing" }), "#pricing");
@@ -153,7 +153,8 @@ test("R21-7: pricing, enquiry and info are v2 views that stay in the sheet syste
   for (const [id, cls] of [["pricing", "v2-view"], ["enquiry", "v2-view"], ["info", "v2-view-wide"]]) {
     assert.match(exp, new RegExp(`labelledBy="v2-${id}-title"[^>]*className="[^"]*${cls}`), `${id} sheet`);
   }
-  assert.match(read(V2_DIR + "V2Enquiry.tsx"), /mailto:/);
+  assert.match(read(V2_DIR + "V2Enquiry.tsx"), /enquiryMailto\(/);
+  assert.match(read("src/lib/studio/v2.ts"), /`mailto:/);
   assert.match(read(V2_DIR + "V2Pricing.tsx"), /useStudioMarket/);
   assert.match(read(V2_DIR + "V2Info.tsx"), /PrivacyBody/);
   assert.match(read(V2_DIR + "V2Info.tsx"), /CreditsBody/);

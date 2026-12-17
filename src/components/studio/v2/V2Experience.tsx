@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Menu, Tag, X } from "lucide-react";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Section, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Plan, type V2Section, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
@@ -38,15 +38,17 @@ function readStored(): string {
 // stage: a swipeable deck of template cards. A tap opens a template as a
 // full-screen sheet with its working calculator, so the card is the one way in
 // (no separate Open button). Pricing sits next to Menu and Enquire in the top bar
-// and in the phone bar; scope, payment, AI Smart Support status and the demo video
-// sit behind the Menu, and pricing, the enquiry and the privacy / credits pages
-// are further sheets of the same page. Nothing in here links to a classic page. On
+// and in the phone bar, and holds the scope, extras and payment terms; AI Smart
+// Support status and the demo video sit behind the Menu, and pricing, the enquiry
+// and the privacy / credits pages are further sheets of the same page. Nothing in here links to a classic page. On
 // phones and on tablets / unfolded foldables the actions live in a floating bar at
 // the bottom.
-export function V2Experience({ locale, cards, copy, ext, video, email, manualIntake }: V2Props) {
+export function V2Experience({ locale, cards, copy, ext, video, email, planNames, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // The plan chosen in the pricing view (or in the enquiry); it travels into the enquiry mail.
+  const [plan, setPlan] = useState<V2Plan | null>(null);
 
   const stored = useSyncExternalStore(noop, readStored, () => "");
   const [typed, setTyped] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
     document.documentElement.classList.toggle("v2-lock", sheetOpen);
   }, [sheetOpen]);
 
-  // The address bar is the source of truth: a link to #menu, #scope, #ai-support,
+  // The address bar is the source of truth: a link to #menu, #ai-support,
   // #video or #try-<template>, the Back/Forward buttons, and anything that
   // clears the hash all land here and open or close the matching view.
   useEffect(() => {
@@ -159,8 +161,13 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
   const pricingOpen = sheet?.kind === "pricing";
   const enquiryOpen = sheet?.kind === "enquiry";
   const infoOpen = sheet?.kind === "info";
-  // A menu entry opens its view; the enquiry entry is about the card in focus.
-  const openFromMenu = (target: V2Target) => show(target.kind === "enquiry" ? { kind: "enquiry", slug: card.slug } : target);
+  // A menu entry opens its view (the small print).
+  const openFromMenu = (target: V2Target) => show(target);
+  // A plan's quote action chooses that plan and opens the enquiry for the card in focus.
+  const askForPlan = (picked: V2Plan) => {
+    setPlan(picked);
+    openEnquiry(card.slug);
+  };
 
   return (
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
@@ -353,7 +360,7 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
           </button>
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
-          <V2Pricing locale={locale} ext={ext} addons={copy.pricing.addons} />
+          <V2Pricing locale={locale} ext={ext} scope={copy.scope} plan={plan} onPlan={setPlan} onAsk={askForPlan} />
         </div>
       </V2Sheet>
 
@@ -368,6 +375,11 @@ export function V2Experience({ locale, cards, copy, ext, video, email, manualInt
           <V2Enquiry
             locale={locale}
             cards={cards}
+            ext={ext}
+            planTitle={copy.pricing.title}
+            planNames={planNames}
+            plan={plan}
+            onPlan={setPlan}
             slug={enquirySlug}
             onSlug={(slug) => show({ kind: "enquiry", slug })}
             company={company}

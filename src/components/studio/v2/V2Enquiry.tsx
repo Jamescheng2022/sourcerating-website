@@ -3,17 +3,27 @@
 import { Suspense } from "react";
 import { Mail, ShieldCheck } from "lucide-react";
 import { COMPANY_MAX } from "@/lib/studio/company";
+import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { LocaleCode } from "@/lib/studio/i18n";
+import { formatMoney, getMarket } from "@/lib/studio/markets";
+import { V2_PLANS, enquiryMailto, togglePlan, type V2Plan } from "@/lib/studio/v2";
+import { useStudioMarket } from "../StudioPricing";
 import { StudioRequestForm } from "../StudioRequestForm";
 import type { V2Card, V2Copy } from "./types";
 
 // The enquiry as a view of the v2 page. The public launch build takes enquiries
 // by ordinary email: nothing is posted or stored here, the button opens the
-// visitor's mail app with a subject naming the template and company. The staging
+// visitor's mail app with a subject and body naming the template, the company and
+// the plan chosen in the pricing view (changeable here). The staging
 // build keeps the working form. The privacy notice is another v2 view.
 export function V2Enquiry({
   locale,
   cards,
+  ext,
+  planTitle,
+  planNames,
+  plan,
+  onPlan,
   slug,
   onSlug,
   company,
@@ -27,6 +37,11 @@ export function V2Enquiry({
 }: {
   locale: LocaleCode;
   cards: V2Card[];
+  ext: ExtDict;
+  planTitle: string;
+  planNames: Record<V2Plan, string>;
+  plan: V2Plan | null;
+  onPlan: (plan: V2Plan | null) => void;
   slug: string;
   onSlug: (slug: string) => void;
   company: string;
@@ -39,9 +54,22 @@ export function V2Enquiry({
   onPrivacy: () => void;
 }) {
   const chosen = cards.find((c) => c.slug === slug) ?? cards[0];
-  // The subject is read by the Studio inbox, so the industry is the English name.
-  const subject = ["Studio preview request", chosen.industryEn, company.trim()].filter(Boolean).join(" - ");
-  const href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+  const { code } = useStudioMarket(locale);
+  const market = getMarket(code);
+  const localNames: Record<V2Plan, string> = { launch: ext.pk1, export: ext.pk2, global: ext.pk3, maintenance: ext.pkM };
+  // The mail is read by the Studio inbox, so the industry and the plan are English names.
+  const href = enquiryMailto({
+    email,
+    industryEn: chosen.industryEn,
+    company,
+    plan: plan
+      ? {
+          name: planNames[plan],
+          price: `from ${formatMoney(plan === "maintenance" ? market.maintenance : market.prices[plan], market.currency)}${plan === "maintenance" ? " / year" : ""}`,
+          market: market.code,
+        }
+      : null,
+  });
 
   return (
     <div className="v2-enq">
@@ -57,6 +85,19 @@ export function V2Enquiry({
           ))}
         </div>
       </div>
+
+      {manualIntake && (
+        <div className="v2-field" role="group" aria-label={planTitle}>
+          <span>{planTitle}</span>
+          <div className="v2-enq-tpls">
+            {V2_PLANS.map((key) => (
+              <button key={key} type="button" className="v2-enq-tpl" data-plan={key} aria-pressed={plan === key} onClick={() => onPlan(togglePlan(plan, key))}>
+                {localNames[key]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <label className="v2-field v2-company">
         <span>{companyLabel}</span>

@@ -18,6 +18,7 @@ const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g
 const css = read("src/app/studio/v2.css");
 const exp = read("src/components/studio/v2/V2Experience.tsx");
 const menu = read("src/components/studio/v2/V2MenuBody.tsx");
+const pricing = read("src/components/studio/v2/V2Pricing.tsx");
 const sheet = read("src/components/studio/v2/V2Sheet.tsx");
 const deck = read("src/components/studio/v2/useDeck.ts");
 const assemble = read("src/components/studio/v2/StudioV2.tsx");
@@ -155,20 +156,24 @@ test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", ()
   assert.match(css, /\.v2-main\{[^}]*padding:[^;}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("V2-10: attention layering: the stage shows no terms; scope, payment, AI status and video live in the menu", () => {
+test("V2-10: attention layering: the stage shows no terms; scope / payment live in pricing, AI status and video in the menu", () => {
   const main = exp.slice(exp.indexOf("<main"), exp.indexOf("</main>"));
-  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.scope.note", "copy.ai.body", "copy.video.body"]) {
+  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.ai.body", "copy.video.body"]) {
     assert.ok(!main.includes(key), `${key} is not printed on the stage`);
     assert.ok(!exp.includes(key), `${key} is not in the detail sheet either`);
   }
-  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.scope.note", "copy.ai.body", "copy.video.body", "copy.video.soon"]) {
+  for (const key of ["copy.ai.body", "copy.video.body", "copy.video.soon"]) {
     assert.ok(menu.includes(key), `${key} is in the menu drawer`);
+  }
+  for (const key of ["scope.included", "scope.request", "scope.pay"]) {
+    assert.ok(pricing.includes(key), `${key} is in the pricing view`);
+    assert.ok(!menu.includes(key), `${key} is not repeated in the menu`);
   }
   // Attention: the stage is the deck and one line. No row of secondary shortcuts competes with the card;
   // those entries live in the menu, and pricing (the commercial entry) is in the top bar and the phone bar.
   assert.doesNotMatch(main, /v2-chips|openMenu\(/, "no shortcut chips under the deck");
   assert.doesNotMatch(css, /\.v2-chips/, "and no dead chip styles");
-  assert.equal([...V2_SECTIONS].join(), "scope,ai-support,video");
+  assert.equal([...V2_SECTIONS].join(), "ai-support,video");
   // One section open at a time, native disclosure.
   assert.match(menu, /<details className="v2-acc"/);
   assert.match(menu, /open: section === id/);
@@ -228,7 +233,7 @@ test("V2-13: no hard-coded visible English: every label comes from the 13 locale
 test("V2-14: hash links open the right view and closing clears only our own hashes", () => {
   const slugs = FEED_ORDER;
   assert.deepEqual(parseV2Hash("#menu", slugs), { kind: "menu", section: null });
-  assert.deepEqual(parseV2Hash("#scope", slugs), { kind: "menu", section: "scope" });
+  assert.deepEqual(parseV2Hash("#scope", slugs), { kind: "pricing" }, "the older scope link lands on pricing, where the terms live");
   assert.deepEqual(parseV2Hash("#ai-support", slugs), { kind: "menu", section: "ai-support" });
   assert.deepEqual(parseV2Hash("#video", slugs), { kind: "menu", section: "video" });
   assert.deepEqual(parseV2Hash("#try-trading", slugs), { kind: "detail", slug: "trading" });
@@ -266,7 +271,7 @@ test("V2-16: the existing calculators are reused (not forked) and keep their LTR
   assert.match(css, /\.v2 \.dt\{/);
 });
 
-test("V2-13: Pricing is one tap away on every tier; the menu is grouped actions / explanations / small print", () => {
+test("V2-13: Pricing is one tap away on every tier; the menu is explanations then small print, with no repeated actions", () => {
   const header = exp.slice(exp.indexOf('<header className="v2-top">'), exp.indexOf("</header>"));
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
   for (const [name, part] of [["top bar", header], ["phone bar", bar]]) {
@@ -274,10 +279,10 @@ test("V2-13: Pricing is one tap away on every tier; the menu is grouped actions 
     assert.match(part, /copy\.pricing\.title/, `${name} labels it from the existing dictionary`);
   }
   assert.ok(header.indexOf('kind: "pricing"') < header.indexOf("openMenu(null)") && header.indexOf("openMenu(null)") < header.indexOf("openEnquiry()"), "top bar: Pricing, Menu, Enquire (primary last)");
-  // Menu: actions first, then the disclosures, then the small print.
+  // Menu: the disclosures, then the small print. Pricing and the enquiry are not repeated there.
   const i = (k) => menu.indexOf(k);
-  assert.ok(i("renderLinks(actions") > 0 && i("renderLinks(actions") < i('bind("scope")') && i('bind("scope")') < i('bind("ai-support")') && i('bind("ai-support")') < i('bind("video")') && i('bind("video")') < i("renderLinks(smallPrint"), "actions, scope, AI status, video, then privacy / credits");
-  assert.match(menu, /target\.kind === "pricing" \|\| link\.target\.kind === "enquiry"/);
+  assert.ok(i('bind("ai-support")') > 0 && i('bind("ai-support")') < i('bind("video")') && i('bind("video")') < i("renderLinks(copy.links"), "AI status, video, then privacy / credits");
+  assert.doesNotMatch(menu, /renderLinks\(actions|bind\("scope"\)|kind === "pricing"|kind === "enquiry"/);
   // The honest status labels stay on the menu rows.
   assert.match(menu, /copy\.ai\.tag/);
   assert.match(menu, /copy\.video\.soon/);

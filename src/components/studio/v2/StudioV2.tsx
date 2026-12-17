@@ -21,6 +21,7 @@ export function buildV2Props(locale: LocaleCode): V2Props {
   const g = getGrowth(locale);
   const prefix = `/studio/${locale}`;
   const sampleTag = locale === "en" ? undefined : ext.cardEn;
+  const en = getExt("en");
 
   const cards: V2Card[] = FEED_ORDER.map((slug) => {
     const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug)!;
@@ -63,25 +64,24 @@ export function buildV2Props(locale: LocaleCode): V2Props {
       included: [g.gS1, g.gS2, g.gS3, g.gS4],
       requestT: g.gReqT,
       request: [g.gR1, g.gR2, g.gR3, g.gR4],
-      note: g.gNote,
       payT: g.bT,
       pay: [g.bP1, g.bP2, g.bP3, g.bP4],
     },
     ai: { title: g.tSupport, tag: g.gAiTag, body: g.gC2b },
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
-    // Every entry opens a view of the v2 page; none leaves it for a classic page.
+    // Pricing and the enquiry are in the top bar and the phone bar, so the menu keeps
+    // only the small print. Every entry opens a view of the v2 page; none leaves it.
     links: [
-      { label: t.navPricing, target: { kind: "pricing" } },
-      { label: t.navBrief, target: { kind: "enquiry", slug: null } },
       { label: t.navPrivacy, target: { kind: "info", page: "privacy" } },
       { label: t.creditsLink, target: { kind: "info", page: "credits" } },
     ],
-    pricing: { title: t.navPricing, included: t.navIncluded, addons: t.addonsNote },
+    pricing: { title: t.navPricing },
     enquiry: { title: t.fTitle, lead: t.mailSend, template: t.fTemplate, cta: t.mailCta, never: t.mailNever, note: t.mailNote, privacy: t.privTitle },
     info: { privacy: t.privTitle, credits: t.creditsTitle },
   };
 
-  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO, email: siteConfig.contact.email, manualIntake: MANUAL_INTAKE };
+  const planNames: V2Props["planNames"] = { launch: en.pk1, export: en.pk2, global: en.pk3, maintenance: en.pkM };
+  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO, email: siteConfig.contact.email, planNames, manualIntake: MANUAL_INTAKE };
 }
 
 export function StudioV2({ locale }: { locale: LocaleCode }) {
