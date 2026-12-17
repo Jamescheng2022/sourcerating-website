@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Mail, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
+import { industryLabel } from "@/lib/studio/catalog";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
 import { siteConfig } from "@/data/site-config";
 import { COMPANY_KEY, sanitizeCompany } from "@/lib/studio/company";
@@ -37,7 +38,9 @@ export function StudioEmailCta({ locale, privacyHref }: { locale: LocaleCode; pr
   const t = getDict(locale);
   const email = siteConfig.contact.email;
   const slug = useSyncExternalStore(noop, readTemplateSlug, () => "");
-  const industry = STUDIO_TEMPLATES.find((x) => x.slug === slug)?.industryEn ?? null;
+  const template = STUDIO_TEMPLATES.find((x) => x.slug === slug);
+  const industry = template?.industryEn ?? null; // English: the subject is read by the Studio inbox
+  const industryShown = template ? industryLabel(t, template.slug) : null;
   const company = useSyncExternalStore(noop, readCompany, () => "") || null;
 
   const subject = ["Studio preview request", industry, company].filter(Boolean).join(" - ");
@@ -48,7 +51,7 @@ export function StudioEmailCta({ locale, privacyHref }: { locale: LocaleCode; pr
       <p className="text-lg leading-relaxed text-gray-800">{t.mailSend}</p>
       {industry && (
         <p className="mt-3 text-sm text-gray-600">
-          {t.fTemplate}: <strong>{industry}</strong>
+          {t.fTemplate}: <strong>{industryShown}</strong>
         </p>
       )}
       <a

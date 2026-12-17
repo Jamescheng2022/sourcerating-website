@@ -17,6 +17,7 @@ export interface FeedCard {
   title: string; // industry label
   sub: string; // tagline or tool name
   badge: string; // kind label
+  sample?: string; // set when the screenshot is the English demo shown on a non-English page
   readout?: string; // tool tiles only, LTR designation
   palette?: { bg: string; fg: string; accent: string };
   company: string; // default demo company name
@@ -163,6 +164,7 @@ export function StudioFeed({ cards, labels }: { cards: FeedCard[]; labels: FeedL
                   <span className="sf-media">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={card.img} alt="" width={card.imgW} height={card.imgH} loading="lazy" decoding="async" />
+                    {card.sample && <span className="sf-sample">{card.sample}</span>}
                   </span>
                 )}
                 <span className="sf-brand" dir="auto">{name || card.company}</span>

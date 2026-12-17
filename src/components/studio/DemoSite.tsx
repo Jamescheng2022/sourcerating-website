@@ -228,10 +228,10 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
           <div className="mx-pill">
             <a href={base} className="mx-brand">{brand}<small>{industryLabel}</small></a>
             <span style={{ flex: 1 }} />
-            <nav className="mx-nav" aria-label="Demo site">{links}</nav>
+            <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
             <details className="mx-menu" style={{ color: "#16202b" }}>
               <summary>{dict.dMenu}</summary>
-              <nav aria-label="Demo site mobile">{links}</nav>
+              <nav aria-label={ext.aMain}>{links}</nav>
             </details>
           </div>
         </header>
@@ -241,10 +241,10 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             {brand}
             <small>{industryLabel}</small>
           </a>
-          <nav className="mx-nav" aria-label="Demo site">{links}</nav>
+          <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
           <details className="mx-menu">
             <summary>{dict.dMenu}</summary>
-            <nav aria-label="Demo site mobile">{links}</nav>
+            <nav aria-label={ext.aMain}>{links}</nav>
           </details>
         </header>
       )}
@@ -394,7 +394,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <Image src={heroSrc} alt={industryLabel} width={1600} height={900} priority style={{ width: "100%", height: "min(430px,66vw)", objectFit: "cover" }} />
           </div>
           <div className="mx-sheet">
-            <nav className="mx-seg" aria-label="Demo sections">
+            <nav className="mx-seg" aria-label={ext.aSections}>
               <a href={base} aria-current="page">{dict.dHome}</a>
               <a href={`${base}/products`}>{dict.dProducts}</a>
               <a href={`${base}/services`}>{dict.dServices}</a>
@@ -444,7 +444,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
       {(section === "products" || section === "services") && (
         <div className={mode === "glass" ? "" : "mx-wrap"} style={mode === "glass" ? { padding: "30px 16px 6px" } : { paddingTop: 30 }}>
           {mode === "glass" && (
-            <nav className="mx-seg" aria-label="Demo sections">
+            <nav className="mx-seg" aria-label={ext.aSections}>
               <a href={base}>{dict.dHome}</a>
               <a href={`${base}/products`} aria-current={section === "products" ? "page" : undefined}>{dict.dProducts}</a>
               <a href={`${base}/services`} aria-current={section === "services" ? "page" : undefined}>{dict.dServices}</a>

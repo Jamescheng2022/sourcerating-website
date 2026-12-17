@@ -23,6 +23,9 @@ const KIND_ROTATION: FeedCardKind[][] = [
 function buildCards(locale: LocaleCode, prefix: string): FeedCard[] {
   const t = getDict(locale);
   const ext = getExt(locale);
+  // The home and mobile thumbnails are screenshots of the English demo. On any
+  // other language they carry a visible tag; the link opens the localized demo.
+  const sampleTag = locale === "en" ? undefined : ext.cardEn;
   const byRound: FeedCard[][] = [[], [], [], []];
   FEED_ORDER.forEach((slug, row) => {
     const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug)!;
@@ -37,9 +40,9 @@ function buildCards(locale: LocaleCode, prefix: string): FeedCard[] {
     kinds.forEach((kind, round) => {
       const card: FeedCard =
         kind === "home"
-          ? { ...base, id: `${tpl.slug}-home`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-desktop.jpg`, imgW: 960, imgH: 427, sub: content.tagline, badge: t.dHome }
+          ? { ...base, id: `${tpl.slug}-home`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-desktop.jpg`, imgW: 960, imgH: 427, sub: content.tagline, badge: t.dHome, sample: sampleTag }
           : kind === "mobile"
-            ? { ...base, id: `${tpl.slug}-mobile`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-mobile.jpg`, imgW: 390, imgH: 550, sub: content.tagline, badge: ext.cardMobile }
+            ? { ...base, id: `${tpl.slug}-mobile`, kind, href: `${prefix}/demo/${tpl.slug}`, img: `/studio-previews/${tpl.slug}-mobile.jpg`, imgW: 390, imgH: 550, sub: content.tagline, badge: ext.cardMobile, sample: sampleTag }
             : kind === "photo"
               ? { ...base, id: `${tpl.slug}-photo`, kind, href: `${prefix}/demo/${tpl.slug}/products`, img: FEED_PHOTO[tpl.slug], imgW: 800, imgH: 1000, sub: content.products.join(" · "), badge: t.dProducts }
               : { ...base, id: `${tpl.slug}-tool`, kind, href: `${prefix}/demo/${tpl.slug}/products#tool`, sub: String(ext[TOOL_KEY[tpl.slug]]), readout: TOOL_READOUT[tpl.slug], palette: TOOL_PALETTE[tpl.slug], badge: ext.cardTool };
@@ -74,7 +77,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
             <span className="st-logo-mark">S.</span>
             <span className="st-logo-word">SourceRating <span>Studio</span></span>
           </Link>
-          <nav className="st-nav-links" aria-label="Studio">
+          <nav className="st-nav-links" aria-label={ext.aMain}>
             <a href="#templates">{t.navTemplates}</a>
             <a href="#included">{t.navIncluded}</a>
             <a href="#pricing">{t.navPricing}</a>
@@ -169,7 +172,7 @@ export function StudioLanding({ locale }: { locale: LocaleCode }) {
             <p className="st-foot-brand"><span className="st-logo-mark">S.</span> SourceRating Studio</p>
             <p>{t.footerNote}</p>
           </div>
-          <nav aria-label="Studio footer">
+          <nav aria-label={ext.aFooter}>
             <a href="#templates">{t.navTemplates}</a>
             <a href="#included">{t.navIncluded}</a>
             <a href="#pricing">{t.navPricing}</a>

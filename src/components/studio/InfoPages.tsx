@@ -21,6 +21,9 @@ function Shell({ locale, title, children }: { locale: LocaleCode; title: string;
 
 export function CreditsPage({ locale }: { locale: LocaleCode }) {
   const t = getDict(locale);
+  const changeText = { resize: t.creditsResize, crop: t.creditsCrop, asPublished: t.creditsAsPublished };
+  const licenseText = (name: string) =>
+    name === "Public domain" ? t.creditsPublicDomain : name.startsWith("© SourceRating") ? t.creditsOwnAsset : name;
   return (
     <Shell locale={locale} title={t.creditsTitle}>
       <p style={{ maxWidth: 720 }}>{t.creditsIntro}</p>
@@ -42,9 +45,9 @@ export function CreditsPage({ locale }: { locale: LocaleCode }) {
                   <a href={c.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>Wikimedia Commons</a>
                 </td>
                 <td style={{ padding: "11px 14px", borderBottom: "1px solid #e3e6e0" }}>
-                  <a href={c.licenseUrl} target="_blank" rel="noreferrer" style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{c.licenseName}</a>
+                  <a href={c.licenseUrl} target="_blank" rel="noreferrer" style={{ color: "#17654e", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{licenseText(c.licenseName)}</a>
                 </td>
-                <td style={{ padding: "11px 14px", borderBottom: "1px solid #e3e6e0" }}>{c.changes}</td>
+                <td style={{ padding: "11px 14px", borderBottom: "1px solid #e3e6e0" }}>{changeText[c.changes]}</td>
               </tr>
             ))}
           </tbody>

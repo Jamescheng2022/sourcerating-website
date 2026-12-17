@@ -1,13 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Check, Mail, Minus } from "lucide-react";
 import type { LocaleCode } from "@/lib/studio/i18n";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
-import { DEFAULT_MARKET, MARKETS, PACKAGE_KEYS, STUDIO_EMAIL, formatMoney, getMarket, marketName, type PackageKey } from "@/lib/studio/markets";
+import { DEFAULT_MARKET, MARKETS, MARKET_STORAGE_KEY, PACKAGE_KEYS, STUDIO_EMAIL, formatMoney, getMarket, isMarketCode, marketName, resolveMarket, type PackageKey } from "@/lib/studio/markets";
+
+// The market (country / currency) is the visitor's: it is not tied to the page
+// language. The prerendered HTML uses the language's neutral default; on the
+// client the market is resolved from ?market=, the visitor's own choice in this
+// session, the device time zone and the browser language region (no network
+// call, no IP lookup). Changing the selector overrides all of them.
+let chosen: string | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+};
+function choose(code: string) {
+  chosen = code;
+  try {
+    window.sessionStorage.setItem(MARKET_STORAGE_KEY, code);
+  } catch { /* storage unavailable: the in-memory choice still applies */ }
+  listeners.forEach((l) => l());
+}
+function readMarket(locale: LocaleCode): string {
+  let param: string | null = null;
+  let stored: string | null = chosen;
+  let timeZone: string | null = null;
+  let languages: readonly string[] = [];
+  try {
+    param = new URLSearchParams(window.location.search).get("market");
+    stored = stored ?? window.sessionStorage.getItem(MARKET_STORAGE_KEY);
+  } catch { /* URL or storage unavailable */ }
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+    languages = navigator.languages ?? [];
+  } catch { /* Intl or navigator unavailable */ }
+  // A visitor's own choice beats the link: the link only pre-selects.
+  return resolveMarket(locale, { param: chosen ? null : param, stored: isMarketCode(stored) ? stored : null, timeZone, languages }).code;
+}
 
 export function StudioPricing({ locale, ext }: { locale: LocaleCode; ext: ExtDict }) {
-  const [code, setCode] = useState(DEFAULT_MARKET[locale]);
+  const code = useSyncExternalStore(subscribe, () => readMarket(locale), () => DEFAULT_MARKET[locale]);
   const market = getMarket(code);
   const pk: Record<PackageKey, [string, string]> = {
     launch: [ext.pk1, ext.pk1d],
@@ -23,7 +60,7 @@ export function StudioPricing({ locale, ext }: { locale: LocaleCode; ext: ExtDic
     <div className="sp">
       <label className="sp-market">
         <span>{ext.pxMarket}</span>
-        <select value={code} onChange={(e) => setCode(e.target.value)}>
+        <select value={code} onChange={(e) => choose(e.target.value)}>
           {MARKETS.map((m) => (
             <option key={m.code} value={m.code} suppressHydrationWarning>
               {marketName(m.code, locale)} · {m.currency}

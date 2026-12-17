@@ -414,7 +414,9 @@ body:has(.ws-page) > .editorial-header,body:has(.ws-page) > .editorial-footer{di
 .sf-card>a:hover{transform:translateY(-2px);box-shadow:0 2px 4px #0a1c2e1a,0 14px 30px #0a1c2e1f}
 .sf-card>a:focus-visible{outline:3px solid #c39a5b;outline-offset:2px}
 .sf-media{display:block;background:#0a1c2e;overflow:hidden}
+.sf-media{position:relative}
 .sf-media img{display:block;width:100%;height:auto;object-fit:cover}
+.sf-sample{position:absolute;inset-inline-start:8px;bottom:8px;max-width:calc(100% - 16px);background:rgba(10,28,46,.82);color:#fff;font-size:10px;font-weight:700;line-height:1.3;padding:3px 8px;border-radius:99px}
 .sf-k-home .sf-media img{aspect-ratio:960/427;object-position:left top}
 .sf-k-mobile .sf-media img{aspect-ratio:390/550;object-position:top}
 .sf-k-photo .sf-media img{aspect-ratio:4/5}

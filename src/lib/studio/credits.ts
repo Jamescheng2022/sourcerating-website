@@ -9,8 +9,11 @@ export interface CreditEntry {
   sourceUrl: string;
   licenseName: string;
   licenseUrl: string;
-  changes: string;
+  changes: ChangeKind;
 }
+
+// Keys into the localized strings on the credits page.
+export type ChangeKind = "resize" | "crop" | "asPublished";
 
 const W = "https://commons.wikimedia.org/wiki/File:";
 const CCBY2 = "https://creativecommons.org/licenses/by/2.0/";
@@ -18,7 +21,7 @@ const CCBY40 = "https://creativecommons.org/licenses/by/4.0/";
 const CCBYSA20 = "https://creativecommons.org/licenses/by-sa/2.0/";
 const CCBYSA30 = "https://creativecommons.org/licenses/by-sa/3.0/";
 const CCBYSA40 = "https://creativecommons.org/licenses/by-sa/4.0/";
-const resize = "Resized and/or cropped for web display; subject unchanged.";
+const resize = "resize" as const;
 
 export const CREDITS: CreditEntry[] = [
   { title: "X-Ray fluorescence analyzer (IAEA)", creator: "IAEA Imagebank (Dean Calma / IAEA)", sourceUrl: `${W}X-Ray_Fluorescence_Analyzer_(03010733)_(45372292762).jpg`, licenseName: "CC BY 2.0", licenseUrl: CCBY2, changes: resize },
@@ -39,11 +42,11 @@ export const CREDITS: CreditEntry[] = [
   { title: "U.S. Customs container inspection, Port of NY/NJ", creator: "CBP Photography / U.S. Customs and Border Protection", sourceUrl: `${W}U_S_Customs_%26_Border_Protection_Port_of_New_York_-_Newark_Resumes_Vessel_and_Cargo_Container_Inspection_Following_Hurricane_Sandy_(8167609897).jpg`, licenseName: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/Public_domain", changes: resize },
   { title: "Plywood-clad shipping cases with timber skids", creator: "VCCmatt", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=plywood+shipping+cases+timber+skids+VCCmatt", licenseName: "CC BY-SA 4.0", licenseUrl: CCBYSA40, changes: resize },
   { title: "Forklift loading palletized cargo into a container, Thailand", creator: "Goterrestrial", sourceUrl: `${W}Container_loading_with_forklift_at_warehouse_in_Thailand.jpg`, licenseName: "CC BY 4.0", licenseUrl: CCBY40, changes: resize },
-  { title: "Bolted splice connection on a bridge", creator: "Thermos", sourceUrl: `${W}Bolted_joint_bridge.jpg`, licenseName: "CC BY-SA 3.0", licenseUrl: CCBYSA30, changes: "Cropped and resized for web display; subject unchanged." },
+  { title: "Bolted splice connection on a bridge", creator: "Thermos", sourceUrl: `${W}Bolted_joint_bridge.jpg`, licenseName: "CC BY-SA 3.0", licenseUrl: CCBYSA30, changes: "crop" },
   { title: "Precast pavement fabrication — fitting reinforcement", creator: "Federal Highway Administration", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=precast+pavement+fabrication+Midland+Virginia+reinforcement", licenseName: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/Public_domain", changes: resize },
   { title: "Engineers reviewing drawings at Blue Grass plant", creator: "PEO ACWA", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=electricians+reviewing+paper+drawings+Blue+Grass+plant", licenseName: "CC BY 2.0", licenseUrl: CCBY2, changes: resize },
   { title: "Contracting staff reviewing paperwork", creator: "Staff Sgt. Robert Barnett", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=contracting+officer+paperwork+Transit+Center+Manas+Barnett", licenseName: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/Public_domain", changes: resize },
   { title: "Contracting specialist completing a paper form", creator: "Senior Airman Thomas Karol / U.S. Air Force", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=contracting+specialist+paper+form+Kapaun+Karol", licenseName: "Public domain", licenseUrl: "https://commons.wikimedia.org/wiki/Public_domain", changes: resize },
   { title: "Handling technical drawing archives", creator: "Gilliane", sourceUrl: "https://commons.wikimedia.org/w/index.php?search=technical+drawing+archive+box+Gilliane", licenseName: "CC BY-SA 4.0", licenseUrl: CCBYSA40, changes: resize },
-  { title: "Factory audit and precast inspection photography (site library)", creator: "SourceRating", sourceUrl: "https://www.sourcerating.com", licenseName: "© SourceRating — own asset", licenseUrl: "https://www.sourcerating.com/terms", changes: "Used as published on this site." },
+  { title: "Factory audit and precast inspection photography (site library)", creator: "SourceRating", sourceUrl: "https://www.sourcerating.com", licenseName: "© SourceRating — own asset", licenseUrl: "https://www.sourcerating.com/terms", changes: "asPublished" },
 ];

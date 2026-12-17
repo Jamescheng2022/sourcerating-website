@@ -118,7 +118,7 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
     demoCompany: "Vertex Steel Structures (demo)",
     demoTaglineEn: "Fabricated steel, traceable from heat number to site.",
     demoTaglineEs: "Acero fabricado, trazable del número de colada a la obra.",
-    demoProducts: ["Structural steel sections", "PEB frames", "Connection assemblies"],
+    demoProducts: ["Structural steel sections", "Pre-engineered steel (PEB) frames", "Connection assemblies"],
     demoServices: ["Steel fabrication", "Galvanizing coordination", "Site delivery"],
     demoAboutEn: "Products, projects and services presented the way buyers evaluate them - clear specifications, documented quality and direct contact.",
     demoAboutEs: "Productos, proyectos y servicios presentados como los evalúan los compradores: especificaciones claras, calidad documentada y contacto directo.",
