@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { LOCALES, type LocaleCode } from "@/lib/studio/i18n";
 import { localePath } from "@/components/studio/LocaleSwitcher";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
+import { v2Path } from "@/lib/studio/v2";
 import "./studio.css";
 
 // NOTE: this file intentionally has no server metadata export conflicts —
@@ -17,20 +19,21 @@ export default function StudioRootPage() {
       const stored = window.localStorage.getItem("sr-studio-locale");
       if (stored && LOCALES.some((l) => l.code === stored)) target = stored as LocaleCode;
     } catch { /* ignore */ }
-    window.location.replace(localePath(window.location.pathname, target));
+    // The isolated preview opens straight into v2.
+    window.location.replace(STUDIO_V2_ONLY ? v2Path(target) : localePath(window.location.pathname, target));
   }, []);
 
   return (
     <div className="ws-page" style={{ padding: "80px 20px", textAlign: "center" }}>
       <p style={{ fontWeight: 700 }}>SourceRating Studio</p>
       <p style={{ marginTop: 10 }}>
-        <Link href="/studio/en" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>English</Link>
+        <Link href={STUDIO_V2_ONLY ? v2Path("en") : "/studio/en"} style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>English</Link>
         {" · "}
-        <Link href="/studio/ar" lang="ar" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>العربية</Link>
+        <Link href={STUDIO_V2_ONLY ? v2Path("ar") : "/studio/ar"} lang="ar" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>العربية</Link>
         {" · "}
-        <Link href="/studio/fa" lang="fa" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>فارسی</Link>
+        <Link href={STUDIO_V2_ONLY ? v2Path("fa") : "/studio/fa"} lang="fa" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>فارسی</Link>
         {" · "}
-        <Link href="/studio/ru" lang="ru" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Русский</Link>
+        <Link href={STUDIO_V2_ONLY ? v2Path("ru") : "/studio/ru"} lang="ru" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Русский</Link>
       </p>
     </div>
   );

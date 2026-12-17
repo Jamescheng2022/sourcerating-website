@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { LegacyToV2 } from "@/components/studio/LegacyToV2";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
@@ -38,6 +40,7 @@ export default async function LocalizedRequestPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const code = locale as LocaleCode;
+  if (STUDIO_V2_ONLY) return <LegacyToV2 locale={code} rest={["request"]} />;
   const dict = getDict(code);
   // `?template=` is resolved in StudioRequestForm on the client: this page is
   // prerendered for the static export, where server searchParams are not

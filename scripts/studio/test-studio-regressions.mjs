@@ -120,9 +120,9 @@ test("StudioLanding contains no case-study section or removed company links", ()
 
 test("demo CTAs keep the selected template in the request URL", () => {
   const source = read("src/components/studio/DemoSite.tsx");
-  const requestLinks = [...source.matchAll(/href=\{`\$\{prefix\}\/request([^`]*)`/g)].map((m) => m[1]);
-  assert.ok(requestLinks.length >= 2, "both request CTAs are present");
-  for (const suffix of requestLinks) assert.equal(suffix, "?template=${tpl.slug}", "each request CTA carries the template");
+  assert.ok((source.match(/href=\{enquireHref\}/g) ?? []).length >= 2, "both request CTAs use the shared enquiry link");
+  assert.match(source, /`\$\{prefix\}\/request\?template=\$\{tpl\.slug\}`/, "the classic link carries the template");
+  assert.match(source, /hashFor\(\{ kind: "enquiry", slug: tpl\.slug \}\)/, "the v2 link carries the template");
 });
 
 test("the preview page is rendered with lang and dir", () => {

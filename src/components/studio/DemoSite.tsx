@@ -11,6 +11,7 @@ import { DemoCompany } from "./DemoCompany";
 import { DemoTool } from "./DemoTool";
 import { AppBar, type AppBarItem } from "./AppBar";
 import { StudioBackLink } from "./v2/V2Return";
+import { hashFor, v2Path, v2SamplePath } from "@/lib/studio/v2";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
 export type DemoSection = "" | "products" | "services" | "contact";
@@ -95,11 +96,18 @@ const HERO_OVERRIDE: Partial<Record<TemplateSlug, string>> = {
 };
 export { MODE_STYLE_NAME };
 
-export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate; section: DemoSection; locale: LocaleCode; prefix: string }) {
+// `v2` renders the sample as a sub-page of the v2 experience: its pages live under
+// /studio/{locale}/v2/sample/..., the enquiry, credits and privacy links open the
+// matching v2 views, and the exits lead back to the v2 deck. Without it the sample
+// is the classic /demo route (kept for builds that still serve the classic pages).
+export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: StudioTemplate; section: DemoSection; locale: LocaleCode; prefix: string; v2?: boolean }) {
   const dict = getDict(locale);
   const content = getDemoContent(locale, tpl.slug);
   const mode = MODE[tpl.slug];
-  const base = `${prefix}/demo/${tpl.slug}`;
+  const base = v2 ? v2SamplePath(locale, tpl.slug) : `${prefix}/demo/${tpl.slug}`;
+  const enquireHref = v2 ? v2Path(locale) + hashFor({ kind: "enquiry", slug: tpl.slug }) : `${prefix}/request?template=${tpl.slug}`;
+  const creditsHref = v2 ? v2Path(locale) + hashFor({ kind: "info", page: "credits" }) : `${prefix}/credits`;
+  const privacyHref = v2 ? v2Path(locale) + hashFor({ kind: "info", page: "privacy" }) : `${prefix}/privacy`;
   const company = tpl.demoCompany.replace(" (demo)", "");
   const items = section === "services" ? content.services : content.products;
   const specs = SPECS[tpl.slug];
@@ -135,7 +143,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
       key: "exit",
       label: "Studio",
       node: (
-        <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} ariaLabel={dict.dExit} v2AriaLabel={backToV2}>
+        <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} ariaLabel={dict.dExit} v2AriaLabel={backToV2}>
           <ArrowLeft size={20} aria-hidden="true" className="ab-flip" />
           <span>Studio</span>
         </StudioBackLink>
@@ -244,7 +252,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
     <div className={`ws-page mx mx-${mode} has-ab`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
         <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
-        <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} v2Children={<>{backToV2} <ArrowUpRight size={13} style={{ display: "inline" }} /></>}>
+        <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} v2Children={<>{backToV2} <ArrowUpRight size={13} style={{ display: "inline" }} /></>}>
           {dict.dExit} <ArrowUpRight size={13} style={{ display: "inline" }} />
         </StudioBackLink>
       </div>
@@ -440,7 +448,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
                   </article>
                 ))}
               </div>
-              <a href={`${prefix}/request?template=${tpl.slug}`} className="mx-glass-cta">{dict.dGetPreview}</a>
+              <a href={enquireHref} className="mx-glass-cta">{dict.dGetPreview}</a>
             </div>
           </div>
         </>
@@ -500,7 +508,7 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{brand}</p>
             <h1 style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, margin: "8px 0" }}>{dict.dContact}</h1>
             <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620 }}>{dict.dContactBody}</p>
-            <a href={`${prefix}/request?template=${tpl.slug}`} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
+            <a href={enquireHref} className="mx-cta" style={{ background: mode === "heavy" ? "#f5b301" : mode === "euro" ? "#d92323" : mode === "swiss" ? "#ff4d00" : mode === "obsidian" ? "#38bdf8" : mode === "glass" ? "#2563eb" : "#1c5c46", color: mode === "obsidian" || mode === "heavy" ? "#141414" : "#fff", borderRadius: mode === "glass" ? 14 : 6 }}>
               {dict.dGetPreview} <ArrowRight size={17} />
             </a>
           </div>
@@ -541,13 +549,13 @@ export function DemoSite({ tpl, section, locale, prefix }: { tpl: StudioTemplate
             <a href={`${base}/products`} style={{ fontWeight: 700 }}>{dict.dProducts}</a> ·{" "}
             <a href={`${base}/services`} style={{ fontWeight: 700 }}>{dict.dServices}</a> ·{" "}
             <a href={`${base}/contact`} style={{ fontWeight: 700 }}>{dict.dContact}</a> ·{" "}
-            <StudioBackLink locale={locale} slug={tpl.slug} href={prefix} style={{ fontWeight: 700 }} v2AriaLabel={backToV2}>SourceRating Studio</StudioBackLink>
+            <StudioBackLink locale={locale} slug={tpl.slug} forceV2={v2} href={prefix} style={{ fontWeight: 700 }} v2AriaLabel={backToV2}>SourceRating Studio</StudioBackLink>
           </p>
           <p style={{ marginTop: 12, opacity: 0.75 }}>
             {dict.dLayoutNote}{" "}
-            <a href={`${prefix}/credits`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</a>
+            <a href={creditsHref} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.creditsLink}</a>
             {" · "}
-            <a href={`${prefix}/privacy`} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</a>
+            <a href={privacyHref} style={{ fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{dict.navPrivacy}</a>
           </p>
         </div>
       </footer>

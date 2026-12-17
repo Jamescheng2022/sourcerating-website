@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTemplate, STUDIO_TEMPLATES } from "@/lib/studio/core";
+import { LegacyToV2 } from "@/components/studio/LegacyToV2";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
 import { DemoSite, type DemoSection } from "@/components/studio/DemoSite";
 import { generatePageMetadata } from "@/lib/metadata";
 import "../../studio.css";
@@ -36,5 +38,6 @@ export default async function DemoPage({ params }: { params: Promise<{ path: str
   const tpl = getTemplate(path[0] || "");
   const section = (path[1] || "") as DemoSection;
   if (!tpl || !(SECTIONS as readonly string[]).includes(section) || path.length > 2) notFound();
+  if (STUDIO_V2_ONLY) return <LegacyToV2 locale="en" rest={["demo", ...path]} />;
   return <DemoSite tpl={tpl} section={section} locale="en" prefix="/studio" />;
 }

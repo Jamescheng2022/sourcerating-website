@@ -82,6 +82,9 @@ try {
       ...process.env,
       STUDIO_STATIC_EXPORT: "true",
       NODE_ENV: "production",
+      // The isolated preview shows the v2 experience only: every classic route
+      // becomes a hand-over to its v2 view (src/lib/studio/preview-mode.ts).
+      NEXT_PUBLIC_STUDIO_V2_ONLY: "1",
       ...(manualIntake ? { NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: "1" } : {}),
     },
   });
@@ -96,16 +99,19 @@ if (status !== 0) fail("next build failed");
 if (!existsSync(join(exportDir, "studio.html"))) fail("next build produced no Studio export (out/studio.html missing)");
 if (!existsSync(join(exportDir, "studio", "en", "request.html"))) fail("next build is missing the request page");
 if (!existsSync(join(exportDir, "studio", "en", "v2.html"))) fail("next build is missing the Studio v2 experience (out/studio/en/v2.html)");
+for (const sample of ["trading.html", join("trading", "products.html"), join("construction-steel", "contact.html")]) {
+  if (!existsSync(join(exportDir, "studio", "en", "v2", "sample", sample))) fail(`next build is missing the v2 sample page (out/studio/en/v2/sample/${sample})`);
+}
 
-// The request page is a server component, so the intake mode is baked into the
-// HTML. Assert the requested mode actually reached the export instead of
-// trusting the environment variable.
-const requestHtml = readFileSync(join(exportDir, "studio", "en", "request.html"), "utf8");
+// The enquiry is a view of the v2 page and a server-rendered part of it, so the
+// intake mode is baked into the HTML. Assert the requested mode actually reached
+// the export instead of trusting the environment variable.
+const v2Html = readFileSync(join(exportDir, "studio", "en", "v2.html"), "utf8");
 if (manualIntake) {
-  if (!requestHtml.includes("mailto:contact@sourcerating.com")) fail("--manual-intake build has no email CTA");
-  if (requestHtml.includes('name="products"')) fail("--manual-intake build still contains the intake form");
-} else if (!requestHtml.includes('name="products"')) {
-  fail("Worker build is missing the intake form");
+  if (!v2Html.includes("mailto:contact@sourcerating.com")) fail("--manual-intake build has no email CTA in the v2 enquiry view");
+  if (v2Html.includes('name="products"')) fail("--manual-intake build still contains the intake form");
+} else if (!v2Html.includes('name="products"')) {
+  fail("Worker build is missing the intake form in the v2 enquiry view");
 }
 
 rmSync(targetDir, { recursive: true, force: true });
@@ -115,7 +121,7 @@ cpSync(exportDir, targetDir, { recursive: true });
 // The export contains the whole marketing site. Keep every copy of it out of
 // search engines and drop the production-only crawler files, then prove it.
 applyPreviewIsolation(targetDir);
-const isolationProblems = auditPreviewIsolation(targetDir);
+const isolationProblems = auditPreviewIsolation(targetDir, { v2Only: true });
 if (isolationProblems.length) fail(`preview isolation audit failed:\n  - ${isolationProblems.join("\n  - ")}`);
 
 const meta = {
@@ -124,6 +130,7 @@ const meta = {
   node: process.version,
   dirty: Boolean(dirty),
   manualIntake,
+  v2Only: true,
   subject: git(["show", "-s", "--format=%s", "HEAD"]),
 };
 writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");

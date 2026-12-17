@@ -93,7 +93,7 @@ test("V2-6: swipe deck: snap scrolling, keyboard, dots, arrows only on desktop, 
   assert.match(exp, /tabIndex=\{0\} aria-label=\{copy\.deck\} onKeyDown=\{onKeyDown\}/);
   assert.match(exp, /aria-current=\{i === active \? "true" : undefined\}/);
   assert.match(css, /\.v2-nav\{display:none\}/);
-  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-nav\{display:grid/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*\.v2-nav\{display:grid/);
   // One card per template, in the existing feed order.
   assert.match(assemble, /FEED_ORDER\.map\(\(slug\) =>/);
   assert.equal(FEED_ORDER.length, 6);
@@ -111,7 +111,8 @@ test("V2-7: tapping the centre card opens its detail sheet; a side card slides t
   assert.match(exp, /function stepDetail\(delta: number\)/);
   assert.match(exp, /goTo\(next, false\)/);
   // The full demo keeps the typed company name.
-  assert.match(exp, /href=\{withV2Context\(card\.demoHref, name\)\}/);
+  assert.match(exp, /<a href=\{card\.sampleHref\} className="v2-btn v2-btn-primary">/, "the full sample is a v2 sub-route");
+  assert.match(exp, /onClick=\{\(\) => openEnquiry\(card\.slug\)\}/, "enquiry opens in a sheet, preselected");
   assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
   assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
   assert.equal(withCompany("/x", ""), "/x");
@@ -126,7 +127,7 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.match(sheet, /onClose=\{onClose\}/);
   assert.match(sheet, /e\.target === e\.currentTarget/);
   assert.match(sheet, /querySelector<HTMLElement>\("\[data-v2-focus\]"\)\?\.focus\(\{ preventScroll: true \}\)/, "initial focus on the content, no ring on the close button");
-  assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 2, "both sheets mark their scroll area");
+  assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5, "detail, menu, pricing, enquiry and info sheets mark their scroll area");
   assert.match(css, /\.v2-sh-body:focus\{outline:none\}/);
   assert.match(css, /\.v2-detail\{[^}]*width:100%;max-width:none;height:100vh;height:100dvh;max-height:none/);
   assert.match(css, /\.v2-sh-foot\{[^}]*env\(safe-area-inset-bottom\)/);
@@ -134,19 +135,19 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.doesNotMatch(css, /:has\(/, "no :has() dependency");
   assert.match(css, /\.v2-sh-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
   assert.match(css, /\.v2-menu\{[^}]*margin:auto auto 0/, "menu is a bottom sheet on phones");
-  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-menu\{[^}]*margin-inline-start:auto/, "and a side panel on larger screens");
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*\.v2-menu\{[^}]*margin-inline-start:auto/, "and a side panel on desktop");
 });
 
 test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", () => {
   assert.match(exp, /<nav className="v2-bar" aria-label=\{copy\.barLabel\}>/);
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
-  const order = ["openMenu(null)", "<LocaleSwitcher", "href={enquireHref}", "openDetail(active)"].map((k) => bar.indexOf(k));
+  const order = ["openMenu(null)", "<LocaleSwitcher", "openEnquiry()", "openDetail(active)"].map((k) => bar.indexOf(k));
   assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Menu, Language, Enquire, Open (primary last)");
   assert.match(bar, /v2-bar-primary/);
   assert.match(css, /\.v2-bar\{position:fixed;inset-inline:0;bottom:0/);
   assert.match(css, /\.v2-bar\{[^}]*env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.v2-bar button,\.v2-bar a,\.v2-bar \.st-lang-btn\{[^}]*min-height:52px/);
-  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-bar\{display:none\}/);
+  assert.match(css, /@media\(min-width:1024px\)\{[\s\S]*\.v2-bar\{display:none\}/);
   assert.match(css, /\.v2-top-actions\{display:none;/);
   // Content clears the floating bar.
   assert.match(css, /\.v2-main\{[^}]*padding:[^;}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
@@ -230,7 +231,12 @@ test("V2-14: hash links open the right view and closing clears only our own hash
   assert.deepEqual(parseV2Hash("#video", slugs), { kind: "menu", section: "video" });
   assert.deepEqual(parseV2Hash("#try-trading", slugs), { kind: "detail", slug: "trading" });
   assert.equal(parseV2Hash("#try-unknown", slugs), null);
-  assert.equal(parseV2Hash("#pricing", slugs), null);
+  assert.deepEqual(parseV2Hash("#pricing", slugs), { kind: "pricing" });
+  assert.deepEqual(parseV2Hash("#enquire", slugs), { kind: "enquiry", slug: null });
+  assert.deepEqual(parseV2Hash("#enquire-trading", slugs), { kind: "enquiry", slug: "trading" });
+  assert.deepEqual(parseV2Hash("#privacy", slugs), { kind: "info", page: "privacy" });
+  assert.deepEqual(parseV2Hash("#enquire-unknown", slugs), { kind: "enquiry", slug: null }, "an unknown template still opens the generic enquiry");
+  assert.equal(parseV2Hash("#nonsense", slugs), null);
   assert.equal(parseV2Hash("", slugs), null);
   assert.equal(hashFor({ kind: "detail", slug: "trading" }), "#try-trading");
   assert.equal(hashFor({ kind: "menu", section: null }), "#menu");

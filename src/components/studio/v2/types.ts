@@ -2,27 +2,29 @@ import type { StyleTag } from "@/lib/studio/catalog";
 import type { ExtDict } from "@/lib/studio/ext-i18n";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { LocaleCode } from "@/lib/studio/i18n";
+import type { V2Target } from "@/lib/studio/v2";
 
 export interface V2Card {
   slug: string;
   title: string; // industry
+  industryEn: string; // English industry name: the enquiry subject is read by the Studio inbox
   sub: string; // one-line positioning
   company: string; // default demo company name
   styles: StyleTag[];
   toolTitle: string;
   products: string[]; // feeds the template's calculator
-  demoHref: string;
-  requestHref: string;
+  sampleHref: string; // the full sample, a sub-page of v2
   imgDesktop: string;
   imgMobile: string;
   sample?: string; // set when the screenshot is the English demo on a non-English page
 }
 
+// An entry of the menu: it opens a view of this page (pricing, enquiry, privacy,
+// credits), it never navigates to a classic page. The enquiry entry is for the
+// template in focus; the experience fills that in when it is tapped.
 export interface V2Link {
   label: string;
-  href: string;
-  // True for pages that should offer the way back to this v2 preview (?from=v2).
-  v2?: boolean;
+  target: V2Target;
 }
 
 // Every visible string comes from the existing Studio dictionaries, so all 13
@@ -56,6 +58,21 @@ export interface V2Copy {
   ai: { title: string; tag: string; body: string };
   video: { title: string; body: string; soon: string };
   links: V2Link[];
+  pricing: {
+    title: string;
+    included: string;
+    addons: string;
+  };
+  enquiry: {
+    title: string;
+    lead: string;
+    template: string;
+    cta: string;
+    never: string;
+    note: string;
+    privacy: string;
+  };
+  info: { privacy: string; credits: string };
 }
 
 export interface V2Props {
@@ -65,4 +82,7 @@ export interface V2Props {
   copy: V2Copy;
   ext: ExtDict;
   video: DemoVideo | null;
+  email: string;
+  // The public launch build takes enquiries by email only; the staging build keeps the form.
+  manualIntake: boolean;
 }

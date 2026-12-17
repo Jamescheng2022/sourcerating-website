@@ -10,7 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { auditPreviewIsolation, isPlaceholderBody } from "./preview-isolation.mjs";
+import { LEGACY_STUB_MARKER, auditPreviewIsolation, isPlaceholderBody } from "./preview-isolation.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
@@ -43,22 +43,21 @@ const meta = JSON.parse(readFileSync(metaPath, "utf8"));
 if (meta.buildSha !== sha) fail(`assets were built from ${meta.buildSha}, but HEAD is ${sha}; rebuild before deploying`);
 if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from a clean commit");
 if (!meta.manualIntake) fail("assets contain the staging intake form; rebuild with npm run studio:build:launch");
+if (!meta.v2Only) fail("assets still serve the classic Studio pages; rebuild with npm run studio:build:launch (v2-only preview)");
 
-const isolationProblems = auditPreviewIsolation(outDir);
+const isolationProblems = auditPreviewIsolation(outDir, { v2Only: true });
 if (isolationProblems.length) fail(`assets are not isolated from search engines:\n  - ${isolationProblems.join("\n  - ")}\nRebuild with npm run studio:build:launch`);
 
-const indexHtml = readFileSync(join(outDir, "studio", "en.html"), "utf8");
-const requestHtml = readFileSync(join(outDir, "studio", "en", "request.html"), "utf8");
-const privacyHtml = readFileSync(join(outDir, "studio", "en", "privacy.html"), "utf8");
-if (!indexHtml.includes(`mailto:${EMAIL}`)) fail("launch assets do not contain the verified contact email");
+// The preview serves the v2 experience only: the enquiry is a view of the v2 page,
+// and every classic route is a hand-over stub (audited by auditPreviewIsolation).
+const v2Html = readFileSync(join(outDir, "studio", "en", "v2.html"), "utf8");
+if (!v2Html.includes(`mailto:${EMAIL}`)) fail("launch assets do not contain the verified contact email in the v2 enquiry view");
+if (v2Html.includes('name="products"')) fail("launch assets still contain the intake form");
 for (const banned of ["an-thai.com", "newmeda", "NEWMEDA", "29746274", "anthai-desktop", "newmeda-desktop"]) {
-  if (indexHtml.toLowerCase().includes(banned.toLowerCase())) fail(`launch assets still contain removed Studio content: ${banned}`);
+  if (v2Html.toLowerCase().includes(banned.toLowerCase())) fail(`launch assets still contain removed Studio content: ${banned}`);
 }
-if (!requestHtml.includes(`mailto:${EMAIL}`) || requestHtml.includes('name="products"')) {
-  fail("launch request page is not the email CTA");
-}
-for (const phrase of ["being provisioned", "before production launch", "request form"]) {
-  if (privacyHtml.includes(phrase)) fail(`launch privacy page still contains "${phrase}"`);
+for (const stub of ["en.html", join("en", "request.html"), join("en", "privacy.html"), join("en", "credits.html"), join("en", "demo", "trading.html")]) {
+  if (!readFileSync(join(outDir, "studio", stub), "utf8").includes(LEGACY_STUB_MARKER)) fail(`studio/${stub} is a classic page, not the v2 hand-over stub`);
 }
 
 // The Pages project's production branch is `preview`, so deploying with the
@@ -91,20 +90,29 @@ const deploy = spawnSync(process.execPath, deployArgs, {
 if (deploy.status !== 0) fail("wrangler pages deploy failed");
 
 const url = (arg("url") || `https://${PROJECT}.pages.dev`).replace(/\/$/, "");
-const check = await fetch(`${url}/studio/en/request`, { headers: { "cache-control": "no-store" } });
-if (!check.ok) fail(`deployed page returned ${check.status} at ${url}/studio/en/request`);
-const html = await check.text();
-if (!html.includes(`mailto:${EMAIL}`)) fail("deployed page has no email CTA");
-if (!/name="robots"[^>]*noindex/i.test(html)) fail("deployed page is not noindex");
-if (html.includes('name="products"')) fail("deployed page still contains the intake form");
-
-// The independent v2 experience ships beside the classic page: it must be
-// reachable, noindex and the real deck (not a 404 shell).
+// The independent v2 experience is the preview: it must be reachable, noindex and
+// the real deck (not a 404 shell), with the enquiry as an email view.
 const v2 = await fetch(`${url}/studio/en/v2`, { headers: { "cache-control": "no-store" } });
 if (!v2.ok) fail(`deployed v2 experience returned ${v2.status} at ${url}/studio/en/v2`);
-const v2Html = await v2.text();
-if (!/name="robots"[^>]*noindex/i.test(v2Html)) fail("deployed v2 experience is not noindex");
-if (!v2Html.includes("v2-deck") || !v2Html.includes("v2-bar")) fail("deployed v2 experience is missing the deck or the phone bar");
+const v2Live = await v2.text();
+if (!/name="robots"[^>]*noindex/i.test(v2Live)) fail("deployed v2 experience is not noindex");
+if (!v2Live.includes("v2-deck") || !v2Live.includes("v2-bar")) fail("deployed v2 experience is missing the deck or the bottom bar");
+if (!v2Live.includes(`mailto:${EMAIL}`)) fail("deployed v2 experience has no email CTA");
+if (v2Live.includes('name="products"')) fail("deployed v2 experience still contains the intake form");
+
+// The full sample is a v2 sub-page, and the classic routes hand over to v2.
+const sample = await fetch(`${url}/studio/en/v2/sample/trading`, { headers: { "cache-control": "no-store" } });
+if (!sample.ok) fail(`deployed v2 sample returned ${sample.status} at ${url}/studio/en/v2/sample/trading`);
+const sampleHtml = await sample.text();
+if (!/name="robots"[^>]*noindex/i.test(sampleHtml)) fail("deployed v2 sample is not noindex");
+if (!sampleHtml.includes("/studio/en/v2")) fail("deployed v2 sample has no way back to v2");
+for (const legacy of ["/studio/en", "/studio/en/request", "/studio/en/privacy", "/studio/en/credits", "/studio/en/demo/trading"]) {
+  const res = await fetch(`${url}${legacy}`, { headers: { "cache-control": "no-store" } });
+  if (!res.ok) fail(`deployed classic route returned ${res.status} at ${url}${legacy}`);
+  const body = await res.text();
+  if (!body.includes(LEGACY_STUB_MARKER)) fail(`${url}${legacy} still serves a classic page instead of the v2 hand-over`);
+  if (!/name="robots"[^>]*noindex/i.test(body)) fail(`${url}${legacy} is not noindex`);
+}
 
 // Live isolation checks. The stable *.pages.dev host sits behind Cloudflare's
 // edge cache, which can keep serving files of the previous deployment (even
@@ -127,7 +135,7 @@ await poll("deployed robots.txt", async () => {
   return res.ok && /^Disallow:\s*\/\s*$/m.test(await res.text()) ? "" : "does not disallow everything";
 });
 await poll("deployed page header", async () => {
-  const res = await fetch(`${url}/studio/en/request?v=${Date.now()}`, noStore);
+  const res = await fetch(`${url}/studio/en/v2?v=${Date.now()}`, noStore);
   return /noindex/i.test(res.headers.get("x-robots-tag") || "") ? "" : "no X-Robots-Tag: noindex header";
 });
 const branchUrl = `https://${branch}.${PROJECT}.pages.dev`;
@@ -145,7 +153,8 @@ for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
   }
 }
 console.log("deploy-pages: verified launch candidate");
-console.log(`deploy-pages: desktop -> ${url}/studio/en`);
-console.log(`deploy-pages: request -> ${url}/studio/en/request`);
-console.log(`deploy-pages: v2 experience -> ${url}/studio/en/v2`);
+console.log(`deploy-pages: preview entry -> ${url}/studio/en/v2 (the classic routes hand over to it)`);
+console.log(`deploy-pages: full sample -> ${url}/studio/en/v2/sample/trading`);
+console.log(`deploy-pages: pricing -> ${url}/studio/en/v2#pricing`);
+console.log(`deploy-pages: enquiry -> ${url}/studio/en/v2#enquire`);
 console.log("deploy-pages: rollback -> redeploy the previous Pages build from the Cloudflare dashboard");

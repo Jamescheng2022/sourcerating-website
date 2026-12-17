@@ -50,6 +50,27 @@ export function applyPreviewIsolation(dir) {
   writeFileSync(join(dir, "_headers"), PREVIEW_HEADERS, "utf8");
 }
 
+// ---- v2-only preview ----------------------------------------------------------
+// The isolated preview shows the v2 experience only. The classic long pages stay
+// in the repository, but in this export each classic route is a bare hand-over
+// stub (marked `data-v2-redirect`), and the v2 pages and the v2 sample pages
+// never link to a classic route. Both are audited below.
+export const LEGACY_STUB_MARKER = "data-v2-redirect";
+// studio/{lang}.html, studio/{lang}/{request|privacy|credits}.html, studio/{lang}/demo/**,
+// and the language-less studio/{request|privacy|credits}.html and studio/demo/**.
+const LEGACY_PAGE = /^studio\/(?:[a-z]{2}(?:\/(?:request|privacy|credits|demo\/.+))?|request|privacy|credits|demo\/.+)\.html$/;
+// A link to a classic route: the landing (with or without #pricing), request, privacy, credits, demo.
+const CLASSIC_HREF = /href="\/studio(?:\/[a-z]{2})?(?:\/(?:request|privacy|credits|demo)(?:[/?#"]|$)|[#?"])/g;
+
+export function isLegacyPage(relPath) {
+  return LEGACY_PAGE.test(relPath.replace(/\\/g, "/"));
+}
+
+/** Links in `html` that lead to a classic Studio route (an empty list means none). */
+export function classicLinks(html) {
+  return [...html.matchAll(CLASSIC_HREF)].map((m) => m[0]);
+}
+
 function* htmlFiles(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -59,7 +80,7 @@ function* htmlFiles(dir) {
 }
 
 /** Returns a list of problems; an empty list means the export is isolated. */
-export function auditPreviewIsolation(dir) {
+export function auditPreviewIsolation(dir, { v2Only = false } = {}) {
   const problems = [];
   for (const name of PRODUCTION_ONLY_FILES) {
     const file = join(dir, name);
@@ -90,6 +111,15 @@ export function auditPreviewIsolation(dir) {
     if (!existsSync(file)) continue;
     const html = readFileSync(file, "utf8");
     const rel = file.slice(dir.length + 1).replace(/\\/g, "/");
+    if (!v2Only) {
+      // generic export: classic pages are allowed
+    } else if (isLegacyPage(rel)) {
+      if (!html.includes(LEGACY_STUB_MARKER)) problems.push(`${rel}: classic page is served in the v2-only preview (it must be the hand-over stub)`);
+      if (/class="[^"]*\b(?:st-nav|st-section|mx-foot)\b/.test(html)) problems.push(`${rel}: classic page markup is present`);
+    } else if (/^studio\/[a-z]{2}\/v2(?:\/|\.html)/.test(rel)) {
+      const links = classicLinks(html);
+      if (links.length) problems.push(`${rel}: links to a classic page (${links.slice(0, 3).join(", ")})`);
+    }
     if (!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html)) problems.push(`${rel}: no robots noindex meta`);
     if (/<meta[^>]+property="og:url"[^>]+content="https:\/\/(www\.)?sourcerating\.com/i.test(html)) {
       problems.push(`${rel}: og:url points at the production site`);

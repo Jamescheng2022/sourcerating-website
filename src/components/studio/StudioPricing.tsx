@@ -44,8 +44,15 @@ function readMarket(locale: LocaleCode): string {
   return resolveMarket(locale, { param: chosen ? null : param, stored: isMarketCode(stored) ? stored : null, timeZone, languages }).code;
 }
 
-export function StudioPricing({ locale, ext, includedLabel, addonsNote, closeLabel }: { locale: LocaleCode; ext: ExtDict; includedLabel: string; addonsNote: string; closeLabel: string }) {
+// Shared by the classic pricing section and the v2 pricing view, so both resolve
+// and remember the visitor's market in the same way.
+export function useStudioMarket(locale: LocaleCode): { code: string; choose: (code: string) => void } {
   const code = useSyncExternalStore(subscribe, () => readMarket(locale), () => DEFAULT_MARKET[locale]);
+  return { code, choose };
+}
+
+export function StudioPricing({ locale, ext, includedLabel, addonsNote, closeLabel }: { locale: LocaleCode; ext: ExtDict; includedLabel: string; addonsNote: string; closeLabel: string }) {
+  const { code, choose } = useStudioMarket(locale);
   const market = getMarket(code);
   const pk: Record<PackageKey, [string, string]> = {
     launch: [ext.pk1, ext.pk1d],

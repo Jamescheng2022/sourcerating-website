@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTemplate, STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, isLocale, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
+import { LegacyToV2 } from "@/components/studio/LegacyToV2";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
 import { DemoSite, type DemoSection } from "@/components/studio/DemoSite";
 import "../../../studio.css";
 
@@ -41,5 +43,6 @@ export default async function LocalizedDemoPage({ params }: { params: Promise<{ 
   const tpl = getTemplate(path[0] || "");
   const section = (path[1] || "") as DemoSection;
   if (!tpl || !(SECTIONS as readonly string[]).includes(section) || path.length > 2) notFound();
+  if (STUDIO_V2_ONLY) return <LegacyToV2 locale={locale as LocaleCode} rest={["demo", ...path]} />;
   return <DemoSite tpl={tpl} section={section} locale={locale as LocaleCode} prefix={`/studio/${locale}`} />;
 }

@@ -11,21 +11,40 @@ export function v2Path(locale: string): string {
 export const V2_SECTIONS = ["scope", "ai-support", "video"] as const;
 export type V2Section = (typeof V2_SECTIONS)[number];
 
+// Secondary pages that used to be classic long pages. In v2 they are views of the
+// same page: the privacy notice and the photo credits.
+export const V2_INFO_PAGES = ["privacy", "credits"] as const;
+export type V2InfoPage = (typeof V2_INFO_PAGES)[number];
+
 export const V2_TRY_PREFIX = "try-";
+export const V2_ENQUIRE = "enquire";
+export const V2_PRICING = "pricing";
 
 export type V2Target =
   | { kind: "menu"; section: V2Section | null }
-  | { kind: "detail"; slug: string };
+  | { kind: "detail"; slug: string }
+  | { kind: "pricing" }
+  | { kind: "enquiry"; slug: string | null }
+  | { kind: "info"; page: V2InfoPage };
 
 /**
  * Maps a location hash to what should be open:
  * `#menu`, `#scope`, `#ai-support`, `#video` -> the menu drawer (section open),
- * `#try-<slug>` -> that template's detail sheet. Anything else is ignored.
+ * `#try-<slug>` -> that template's detail sheet, `#pricing` -> pricing,
+ * `#enquire` / `#enquire-<slug>` -> the enquiry view (for that template),
+ * `#privacy` / `#credits` -> the information views. Anything else is ignored.
  */
 export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | null {
   const id = hash.replace(/^#/, "");
   if (id === "menu") return { kind: "menu", section: null };
   if ((V2_SECTIONS as readonly string[]).includes(id)) return { kind: "menu", section: id as V2Section };
+  if (id === V2_PRICING) return { kind: "pricing" };
+  if ((V2_INFO_PAGES as readonly string[]).includes(id)) return { kind: "info", page: id as V2InfoPage };
+  if (id === V2_ENQUIRE) return { kind: "enquiry", slug: null };
+  if (id.startsWith(`${V2_ENQUIRE}-`)) {
+    const slug = id.slice(V2_ENQUIRE.length + 1);
+    return { kind: "enquiry", slug: slugs.includes(slug) ? slug : null };
+  }
   if (id.startsWith(V2_TRY_PREFIX)) {
     const slug = id.slice(V2_TRY_PREFIX.length);
     if (slugs.includes(slug)) return { kind: "detail", slug };
@@ -35,8 +54,18 @@ export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | 
 
 export function hashFor(target: V2Target | null): string {
   if (!target) return "";
-  if (target.kind === "detail") return `#${V2_TRY_PREFIX}${target.slug}`;
-  return `#${target.section ?? "menu"}`;
+  switch (target.kind) {
+    case "detail":
+      return `#${V2_TRY_PREFIX}${target.slug}`;
+    case "pricing":
+      return `#${V2_PRICING}`;
+    case "enquiry":
+      return target.slug ? `#${V2_ENQUIRE}-${target.slug}` : `#${V2_ENQUIRE}`;
+    case "info":
+      return `#${target.page}`;
+    default:
+      return `#${target.section ?? "menu"}`;
+  }
 }
 
 /** True when the hash is one this page manages, so closing may clear it. */
@@ -50,11 +79,48 @@ export function stepIndex(index: number, delta: number, count: number): number {
   return Math.min(count - 1, Math.max(0, index + delta));
 }
 
+// ---- Full sample (a v2 sub-page) ---------------------------------------------
+
+/** The full sample site of a template, as a sub-page of v2 (not the classic /demo route). */
+export function v2SamplePath(locale: string, slug: string, section = ""): string {
+  return `${v2Path(locale)}/sample/${slug}${section ? `/${section}` : ""}`;
+}
+
+// ---- Classic routes -> v2 --------------------------------------------------
+// In the isolated preview the classic long pages are not served. Each classic
+// route hands over to its v2 counterpart, so an old link, a bookmark or a
+// shared URL still lands on the new experience.
+
+export const LEGACY_DEMO_SECTIONS = ["products", "services", "contact"] as const;
+
+/**
+ * Where a classic Studio route goes in v2. `rest` is the route below
+ * `/studio/{locale}` (empty for the landing, `["request"]`, `["demo", slug, "products"]`).
+ * `template` is the classic request page's `?template=`.
+ */
+export function legacyToV2Href(locale: string, rest: readonly string[], slugs: readonly string[], template?: string | null): string {
+  const [head, slug, section] = rest;
+  switch (head) {
+    case "request":
+      return v2Path(locale) + hashFor({ kind: "enquiry", slug: template && slugs.includes(template) ? template : null });
+    case "privacy":
+    case "credits":
+      return v2Path(locale) + hashFor({ kind: "info", page: head });
+    case "demo":
+      if (slug && slugs.includes(slug)) {
+        const known = (LEGACY_DEMO_SECTIONS as readonly string[]).includes(section ?? "") ? section : "";
+        return v2SamplePath(locale, slug, known);
+      }
+      return v2Path(locale);
+    default:
+      return v2Path(locale);
+  }
+}
+
 // ---- Return path to the v2 preview ----------------------------------------
-// Links that leave the v2 page (enquiry, full demo, privacy, credits) carry
-// `?from=v2`, the template and the visitor's company name. The target page
-// remembers it for the browser session, so the visitor can always get back to
-// the v2 preview instead of the classic long page.
+// Pages outside v2 that can still be reached by an old link (and, outside the
+// isolated preview, the classic pages) remember `?from=v2`, so the visitor can
+// get back to the v2 preview instead of stranding on a long page.
 
 export const V2_FROM_PARAM = "from";
 export const V2_FROM_VALUE = "v2";
@@ -107,4 +173,39 @@ export function nearestIndex(centres: readonly number[], mid: number): number {
  */
 export function activeWhileScrolling(measured: number, pendingTarget: number | null): number {
   return pendingTarget === null ? measured : pendingTarget;
+}
+
+// ---- Viewport tiers ---------------------------------------------------------
+// Phone: below 600px. Mid: 600-1023px (folded-open foldables, tablets, either
+// orientation). Desktop: 1024px and up. v2.css repeats these numbers in its
+// media queries; the tests keep the two in step.
+
+export const V2_MID_MIN = 600;
+export const V2_DESKTOP_MIN = 1024;
+export type V2Tier = "phone" | "mid" | "desktop";
+
+export function v2Tier(width: number): V2Tier {
+  if (width >= V2_DESKTOP_MIN) return "desktop";
+  return width >= V2_MID_MIN ? "mid" : "phone";
+}
+
+/** Phones only: the template sheet's picture is the tall screenshot below this width. */
+export const V2_PHONE_MEDIA = `(max-width: ${V2_MID_MIN - 1}px)`;
+
+/**
+ * Media condition under which a card shows the tall (phone) screenshot: phones,
+ * and portrait tablets / unfolded foldables, whose cards are tall too. Wide
+ * screens and landscape get the wide screenshot, which matches the card's
+ * wide image ratio in v2.css.
+ */
+export const V2_TALL_IMAGE_MEDIA = `(max-width: ${V2_MID_MIN - 1}px), (max-width: ${V2_DESKTOP_MIN - 1}px) and (orientation: portrait)`;
+
+/** The `scrollLeft` change that puts a slide's centre on the deck's centre (positive moves content left). */
+export function centreDelta(slideLeft: number, slideWidth: number, deckLeft: number, deckWidth: number): number {
+  return slideLeft + slideWidth / 2 - (deckLeft + deckWidth / 2);
+}
+
+/** True when a resize changed the deck's width enough that the active card must be re-centred. */
+export function needsRecentre(previousWidth: number, width: number): boolean {
+  return previousWidth > 0 && Math.abs(width - previousWidth) >= 1;
 }

@@ -5,8 +5,13 @@ import { DEMO_VIDEO } from "@/lib/studio/demo-video";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
+import { siteConfig } from "@/data/site-config";
+import { v2SamplePath } from "@/lib/studio/v2";
 import type { V2Card, V2Copy, V2Props } from "./types";
 import { V2Experience } from "./V2Experience";
+
+// The public launch build takes enquiries by email only; the staging build keeps the form.
+const MANUAL_INTAKE = process.env.NEXT_PUBLIC_STUDIO_MANUAL_INTAKE === "1";
 
 // Assembles the v2 experience from the existing Studio dictionaries: no new
 // copy is introduced, so every locale (and RTL) is covered.
@@ -23,13 +28,13 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     return {
       slug,
       title: industryLabel(t, slug),
+      industryEn: tpl.industryEn,
       sub: content.tagline,
       company: tpl.demoCompany.replace(" (demo)", ""),
       styles: TEMPLATE_STYLES[slug],
       toolTitle: String(ext[TOOL_KEY[slug]]),
       products: content.products,
-      demoHref: `${prefix}/demo/${slug}`,
-      requestHref: `${prefix}/request?template=${slug}`,
+      sampleHref: v2SamplePath(locale, slug),
       imgDesktop: `/studio-previews/${slug}-desktop.jpg`,
       imgMobile: `/studio-previews/${slug}-mobile.jpg`,
       sample: sampleTag,
@@ -64,16 +69,19 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     },
     ai: { title: g.tSupport, tag: g.gAiTag, body: g.gC2b },
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
+    // Every entry opens a view of the v2 page; none leaves it for a classic page.
     links: [
-      { label: t.navPricing, href: `${prefix}#pricing` },
-      { label: t.navBrief, href: `${prefix}/request`, v2: true },
-      { label: t.navPrivacy, href: `${prefix}/privacy`, v2: true },
-      { label: t.creditsLink, href: `${prefix}/credits`, v2: true },
-      { label: t.navTemplates, href: prefix },
+      { label: t.navPricing, target: { kind: "pricing" } },
+      { label: t.navBrief, target: { kind: "enquiry", slug: null } },
+      { label: t.navPrivacy, target: { kind: "info", page: "privacy" } },
+      { label: t.creditsLink, target: { kind: "info", page: "credits" } },
     ],
+    pricing: { title: t.navPricing, included: t.navIncluded, addons: t.addonsNote },
+    enquiry: { title: t.fTitle, lead: t.mailSend, template: t.fTemplate, cta: t.mailCta, never: t.mailNever, note: t.mailNote, privacy: t.privTitle },
+    info: { privacy: t.privTitle, credits: t.creditsTitle },
   };
 
-  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO };
+  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO, email: siteConfig.contact.email, manualIntake: MANUAL_INTAKE };
 }
 
 export function StudioV2({ locale }: { locale: LocaleCode }) {

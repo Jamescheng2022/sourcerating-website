@@ -151,17 +151,86 @@ html.v2-lock{overflow:hidden}
 .v2-play{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff;color:var(--v2-fg);box-shadow:0 2px 10px #00000014}
 .v2-video{display:block;width:100%;border-radius:16px;background:#000}
 .v2-links{display:grid;margin-block-start:6px;border-radius:20px;background:#fff;overflow:hidden}
-.v2-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;color:inherit;text-decoration:none;font-weight:500;font-size:15px}
-.v2-links a+a{border-block-start:1px solid var(--v2-bg)}
-.v2-links a:active{background:var(--v2-bg)}
+.v2-links button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;background:transparent;color:inherit;font-weight:500;font-size:15px;text-align:start;cursor:pointer}
+.v2-links button+button{border-block-start:1px solid var(--v2-bg)}
+.v2-links button:active{background:var(--v2-bg)}
 .v2-links svg{color:var(--v2-mute)}
 
-/* ---- Phones only: the deck is the whole screen ---- */
-@media(max-width:768px){
+/* ---- Views: pricing, enquiry, privacy and photo credits (sheets of this page) ---- */
+.v2-field{display:grid;gap:6px;margin:0 0 14px;font-size:13px;font-weight:600;color:var(--v2-mute)}
+.v2-field select,.v2-field input{display:block;width:100%;height:48px;padding:0 14px;border:1px solid var(--v2-line);border-radius:14px;background:#fff;color:var(--v2-fg);font-size:16px;font-weight:400}
+.v2-field select:focus,.v2-field input:focus{outline:2px solid var(--v2-blue);outline-offset:0;border-color:transparent}
+.v2-pr{display:grid;gap:12px}
+.v2-pr .v2-field{margin:0}
+.v2-pr-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.v2-pr-card{display:grid;gap:6px;align-content:start;padding:18px;border-radius:20px;background:#fff;box-shadow:0 1px 2px #0000000a}
+.v2-pr-card[data-hi]{box-shadow:0 0 0 2px var(--v2-blue)}
+.v2-pr-card h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.v2-pr-price{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.v2-pr-price small{font-size:13px;font-weight:600;color:var(--v2-mute);letter-spacing:0}
+.v2-pr-desc{margin:0;color:var(--v2-mute);font-size:14px;line-height:1.45}
+.v2-pr-ask{justify-self:start;margin-block-start:6px}
+.v2-pr-local{margin:4px 0 0;font-size:14px}
+.v2-pr-sow{display:grid;gap:4px}
+.v2-pr-sow h3{margin:14px 0 8px;font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--v2-mute)}
+.v2-pr-contact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:15px}
+.v2-pr-contact a{color:var(--v2-blue);font-weight:600;overflow-wrap:anywhere}
+.v2-enq{display:grid;gap:2px}
+.v2-enq-lead{margin:0 0 16px;font-size:16px;line-height:1.5}
+.v2-enq-tpls{display:flex;flex-wrap:wrap;gap:8px}
+.v2-enq-tpl{min-height:44px;padding:8px 16px;border:0;border-radius:99px;background:#fff;color:var(--v2-fg);font-size:14px;font-weight:600;line-height:1.25;text-align:start;cursor:pointer;box-shadow:inset 0 0 0 1px var(--v2-line);transition:background-color .2s,transform .2s var(--v2-ease)}
+.v2-enq-tpl:active{transform:scale(.97)}
+.v2-enq-tpl[aria-pressed="true"]{background:var(--v2-blue);color:#fff;box-shadow:none}
+.v2-enq-cta{width:100%;min-height:52px;font-size:16px}
+.v2-enq-addr{margin:10px 0 0;text-align:center;font-size:14px}
+.v2-enq-addr a{color:var(--v2-blue);font-weight:600;overflow-wrap:anywhere}
+.v2-enq-form{margin-block:4px 8px}
+.v2-enq-never{display:flex;gap:8px;align-items:flex-start;margin:18px 0 0;font-size:14px;font-weight:600;line-height:1.4;color:#7a5200}
+.v2-enq-never svg{flex:none;margin-block-start:1px}
+.v2-enq-privacy{justify-self:start;min-height:44px;padding:0;border:0;background:transparent;color:var(--v2-blue);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.v2-info{padding-block-end:8px;font-size:15px;line-height:1.6;color:var(--v2-fg)}
+.v2-info h2{margin-block-start:0!important;font-size:17px!important;color:var(--v2-fg)!important}
+.v2-info a{overflow-wrap:anywhere}
+.v2-info table{min-width:640px}
+
+/* ---- Viewport tiers ----
+   phone   < 600px          one card, thumb-zone bar, full-screen sheets
+   mid     600px - 1023px   unfolded foldables and tablets, portrait and landscape:
+                            wider cards with neighbours peeking, the same bar, centred
+                            sheets; the detail goes two columns from 860px
+   desktop >= 1024px        top-bar actions, arrows, side panels (no bottom bar)
+   The numbers are V2_MID_MIN / V2_DESKTOP_MIN in lib/studio/v2.ts. */
+@media(max-width:599px){
   .v2-top-in{padding-block:4px}
   .v2-logo-word{font-size:14px}
 }
-@media(min-width:769px){
+@media(min-width:600px){
+  .v2-stage{--w:clamp(340px,54vw,520px)}
+  .v2-deck{gap:18px;padding-block:18px 64px;margin-block-end:-40px}
+  .v2-meta{padding:18px 22px 22px}
+  .v2-title{font-size:21px}
+  .v2-sub{font-size:15px}
+  .v2-lead{font-size:15px;margin-block-start:12px}
+  .v2-chips{display:flex}
+  .v2-bar ul{max-width:560px}
+  .v2-sh-head{padding:18px 20px 10px}
+  .v2-sh-body{padding:6px 24px 28px}
+  .v2-sh-foot{padding-inline:24px;justify-content:flex-end}
+  .v2-sh-foot .v2-btn{flex:0 0 auto;padding:0 28px}
+  .v2-detail{width:min(920px,94vw);height:min(90vh,860px);height:min(90dvh,860px);margin:auto;border-radius:28px;box-shadow:0 40px 120px #00000040}
+  .v2-dt-media img{aspect-ratio:960/427}
+  .v2-view-wide{max-width:720px}
+}
+/* A landscape mid-width screen is wide and short: the cards use the wide screenshot. */
+@media(min-width:600px) and (orientation:landscape){
+  .v2-media img{aspect-ratio:960/427}
+}
+@media(min-width:860px){
+  .v2-dt{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
+  .v2-dt-side{position:sticky;inset-block-start:0}
+  .v2-dt-media img{aspect-ratio:960/560}
+}
+@media(min-width:1024px){
   .v2-top-actions{display:flex}
   .v2-bar{display:none}
   .v2-main{padding-block-end:clamp(28px,4vw,56px)}
@@ -177,19 +246,19 @@ html.v2-lock{overflow:hidden}
   .v2-nav-prev{inset-inline-start:max(16px,calc(50% - var(--w) / 2 - 72px))}
   .v2-nav-next{inset-inline-end:max(16px,calc(50% - var(--w) / 2 - 72px))}
   .v2-lead{font-size:16px;margin-block-start:14px}
-  .v2-chips{display:flex}
-  .v2-sh-head{padding:18px 20px 10px}
-  .v2-sh-body{padding:6px 24px 28px}
-  .v2-sh-foot{padding-inline:24px;justify-content:flex-end}
-  .v2-sh-foot .v2-btn{flex:0 0 auto;padding:0 28px}
-  .v2-detail{width:min(1000px,94vw);height:min(88vh,860px);margin:auto;border-radius:28px;box-shadow:0 40px 120px #00000040}
+  .v2-detail{width:min(1000px,94vw)}
   .v2-menu{width:min(460px,100vw);max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;margin-inline-start:auto;border-radius:0;border-start-start-radius:28px;border-end-start-radius:28px}
   .v2-menu[open]{animation-name:v2-slide}
+  .v2-view-wide{width:min(640px,100vw);max-width:none}
 }
-@media(min-width:900px){
-  .v2-dt{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
-  .v2-dt-side{position:sticky;inset-block-start:0}
-  .v2-dt-media img{aspect-ratio:960/560}
+/* A short landscape screen (a phone on its side): the sheet takes the whole screen and the page header shrinks. */
+@media(max-height:500px) and (orientation:landscape){
+  .v2-detail{width:100%;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;box-shadow:none}
+  .v2-top-in{min-height:44px;padding-block:2px}
+  .v2-main{padding-block-start:6px}
+  .v2-h1{font-size:20px;margin-block-end:2px}
+  .v2-deck{padding-block:6px 30px;margin-block-end:-18px}
+  .v2-lead,.v2-chips{display:none}
 }
 @keyframes v2-slide{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}
 [dir="rtl"] .v2-menu[open]{animation-name:v2-slide-rtl}

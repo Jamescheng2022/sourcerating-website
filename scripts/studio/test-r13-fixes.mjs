@@ -143,9 +143,9 @@ test("the audit rejects indexable Studio pages, production canonicals and hrefla
 test("build and deploy scripts enforce the isolation audit", () => {
   const build = read("scripts/studio/build-worker.mjs");
   assert.match(build, /applyPreviewIsolation\(targetDir\)/);
-  assert.match(build, /auditPreviewIsolation\(targetDir\)/);
+  assert.match(build, /auditPreviewIsolation\(targetDir, \{ v2Only: true \}\)/);
   const deploy = read("scripts/studio/deploy-pages.mjs");
-  assert.match(deploy, /auditPreviewIsolation\(outDir\)/);
+  assert.match(deploy, /auditPreviewIsolation\(outDir, \{ v2Only: true \}\)/);
   assert.match(deploy, /robots\.txt/);
   assert.match(deploy, /x-robots-tag/);
   // production inputs are never rewritten

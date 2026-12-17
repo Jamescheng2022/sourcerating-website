@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDict, isLocale, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
+import { LegacyToV2 } from "@/components/studio/LegacyToV2";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
 import { StudioLanding } from "@/components/studio/StudioLanding";
 import { siteConfig } from "@/data/site-config";
 import { studioAbsoluteUrl, studioAlternates, studioLanguageAlternates } from "@/lib/studio/seo";
@@ -32,5 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LocalizedStudioPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  // The isolated preview shows v2 only; the classic landing stays in the repository.
+  if (STUDIO_V2_ONLY) return <LegacyToV2 locale={locale as LocaleCode} rest={[]} />;
   return <StudioLanding locale={locale as LocaleCode} />;
 }

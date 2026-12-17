@@ -2,19 +2,25 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Mail, Menu, MessageSquareText, Play, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Mail, Menu, MessageSquareText, Play, Tag, X } from "lucide-react";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, withV2Context, type V2Section, type V2Target } from "@/lib/studio/v2";
+import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Section, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import type { TemplateSlug } from "@/lib/studio/core";
 import type { V2Props } from "./types";
+import { V2Enquiry } from "./V2Enquiry";
+import { V2Info } from "./V2Info";
 import { V2MenuBody } from "./V2MenuBody";
+import { V2Pricing } from "./V2Pricing";
 import { V2Sheet } from "./V2Sheet";
 import { useDeck } from "./useDeck";
 
-type Sheet = { kind: "detail" } | { kind: "menu"; section: V2Section | null } | null;
+// What is open on top of the deck: a template, the menu, or one of the views
+// (pricing, enquiry, privacy / photo credits). All of them are sheets of this one
+// page, driven by the address bar's hash.
+type Sheet = V2Target | null;
 
 // Marks the history entry that opening a sheet pushed, so closing knows to undo it.
 const V2_SHEET_STATE = "v2Sheet";
@@ -31,9 +37,11 @@ function readStored(): string {
 // An independent, app-style way into the Studio templates. One full-height
 // stage: a swipeable deck of template cards. A tap opens a template as a
 // full-screen sheet with its working calculator; everything else (scope,
-// payment, AI Smart Support status, demo video, secondary pages) sits behind
-// the Menu. On phones the actions live in a floating bar at the bottom.
-export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
+// payment, AI Smart Support status, demo video) sits behind the Menu, and
+// pricing, the enquiry and the privacy / credits pages are further sheets of
+// the same page. Nothing in here links to a classic page. On phones and on
+// tablets / unfolded foldables the actions live in a floating bar at the bottom.
+export function V2Experience({ locale, cards, copy, ext, video, email, manualIntake }: V2Props) {
   const slugs = useMemo(() => cards.map((c) => c.slug), [cards]);
   const { deckRef, active, goTo, onKeyDown } = useDeck(cards.length);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -75,20 +83,14 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
   }, []);
 
   const show = useCallback(
-    (next: NonNullable<Sheet>, target: V2Target) => {
+    (target: V2Target) => {
       writeHistory(target, sheetRef.current ? "replace" : "push");
-      apply(next);
+      apply(target);
     },
     [apply, writeHistory],
   );
-  const openDetail = useCallback(
-    (index: number) => show({ kind: "detail" }, { kind: "detail", slug: slugs[index] }),
-    [show, slugs],
-  );
-  const openMenu = useCallback(
-    (section: V2Section | null) => show({ kind: "menu", section }, { kind: "menu", section }),
-    [show],
-  );
+  const openDetail = useCallback((index: number) => show({ kind: "detail", slug: slugs[index] }), [show, slugs]);
+  const openMenu = useCallback((section: V2Section | null) => show({ kind: "menu", section }), [show]);
   const closeSheet = useCallback(() => {
     if (!sheetRef.current) return;
     apply(null);
@@ -120,12 +122,10 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
         if (sheetRef.current) apply(null);
         return;
       }
-      if (target.kind === "detail") {
-        goTo(slugs.indexOf(target.slug), false);
-        apply({ kind: "detail" });
-      } else {
-        apply({ kind: "menu", section: target.section });
-      }
+      // A link to a template (detail or enquiry) brings that card to the centre of the deck.
+      const focus = target.kind === "detail" || target.kind === "enquiry" ? target.slug : null;
+      if (focus) goTo(slugs.indexOf(focus), false);
+      apply(target);
     };
     sync();
     window.addEventListener("hashchange", sync);
@@ -147,20 +147,18 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
   const card = cards[active];
   const prev = cards[active - 1];
   const next = cards[active + 1];
-  // Enquiries from the top bar and the phone bar are about the card in focus
-  // and keep the way back to this page.
-  const enquireHref = withV2Context(card.requestHref, name);
-  const menuCopy = useMemo(
-    () => ({
-      ...copy,
-      links: copy.links.map((l) =>
-        l.v2 ? { ...l, href: withV2Context(l.href.endsWith("/request") ? card.requestHref : l.href, name) } : l,
-      ),
-    }),
-    [copy, card.requestHref, name],
-  );
+  // Enquiries from the top bar, the phone bar and the template sheet are about the
+  // card in focus; the enquiry view lets the visitor pick another template.
+  const openEnquiry = (slug: string | null = card.slug) => show({ kind: "enquiry", slug });
+  const enquirySlug = (sheet?.kind === "enquiry" && sheet.slug) || card.slug;
+  const infoPage = sheet?.kind === "info" ? sheet.page : "privacy";
   const detailOpen = sheet?.kind === "detail";
   const menuOpen = sheet?.kind === "menu";
+  const pricingOpen = sheet?.kind === "pricing";
+  const enquiryOpen = sheet?.kind === "enquiry";
+  const infoOpen = sheet?.kind === "info";
+  // A menu entry opens its view; the enquiry entry is about the card in focus.
+  const openFromMenu = (target: V2Target) => show(target.kind === "enquiry" ? { kind: "enquiry", slug: card.slug } : target);
 
   return (
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
@@ -176,9 +174,9 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
               <Menu size={18} aria-hidden="true" />
               {copy.menu}
             </button>
-            <Link href={enquireHref} className="v2-btn v2-btn-primary">
+            <button type="button" className="v2-btn v2-btn-primary" onClick={() => openEnquiry()} aria-haspopup="dialog">
               {copy.enquire}
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -193,7 +191,7 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
                 <button type="button" className="v2-card" data-slug={c.slug} onClick={() => (i === active ? openDetail(i) : goTo(i))}>
                   <span className="v2-media">
                     <picture>
-                      <source media="(max-width: 768px)" srcSet={c.imgMobile} width={390} height={550} />
+                      <source media={V2_TALL_IMAGE_MEDIA} srcSet={c.imgMobile} width={390} height={550} />
                       <img src={c.imgDesktop} alt="" width={960} height={427} loading={i < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
                     </picture>
                     <span className="v2-pills">
@@ -237,6 +235,12 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
 
         <ul className="v2-chips">
           <li>
+            <button type="button" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
+              <Tag size={17} aria-hidden="true" />
+              <span>{copy.pricing.title}</span>
+            </button>
+          </li>
+          <li>
             <button type="button" onClick={() => openMenu("ai-support")} aria-haspopup="dialog">
               <MessageSquareText size={17} aria-hidden="true" />
               <span>{copy.ai.title}</span>
@@ -271,10 +275,10 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
             <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} variant="bar" />
           </li>
           <li>
-            <Link href={enquireHref}>
+            <button type="button" onClick={() => openEnquiry()} aria-haspopup="dialog">
               <Mail size={21} aria-hidden="true" />
               <span>{copy.enquire}</span>
-            </Link>
+            </button>
           </li>
           <li className="v2-bar-primary">
             <button type="button" onClick={() => openDetail(active)} aria-haspopup="dialog">
@@ -305,7 +309,7 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
             <div className="v2-dt-side">
               <div className="v2-dt-media">
                 <picture>
-                  <source media="(max-width: 768px)" srcSet={card.imgMobile} />
+                  <source media={V2_PHONE_MEDIA} srcSet={card.imgMobile} />
                   <img src={card.imgDesktop} alt="" decoding="async" draggable={false} />
                 </picture>
                 <span className="v2-pills">
@@ -336,10 +340,10 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
           <button type="button" className="v2-btn v2-btn-quiet" onClick={closeSheet}>
             {copy.close}
           </button>
-          <Link href={withV2Context(card.requestHref, name)} className="v2-btn">
+          <button type="button" className="v2-btn" onClick={() => openEnquiry(card.slug)} aria-haspopup="dialog">
             {copy.enquire}
-          </Link>
-          <a href={withV2Context(card.demoHref, name)} className="v2-btn v2-btn-primary">
+          </button>
+          <a href={card.sampleHref} className="v2-btn v2-btn-primary">
             {copy.open}
             <ArrowUpRight size={17} aria-hidden="true" className="v2-flip" />
           </a>
@@ -355,11 +359,61 @@ export function V2Experience({ locale, cards, copy, ext, video }: V2Props) {
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
           <V2MenuBody
-            copy={menuCopy}
+            copy={copy}
             video={video}
             section={sheet?.kind === "menu" ? sheet.section : null}
-            onSection={(section) => show({ kind: "menu", section }, { kind: "menu", section })}
+            onSection={(section) => show({ kind: "menu", section })}
+            onOpen={openFromMenu}
           />
+        </div>
+      </V2Sheet>
+
+      <V2Sheet open={pricingOpen} onClose={closeSheet} labelledBy="v2-pricing-title" className="v2-menu v2-view" lazy>
+        <header className="v2-sh-head">
+          <h2 id="v2-pricing-title">{copy.pricing.title}</h2>
+          <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
+          <V2Pricing locale={locale} ext={ext} addons={copy.pricing.addons} />
+        </div>
+      </V2Sheet>
+
+      <V2Sheet open={enquiryOpen} onClose={closeSheet} labelledBy="v2-enquiry-title" className="v2-menu v2-view">
+        <header className="v2-sh-head">
+          <h2 id="v2-enquiry-title">{copy.enquiry.title}</h2>
+          <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
+          <V2Enquiry
+            locale={locale}
+            cards={cards}
+            slug={enquirySlug}
+            onSlug={(slug) => show({ kind: "enquiry", slug })}
+            company={company}
+            onCompany={updateCompany}
+            copy={copy.enquiry}
+            companyLabel={copy.companyLabel}
+            companyPh={copy.companyPh}
+            email={email}
+            manualIntake={manualIntake}
+            onPrivacy={() => show({ kind: "info", page: "privacy" })}
+          />
+        </div>
+      </V2Sheet>
+
+      <V2Sheet open={infoOpen} onClose={closeSheet} labelledBy="v2-info-title" className="v2-menu v2-view v2-view-wide" lazy>
+        <header className="v2-sh-head">
+          <h2 id="v2-info-title">{copy.info[infoPage]}</h2>
+          <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
+          <V2Info locale={locale} page={infoPage} />
         </div>
       </V2Sheet>
     </div>

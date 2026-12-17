@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { LegacyToV2 } from "@/components/studio/LegacyToV2";
+import { STUDIO_V2_ONLY } from "@/lib/studio/preview-mode";
 import { StudioRequestForm } from "@/components/studio/StudioRequestForm";
 import { StudioEmailCta } from "@/components/studio/StudioEmailCta";
 import { LocaleSwitcher } from "@/components/studio/LocaleSwitcher";
@@ -21,6 +23,7 @@ export const metadata = generatePageMetadata({
 });
 
 export default function StudioRequestPage() {
+  if (STUDIO_V2_ONLY) return <LegacyToV2 locale="en" rest={["request"]} />;
   const dict = getDict("en");
   return (
     <div className="ws-page ws-studio" style={{ background: "#f6f5f1" }}>

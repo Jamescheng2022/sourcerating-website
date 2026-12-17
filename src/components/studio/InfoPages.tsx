@@ -22,13 +22,14 @@ function Shell({ locale, title, children }: { locale: LocaleCode; title: string;
   );
 }
 
-export function CreditsPage({ locale }: { locale: LocaleCode }) {
+// The two bodies are shared by the classic pages (below) and the v2 information views.
+export function CreditsBody({ locale }: { locale: LocaleCode }) {
   const t = getDict(locale);
   const changeText = { resize: t.creditsResize, crop: t.creditsCrop, asPublished: t.creditsAsPublished };
   const licenseText = (name: string) =>
     name === "Public domain" ? t.creditsPublicDomain : name.startsWith("© SourceRating") ? t.creditsOwnAsset : name;
   return (
-    <Shell locale={locale} title={t.creditsTitle}>
+    <>
       <p style={{ maxWidth: 720 }}>{t.creditsIntro}</p>
       <div style={{ overflowX: "auto", marginTop: 24 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, background: "#fff" }}>
@@ -56,11 +57,19 @@ export function CreditsPage({ locale }: { locale: LocaleCode }) {
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+export function CreditsPage({ locale }: { locale: LocaleCode }) {
+  return (
+    <Shell locale={locale} title={getDict(locale).creditsTitle}>
+      <CreditsBody locale={locale} />
     </Shell>
   );
 }
 
-export function PrivacyPage({ locale }: { locale: LocaleCode }) {
+export function PrivacyBody({ locale }: { locale: LocaleCode }) {
   const t = getDict(locale);
   const email = siteConfig.contact.email;
   const sections: [string, string][] = [
@@ -71,7 +80,7 @@ export function PrivacyPage({ locale }: { locale: LocaleCode }) {
     [t.privOwnerH, t.privOwner],
   ];
   return (
-    <Shell locale={locale} title={t.privTitle}>
+    <>
       <p style={{ maxWidth: 720, fontSize: 17 }}>{t.privIntro}</p>
       {sections.map(([h, body]) => (
         <section key={h} style={{ marginTop: 26 }}>
@@ -83,6 +92,14 @@ export function PrivacyPage({ locale }: { locale: LocaleCode }) {
         <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 6, color: "#14202b" }}>{t.privContactH}</h2>
         <p>{t.privContact}<a href={`mailto:${email}`} dir="ltr" style={{ fontWeight: 700, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 3 }}>{email}</a></p>
       </section>
+    </>
+  );
+}
+
+export function PrivacyPage({ locale }: { locale: LocaleCode }) {
+  return (
+    <Shell locale={locale} title={getDict(locale).privTitle}>
+      <PrivacyBody locale={locale} />
     </Shell>
   );
 }

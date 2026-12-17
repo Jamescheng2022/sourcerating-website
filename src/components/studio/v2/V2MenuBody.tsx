@@ -1,24 +1,27 @@
 "use client";
 
-import Link from "next/link";
 import { Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Minus, Play } from "lucide-react";
 import type { DemoVideo } from "@/lib/studio/demo-video";
-import type { V2Section } from "@/lib/studio/v2";
+import type { V2Section, V2Target } from "@/lib/studio/v2";
 import type { V2Copy } from "./types";
 
 // Everything that is not a first-screen decision: scope and payment terms, the
-// status of AI Smart Support, the demo video slot and the secondary pages. Each
-// block is a native disclosure; only one is open at a time.
+// status of AI Smart Support, the demo video slot, and the way into the other
+// views of this page (pricing, enquiry, privacy, photo credits). Each block is a
+// native disclosure; only one is open at a time. The views open in place: nothing
+// here leaves the v2 experience.
 export function V2MenuBody({
   copy,
   video,
   section,
   onSection,
+  onOpen,
 }: {
   copy: V2Copy;
   video: DemoVideo | null;
   section: V2Section | null;
   onSection: (next: V2Section | null) => void;
+  onOpen: (target: V2Target) => void;
 }) {
   function bind(id: V2Section) {
     return {
@@ -100,10 +103,10 @@ export function V2MenuBody({
 
       <nav className="v2-links" aria-label={copy.menu}>
         {copy.links.map((link) => (
-          <Link key={link.label} href={link.href}>
+          <button key={link.label} type="button" onClick={() => onOpen(link.target)} aria-haspopup="dialog">
             <span>{link.label}</span>
             <ChevronRight size={18} aria-hidden="true" className="v2-flip" />
-          </Link>
+          </button>
         ))}
       </nav>
     </div>

@@ -64,16 +64,16 @@ test("N-3: the logo and every way out of v2 keep the v2 context", () => {
   assert.match(exp, /<Link href=\{v2Path\(locale\)\} className="v2-logo"/);
   assert.doesNotMatch(exp, /<Link href=\{prefix\} className="v2-logo"/);
   // Top bar, phone bar and sheet footer: enquiry for the focused card, demo for the focused card, both with context.
-  assert.match(exp, /const enquireHref = withV2Context\(card\.requestHref, name\)/);
-  assert.equal((exp.match(/href=\{enquireHref\}/g) ?? []).length, 2, "top bar and phone bar");
-  assert.match(exp, /<Link href=\{withV2Context\(card\.requestHref, name\)\} className="v2-btn">/);
-  assert.match(exp, /<a href=\{withV2Context\(card\.demoHref, name\)\} className="v2-btn v2-btn-primary">/);
-  // Menu pages (enquiry, privacy, credits) carry ?from=v2 too; the enquiry also carries the template.
-  assert.match(assemble, /navBrief, href: `\$\{prefix\}\/request`, v2: true/);
-  assert.match(assemble, /navPrivacy, href: `\$\{prefix\}\/privacy`, v2: true/);
-  assert.match(assemble, /creditsLink, href: `\$\{prefix\}\/credits`, v2: true/);
-  assert.match(exp, /l\.href\.endsWith\("\/request"\) \? card\.requestHref : l\.href/);
-  assert.match(exp, /<V2MenuBody\s+copy=\{menuCopy\}/);
+  // Enquiry opens as a v2 sheet from the top bar, the phone bar and the detail footer; the sample is a v2 sub-route.
+  assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar");
+  assert.match(exp, /onClick=\{\(\) => openEnquiry\(card\.slug\)\}/);
+  assert.match(exp, /<a href=\{card\.sampleHref\} className="v2-btn v2-btn-primary">/);
+  // Menu pages (pricing, enquiry, privacy, credits) are v2 views, never classic routes.
+  assert.match(assemble, /navPricing, target: \{ kind: "pricing" \}/);
+  assert.match(assemble, /navBrief, target: \{ kind: "enquiry", slug: null \}/);
+  assert.match(assemble, /navPrivacy, target: \{ kind: "info", page: "privacy" \}/);
+  assert.match(assemble, /creditsLink, target: \{ kind: "info", page: "credits" \}/);
+  assert.match(exp, /<V2MenuBody\s+copy=\{copy\}/);
 });
 
 test("N-4: withV2Context / isFromV2 / v2ReturnHref", () => {
@@ -153,7 +153,7 @@ test("N-8: the deck's current card is locked to the target while code-driven scr
   assert.equal(activeWhileScrolling(0, 0), 0, "target 0 is a real target, not 'none'");
 
   assert.match(deck, /pendingRef\.current = index/);
-  assert.match(deck, /setActive\(activeWhileScrolling\(measure\(\), pendingRef\.current\)\)/);
+  assert.match(deck, /activeWhileScrolling\(measure\(\), pendingRef\.current\)/);
   assert.match(deck, /addEventListener\("scrollend", settle\)/, "settles on scrollend where supported");
   assert.match(deck, /SETTLE_MS/, "and by a quiet period elsewhere");
   assert.match(deck, /addEventListener\("wheel", release/);

@@ -62,6 +62,7 @@ export function StudioBackLink({
   locale,
   slug,
   href,
+  forceV2 = false,
   v2Children,
   v2AriaLabel,
   ariaLabel,
@@ -72,6 +73,8 @@ export function StudioBackLink({
   locale: LocaleCode;
   slug: string;
   href: string;
+  // True on the v2 sample pages: the exit always returns to the v2 deck.
+  forceV2?: boolean;
   ariaLabel?: string;
   v2AriaLabel?: string;
   v2Children?: ReactNode;
@@ -79,8 +82,8 @@ export function StudioBackLink({
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const fromV2 = useSyncExternalStore(noop, readFromV2, () => false);
-  if (!fromV2) {
+  const remembered = useSyncExternalStore(noop, readFromV2, () => false);
+  if (!forceV2 && !remembered) {
     return (
       <a href={href} aria-label={ariaLabel} className={className} style={style}>
         {children}
