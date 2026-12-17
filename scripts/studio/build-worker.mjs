@@ -95,6 +95,7 @@ if (status !== 0) fail("next build failed");
 
 if (!existsSync(join(exportDir, "studio.html"))) fail("next build produced no Studio export (out/studio.html missing)");
 if (!existsSync(join(exportDir, "studio", "en", "request.html"))) fail("next build is missing the request page");
+if (!existsSync(join(exportDir, "studio", "en", "v2.html"))) fail("next build is missing the Studio v2 experience (out/studio/en/v2.html)");
 
 // The request page is a server component, so the intake mode is baked into the
 // HTML. Assert the requested mode actually reached the export instead of

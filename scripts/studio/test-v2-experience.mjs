@@ -1,0 +1,258 @@
+// Regression tests for the independent Studio v2 experience (/studio/{locale}/v2):
+// an Apple-style light layout with a swipe deck, full-screen template sheets with
+// the working calculators, a phone bottom bar, and all long terms behind a menu.
+// Source-level checks plus the pure helpers; no browser.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { LOCALE_CODES, getDict, localeDir } from "../../src/lib/studio/i18n.ts";
+import { getExt } from "../../src/lib/studio/ext-i18n.ts";
+import { getGrowth } from "../../src/lib/studio/growth-i18n.ts";
+import { DEMO_VIDEO } from "../../src/lib/studio/demo-video.ts";
+import { FEED_ORDER } from "../../src/lib/studio/catalog.ts";
+import { COMPANY_MAX, withCompany } from "../../src/lib/studio/company.ts";
+import { V2_SECTIONS, hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path } from "../../src/lib/studio/v2.ts";
+
+const root = new URL("../../", import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
+const css = read("src/app/studio/v2.css");
+const exp = read("src/components/studio/v2/V2Experience.tsx");
+const menu = read("src/components/studio/v2/V2MenuBody.tsx");
+const sheet = read("src/components/studio/v2/V2Sheet.tsx");
+const deck = read("src/components/studio/v2/useDeck.ts");
+const assemble = read("src/components/studio/v2/StudioV2.tsx");
+const page = read("src/app/studio/[locale]/v2/page.tsx");
+
+test("V2-1: an independent route per locale; the classic routes are not replaced", () => {
+  assert.ok(existsSync(new URL("src/app/studio/[locale]/v2/page.tsx", root)));
+  assert.match(page, /export function generateStaticParams\(\) \{\s*return LOCALES\.map\(\(l\) => \(\{ locale: l\.code \}\)\);/);
+  assert.match(page, /robots: \{ index: false, follow: false \}/);
+  assert.match(page, /if \(!isLocale\(locale\)\) notFound\(\)/);
+  assert.equal(v2Path("en"), "/studio/en/v2");
+  assert.equal(v2Path("ar"), "/studio/ar/v2");
+  // The classic landing still renders its own feed, not the v2 experience.
+  const landing = read("src/components/studio/StudioLanding.tsx");
+  assert.match(landing, /<StudioFeed cards=\{cards\}/);
+  assert.doesNotMatch(landing, /V2Experience|StudioV2/);
+  const classic = read("src/app/studio/[locale]/page.tsx");
+  assert.match(classic, /<StudioLanding locale=\{locale as LocaleCode\} \/>/);
+  // /studio/v2 (no language) forwards to the stored or English v2 page.
+  const root2 = read("src/app/studio/v2/page.tsx");
+  assert.match(root2, /v2Path\(target\)/);
+});
+
+test("V2-2: build and deploy scripts require and verify the v2 experience", () => {
+  assert.match(read("scripts/studio/build-worker.mjs"), /studio", "en", "v2\.html"/);
+  const deploy = read("scripts/studio/deploy-pages.mjs");
+  assert.match(deploy, /\/studio\/en\/v2/);
+  assert.match(deploy, /noindex/);
+  assert.match(deploy, /PROJECT = "sr-studio-preview"/);
+  const pkg = JSON.parse(read("package.json"));
+  assert.match(pkg.scripts["test:studio"], /test-v2-experience\.mjs/);
+});
+
+test("V2-3: Apple-style light tokens: #F5F5F7 canvas, #FFFFFF cards, no dark theme", () => {
+  assert.match(css, /--v2-bg:#f5f5f7/i);
+  assert.match(css, /--v2-card:#fff;/i);
+  assert.match(css, /\.v2-card\{[^}]*background:var\(--v2-card\)/);
+  assert.match(css, /\.ws-page\.v2\{[^}]*background:var\(--v2-bg\)/);
+  assert.match(css, /-apple-system/);
+  assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/);
+});
+
+test("V2-4: every rule is scoped to .v2 so the classic pages are untouched", () => {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Selectors are the text before each "{" that is not an at-rule or keyframe step.
+  const selectors = [...stripped.matchAll(/(?:^|[}{])\s*([^{}@]+)\{/g)].map((m) => m[1].trim()).filter((s) => s && !/^(from|to|\d+%)$/.test(s));
+  assert.ok(selectors.length > 80);
+  for (const sel of selectors) {
+    for (const part of sel.split(",")) {
+      assert.match(part.trim(), /^(html:has\(\.v2(-sheet\[open\])?\)|\.ws-page\.v2|\.v2|\[dir="rtl"\] \.v2|\[dir="rtl"\] \.ws-page\.v2|\.ws-page\.v2\[dir="rtl"\])/, `unscoped selector: ${part.trim()}`);
+    }
+  }
+});
+
+test("V2-5: logical properties only (RTL mirrors for free)", () => {
+  assert.doesNotMatch(css, /(?:margin|padding|border)-(?:left|right)\b/);
+  assert.doesNotMatch(css, /(?:^|[{;,\s])(?:left|right):/m);
+  assert.match(css, /\[dir="rtl"\] \.v2-flip\{transform:scaleX\(-1\)\}/);
+  assert.match(css, /\[dir="rtl"\] \.v2-menu\[open\]\{animation-name:v2-slide-rtl\}/);
+  assert.deepEqual(["ar", "fa", "ur"].map(localeDir), ["rtl", "rtl", "rtl"]);
+  assert.match(exp, /dir=\{localeDir\(locale\)\} lang=\{locale\}/);
+});
+
+test("V2-6: swipe deck: snap scrolling, keyboard, dots, arrows only on desktop, direction-agnostic", () => {
+  assert.match(css, /\.v2-deck\{[^}]*overflow-x:auto;scroll-snap-type:x mandatory/);
+  assert.match(css, /\.v2-slide\{[^}]*scroll-snap-align:center;scroll-snap-stop:always/);
+  assert.match(deck, /deck\.addEventListener\("scroll", onScroll, \{ passive: true \}\)/);
+  assert.match(deck, /deck\.removeEventListener\("scroll", onScroll\)/);
+  assert.match(deck, /getBoundingClientRect/);
+  assert.doesNotMatch(deck, /scrollLeft\s*[<>]/, "never branches on a signed scrollLeft");
+  assert.match(deck, /direction === "rtl"/);
+  assert.match(deck, /prefers-reduced-motion: reduce/);
+  assert.match(exp, /tabIndex=\{0\} aria-label=\{copy\.deck\} onKeyDown=\{onKeyDown\}/);
+  assert.match(exp, /aria-current=\{i === active \? "true" : undefined\}/);
+  assert.match(css, /\.v2-nav\{display:none\}/);
+  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-nav\{display:grid/);
+  // One card per template, in the existing feed order.
+  assert.match(assemble, /FEED_ORDER\.map\(\(slug\) =>/);
+  assert.equal(FEED_ORDER.length, 6);
+  assert.equal(stepIndex(0, -1, 6), 0);
+  assert.equal(stepIndex(5, 1, 6), 5);
+  assert.equal(stepIndex(2, 1, 6), 3);
+  assert.equal(stepIndex(0, 1, 0), 0);
+});
+
+test("V2-7: tapping the centre card opens its detail sheet; a side card slides to the centre first", () => {
+  assert.match(exp, /onClick=\{\(\) => \(i === active \? openDetail\(i\) : goTo\(i\)\)\}/);
+  assert.match(exp, /<DemoTool slug=\{card\.slug as TemplateSlug\} ext=\{ext\} title=\{card\.toolTitle\} products=\{card\.products\} \/>/);
+  assert.match(exp, /<V2Sheet open=\{detailOpen\}[^>]*lazy>/, "the calculator mounts only while the sheet is open");
+  // Prev/next inside the sheet keeps the deck behind it in step.
+  assert.match(exp, /function stepDetail\(delta: number\)/);
+  assert.match(exp, /goTo\(next, false\)/);
+  // The full demo keeps the typed company name.
+  assert.match(exp, /href=\{withCompany\(card\.demoHref, name\)\}/);
+  assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
+  assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
+  assert.equal(withCompany("/x", ""), "/x");
+  assert.match(exp, /maxLength=\{COMPANY_MAX\}/);
+  assert.equal(COMPANY_MAX, 60);
+});
+
+test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
+  assert.match(sheet, /<dialog/);
+  assert.match(sheet, /showModal\(\)/);
+  assert.match(sheet, /aria-labelledby=\{labelledBy\}/);
+  assert.match(sheet, /onClose=\{onClose\}/);
+  assert.match(sheet, /e\.target === e\.currentTarget/);
+  assert.match(sheet, /querySelector<HTMLElement>\("\[data-v2-focus\]"\)\?\.focus\(\{ preventScroll: true \}\)/, "initial focus on the content, no ring on the close button");
+  assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 2, "both sheets mark their scroll area");
+  assert.match(css, /\.v2-sh-body:focus\{outline:none\}/);
+  assert.match(css, /\.v2-detail\{[^}]*width:100%;max-width:none;height:100vh;height:100dvh;max-height:none/);
+  assert.match(css, /\.v2-sh-foot\{[^}]*env\(safe-area-inset-bottom\)/);
+  assert.match(css, /html:has\(\.v2-sheet\[open\]\)\{overflow:hidden\}/);
+  assert.match(css, /\.v2-sh-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
+  assert.match(css, /\.v2-menu\{[^}]*margin:auto auto 0/, "menu is a bottom sheet on phones");
+  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-menu\{[^}]*margin-inline-start:auto/, "and a side panel on larger screens");
+});
+
+test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", () => {
+  assert.match(exp, /<nav className="v2-bar" aria-label=\{copy\.barLabel\}>/);
+  const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
+  const order = ["openMenu(null)", "<LocaleSwitcher", `href={\`\${prefix}/request\`}`, "openDetail(active)"].map((k) => bar.indexOf(k));
+  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Menu, Language, Enquire, Open (primary last)");
+  assert.match(bar, /v2-bar-primary/);
+  assert.match(css, /\.v2-bar\{position:fixed;inset-inline:0;bottom:0/);
+  assert.match(css, /\.v2-bar\{[^}]*env\(safe-area-inset-bottom\)/);
+  assert.match(css, /\.v2-bar button,\.v2-bar a,\.v2-bar \.st-lang-btn\{[^}]*min-height:52px/);
+  assert.match(css, /@media\(min-width:769px\)\{[\s\S]*\.v2-bar\{display:none\}/);
+  assert.match(css, /\.v2-top-actions\{display:none;/);
+  // Content clears the floating bar.
+  assert.match(css, /\.v2-main\{[^}]*padding:[^;}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
+});
+
+test("V2-10: attention layering: the stage shows no terms; scope, payment, AI status and video live in the menu", () => {
+  const main = exp.slice(exp.indexOf("<main"), exp.indexOf("</main>"));
+  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.scope.note", "copy.ai.body", "copy.video.body"]) {
+    assert.ok(!main.includes(key), `${key} is not printed on the stage`);
+    assert.ok(!exp.includes(key), `${key} is not in the detail sheet either`);
+  }
+  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.scope.note", "copy.ai.body", "copy.video.body", "copy.video.soon"]) {
+    assert.ok(menu.includes(key), `${key} is in the menu drawer`);
+  }
+  // The stage only offers short entry points that open the right section.
+  assert.match(main, /openMenu\("ai-support"\)/);
+  assert.match(main, /openMenu\("video"\)/);
+  assert.match(main, /openMenu\("scope"\)/);
+  assert.equal([...V2_SECTIONS].join(), "scope,ai-support,video");
+  // One section open at a time, native disclosure.
+  assert.match(menu, /<details className="v2-acc"/);
+  assert.match(menu, /open: section === id/);
+});
+
+test("V2-11: AI Smart Support stays 'planned, not live'; the demo video stays a same-origin 'in production' slot", () => {
+  assert.match(assemble, /ai: \{ title: g\.tSupport, tag: g\.gAiTag, body: g\.gC2b \}/);
+  assert.match(assemble, /video: \{ title: g\.vTitle, body: g\.vBody, soon: g\.vSoon \}/);
+  assert.match(menu, /copy\.ai\.tag/);
+  assert.match(menu, /v2-video-slot/);
+  assert.doesNotMatch(menu + exp + assemble, /https?:\/\//, "no external URLs");
+  assert.equal(DEMO_VIDEO, null);
+  const en = getGrowth("en");
+  assert.match(en.gAiTag, /Planned/);
+  assert.match(en.gC2b, /not live yet/);
+  assert.match(en.gC2b, /agreed in writing/);
+  assert.match(en.vSoon, /In production/);
+  for (const code of LOCALE_CODES) {
+    const g = getGrowth(code);
+    for (const k of ["gAiTag", "gC2b", "vSoon", "vTitle", "bP1", "bP2", "bP3", "bP4", "gS1", "gR1", "termsT", "swOpen", "swClose"]) {
+      assert.ok(typeof g[k] === "string" && g[k].length >= 2, `${code}.${k}`);
+    }
+  }
+});
+
+test("V2-12: SOW and payment rules reach the drawer: stages, deposit, billing cycle, over-allowance usage", () => {
+  const en = getGrowth("en");
+  assert.match(en.bP1, /monthly or yearly/);
+  assert.match(en.bP2, /in stages/);
+  assert.match(en.bP2, /deposit/);
+  assert.match(en.bP3, /beyond the agreed allowance/);
+  assert.match(en.bP4, /in writing before it is charged/);
+  assert.match(assemble, /pay: \[g\.bP1, g\.bP2, g\.bP3, g\.bP4\]/);
+  assert.match(assemble, /included: \[g\.gS1, g\.gS2, g\.gS3, g\.gS4\]/);
+  assert.match(assemble, /request: \[g\.gR1, g\.gR2, g\.gR3, g\.gR4\]/);
+});
+
+test("V2-13: no hard-coded visible English: every label comes from the 13 locale dictionaries", () => {
+  for (const [name, src] of [["V2Experience", exp], ["V2MenuBody", menu]]) {
+    const literals = [...src.matchAll(/>\s*([A-Za-z][A-Za-z .,'&-]*[A-Za-z])\s*</g)].map((m) => m[1]).filter((t) => t !== "S." && t !== "SourceRating Studio");
+    assert.deepEqual(literals, [], `${name} has literal text between tags`);
+    assert.doesNotMatch(src.replace('aria-label="SourceRating Studio"', ""), /(?:placeholder|aria-label|title)="[A-Za-z]/, `${name} has a literal attribute label`);
+  }
+  for (const code of LOCALE_CODES) {
+    const t = getDict(code);
+    const ext = getExt(code);
+    for (const k of ["dMenu", "dEnquire", "langSearch", "langSelect", "navPricing", "navBrief", "navPrivacy", "creditsLink", "navTemplates"]) {
+      assert.ok(typeof t[k] === "string" && t[k].length >= 2, `${code}.${k}`);
+    }
+    for (const k of ["feedTitle", "companyLabel", "companyPh", "aSections", "cardEn", "sLight", "sApp"]) {
+      assert.ok(typeof ext[k] === "string" && ext[k].length >= 2, `${code}.${k}`);
+    }
+    for (const k of ["tEt", "tIe", "tTr", "tCs", "tPc", "tPs"]) assert.ok(ext[k].length >= 2, `${code}.${k}`);
+  }
+});
+
+test("V2-14: hash links open the right view and closing clears only our own hashes", () => {
+  const slugs = FEED_ORDER;
+  assert.deepEqual(parseV2Hash("#menu", slugs), { kind: "menu", section: null });
+  assert.deepEqual(parseV2Hash("#scope", slugs), { kind: "menu", section: "scope" });
+  assert.deepEqual(parseV2Hash("#ai-support", slugs), { kind: "menu", section: "ai-support" });
+  assert.deepEqual(parseV2Hash("#video", slugs), { kind: "menu", section: "video" });
+  assert.deepEqual(parseV2Hash("#try-trading", slugs), { kind: "detail", slug: "trading" });
+  assert.equal(parseV2Hash("#try-unknown", slugs), null);
+  assert.equal(parseV2Hash("#pricing", slugs), null);
+  assert.equal(parseV2Hash("", slugs), null);
+  assert.equal(hashFor({ kind: "detail", slug: "trading" }), "#try-trading");
+  assert.equal(hashFor({ kind: "menu", section: null }), "#menu");
+  assert.equal(hashFor({ kind: "menu", section: "video" }), "#video");
+  assert.equal(hashFor(null), "");
+  assert.equal(isV2Hash("#scope", slugs), true);
+  assert.equal(isV2Hash("#elsewhere", slugs), false);
+  assert.match(exp, /hashchange/);
+  assert.match(exp, /replaceState/);
+});
+
+test("V2-15: motion is smooth but optional", () => {
+  assert.match(css, /--v2-ease:cubic-bezier\(/);
+  assert.match(css, /\.v2-card\{[^}]*transition:transform \.5s var\(--v2-ease\)/);
+  assert.match(css, /@keyframes v2-rise/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\s*\.v2 \*,\.v2-sheet,\.v2-sheet::backdrop\{animation:none!important;transition:none!important\}/);
+  assert.match(css, /\.v2 :focus-visible\{outline:2px solid var\(--v2-blue\)/);
+});
+
+test("V2-16: the existing calculators are reused (not forked) and keep their LTR-isolated numbers", () => {
+  const tool = read("src/components/studio/DemoTool.tsx");
+  assert.match(tool, /export function DemoTool\(/);
+  assert.match(tool, /<bdi dir="ltr" className="dt-ltr">/);
+  assert.match(css, /--dt-accent:#0071e3/);
+  assert.match(css, /\.v2 \.dt\{/);
+});

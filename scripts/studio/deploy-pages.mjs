@@ -98,6 +98,14 @@ if (!html.includes(`mailto:${EMAIL}`)) fail("deployed page has no email CTA");
 if (!/name="robots"[^>]*noindex/i.test(html)) fail("deployed page is not noindex");
 if (html.includes('name="products"')) fail("deployed page still contains the intake form");
 
+// The independent v2 experience ships beside the classic page: it must be
+// reachable, noindex and the real deck (not a 404 shell).
+const v2 = await fetch(`${url}/studio/en/v2`, { headers: { "cache-control": "no-store" } });
+if (!v2.ok) fail(`deployed v2 experience returned ${v2.status} at ${url}/studio/en/v2`);
+const v2Html = await v2.text();
+if (!/name="robots"[^>]*noindex/i.test(v2Html)) fail("deployed v2 experience is not noindex");
+if (!v2Html.includes("v2-deck") || !v2Html.includes("v2-bar")) fail("deployed v2 experience is missing the deck or the phone bar");
+
 // Live isolation checks. The stable *.pages.dev host sits behind Cloudflare's
 // edge cache, which can keep serving files of the previous deployment (even
 // removed ones such as sitemap.xml) for a while. So: robots.txt and the header
@@ -139,4 +147,5 @@ for (const path of ["/sitemap.xml", "/ads.txt", "/llms.txt"]) {
 console.log("deploy-pages: verified launch candidate");
 console.log(`deploy-pages: desktop -> ${url}/studio/en`);
 console.log(`deploy-pages: request -> ${url}/studio/en/request`);
+console.log(`deploy-pages: v2 experience -> ${url}/studio/en/v2`);
 console.log("deploy-pages: rollback -> redeploy the previous Pages build from the Cloudflare dashboard");

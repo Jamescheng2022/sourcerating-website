@@ -24,3 +24,10 @@ export function sanitizeCompany(raw: string | null | undefined): string {
 export function cleanCompanyInput(raw: string): string {
   return raw.normalize("NFC").replace(DISALLOWED, "").replace(/\s{2,}/g, " ").replace(/^\s+/, "").slice(0, COMPANY_MAX);
 }
+
+/** Carries the visitor's company name to a demo URL as ?company=..., keeping any #hash. */
+export function withCompany(href: string, company: string): string {
+  if (!company) return href;
+  const [path, hash] = href.split("#");
+  return `${path}?company=${encodeURIComponent(company)}${hash ? `#${hash}` : ""}`;
+}

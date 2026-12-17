@@ -1,0 +1,81 @@
+import { FEED_ORDER, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, industryLabel, styleLabel } from "@/lib/studio/catalog";
+import { STUDIO_TEMPLATES } from "@/lib/studio/core";
+import { getDemoContent } from "@/lib/studio/demo-i18n";
+import { DEMO_VIDEO } from "@/lib/studio/demo-video";
+import { getExt } from "@/lib/studio/ext-i18n";
+import { getGrowth } from "@/lib/studio/growth-i18n";
+import { getDict, type LocaleCode } from "@/lib/studio/i18n";
+import type { V2Card, V2Copy, V2Props } from "./types";
+import { V2Experience } from "./V2Experience";
+
+// Assembles the v2 experience from the existing Studio dictionaries: no new
+// copy is introduced, so every locale (and RTL) is covered.
+export function buildV2Props(locale: LocaleCode): V2Props {
+  const t = getDict(locale);
+  const ext = getExt(locale);
+  const g = getGrowth(locale);
+  const prefix = `/studio/${locale}`;
+  const sampleTag = locale === "en" ? undefined : ext.cardEn;
+
+  const cards: V2Card[] = FEED_ORDER.map((slug) => {
+    const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug)!;
+    const content = getDemoContent(locale, slug);
+    return {
+      slug,
+      title: industryLabel(t, slug),
+      sub: content.tagline,
+      company: tpl.demoCompany.replace(" (demo)", ""),
+      styles: TEMPLATE_STYLES[slug],
+      toolTitle: String(ext[TOOL_KEY[slug]]),
+      products: content.products,
+      demoHref: `${prefix}/demo/${slug}`,
+      requestHref: `${prefix}/request?template=${slug}`,
+      imgDesktop: `/studio-previews/${slug}-desktop.jpg`,
+      imgMobile: `/studio-previews/${slug}-mobile.jpg`,
+      sample: sampleTag,
+    };
+  });
+
+  const copy: V2Copy = {
+    heading: ext.feedTitle,
+    lead: g.feedLead,
+    deck: ext.feedTitle,
+    open: g.swOpen,
+    close: g.swClose,
+    menu: t.dMenu,
+    enquire: t.dEnquire,
+    prev: t.navTemplates,
+    next: t.navTemplates,
+    companyLabel: ext.companyLabel,
+    companyPh: ext.companyPh,
+    langSearch: t.langSearch,
+    langSelect: t.langSelect,
+    barLabel: ext.aSections,
+    styles: Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(ext, tag)])) as V2Copy["styles"],
+    scope: {
+      title: g.termsT,
+      includedT: g.gSubT,
+      included: [g.gS1, g.gS2, g.gS3, g.gS4],
+      requestT: g.gReqT,
+      request: [g.gR1, g.gR2, g.gR3, g.gR4],
+      note: g.gNote,
+      payT: g.bT,
+      pay: [g.bP1, g.bP2, g.bP3, g.bP4],
+    },
+    ai: { title: g.tSupport, tag: g.gAiTag, body: g.gC2b },
+    video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
+    links: [
+      { label: t.navPricing, href: `${prefix}#pricing` },
+      { label: t.navBrief, href: `${prefix}/request` },
+      { label: t.navPrivacy, href: `${prefix}/privacy` },
+      { label: t.creditsLink, href: `${prefix}/credits` },
+      { label: t.navTemplates, href: prefix },
+    ],
+  };
+
+  return { locale, prefix, cards, copy, ext, video: DEMO_VIDEO };
+}
+
+export function StudioV2({ locale }: { locale: LocaleCode }) {
+  return <V2Experience {...buildV2Props(locale)} />;
+}
