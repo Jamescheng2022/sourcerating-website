@@ -103,7 +103,8 @@ for (const path of ["/", "/blog", "/studio/en/v2", "/api/domains/search?q=acme",
   }
   console.log(`deploy-preview: 200 noindex ${url}${path}`);
 }
-// The subscribe Function is deployed (a GET is refused; nothing is written).
+// The subscribe Function is deployed and its tables exist (a GET answers 405
+// only then, and 503 otherwise; nothing is written).
 const form = await get("/api/subscribe");
 if (form.status !== 405 || !/noindex/i.test(form.headers.get("x-robots-tag") || "")) fail(`/api/subscribe returned ${form.status}, expected 405 noindex`);
 const old = await get("/?q=calibrated");

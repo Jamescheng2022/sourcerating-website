@@ -22,7 +22,8 @@ export function generatePageMetadata({
   const url = `${siteConfig.url}${path}`;
   // Preview/staging exports of Studio routes must not claim a production
   // canonical (that URL does not exist yet). Other pages are unaffected.
-  const previewStudioRoute = STUDIO_PREVIEW_BUILD && (path === "/studio" || path.startsWith("/studio/"));
+  // "/" is SR Studio, so it is one of them.
+  const previewStudioRoute = STUDIO_PREVIEW_BUILD && (path === "/" || path === "/studio" || path.startsWith("/studio/"));
   const fullTitle = `${title} | ${siteConfig.name}`;
   const image = typeof ogImage === "string"
     ? { url: ogImage, width: 1200, height: 630, alt: fullTitle }

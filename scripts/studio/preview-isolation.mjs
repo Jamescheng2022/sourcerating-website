@@ -105,7 +105,8 @@ export function auditPreviewIsolation(dir, { v2Only = false } = {}) {
   if (!/^\s*!\s*Access-Control-Allow-Origin\s*$/im.test(headers)) problems.push("_headers does not detach the default Access-Control-Allow-Origin: *");
   if (/^\s*Access-Control-Allow-Origin:\s*\*/im.test(headers)) problems.push("_headers sets a wildcard Access-Control-Allow-Origin");
   const studioRoot = join(dir, "studio");
-  const studioPages = [join(dir, "studio.html")];
+  // index.html is SR Studio too.
+  const studioPages = [join(dir, "index.html"), join(dir, "studio.html")];
   if (existsSync(studioRoot)) studioPages.push(...htmlFiles(studioRoot));
   for (const file of studioPages) {
     if (!existsSync(file)) continue;
@@ -127,6 +128,9 @@ export function auditPreviewIsolation(dir, { v2Only = false } = {}) {
     if (/\/_vercel\//.test(html)) problems.push(`${rel}: requests /_vercel/* (Vercel analytics does not exist on this host)`);
     if (/<link[^>]+rel="canonical"[^>]+href="https:\/\/(www\.)?sourcerating\.com\/studio/i.test(html)) {
       problems.push(`${rel}: canonical points at the production /studio URL`);
+    }
+    if (rel === "index.html" && /<link[^>]+rel="canonical"[^>]+href="https:\/\/(www\.)?sourcerating\.com/i.test(html)) {
+      problems.push(`${rel}: canonical points at the production home page`);
     }
     if (/<link[^>]+rel="alternate"[^>]+hrefLang=/i.test(html) || /<link[^>]+hreflang=/i.test(html)) {
       problems.push(`${rel}: hreflang alternates point at production`);

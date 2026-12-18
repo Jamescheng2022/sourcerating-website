@@ -160,6 +160,9 @@ jobs:
 
       - name: Build Next.js website
         id: build_next
+        env:
+          # The browser checks below cover the subscribe bar.
+          NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1"
         run: npm run build
 
       - name: Run headless CDP capture against local production server

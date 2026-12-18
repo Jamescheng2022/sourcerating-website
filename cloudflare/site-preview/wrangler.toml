@@ -13,11 +13,7 @@ database_id = "1871e17c-c75e-4321-b0f9-f9729f9cbe7d"
 migrations_dir = "migrations"
 
 # Mail is off until a sending domain is onboarded and cloudflare/mail-relay is
-# deployed. Then add:
+# deployed with its own [vars] (see its wrangler.toml). Then add:
 # [[services]]
-# binding = "EMAIL"
+# binding = "MAILER"
 # service = "sr-mail-relay"
-# [vars]
-# MAIL_FROM = "insight@<onboarded domain>"
-# MAIL_ADMIN = "<verified destination address>"
-# MAIL_WELCOME = "on"   # needs Workers Paid

@@ -3,11 +3,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { SqliteD1 } from "./studio/sqlite-d1.mjs";
 import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api/subscribe.ts";
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
-import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, normalizeEmail, normalizeSourcePath } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
+import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
+import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
 
+const require = createRequire(import.meta.url);
 const ORIGIN = "https://sr-home-test.pages.dev";
 const migration = readFileSync(new URL("../cloudflare/site-preview/migrations/0001_subscribers.sql", import.meta.url), "utf8");
 
@@ -51,7 +57,7 @@ test("the same address again is reported as already subscribed, once stored", as
   assert.equal(rows(db).length, 1);
 });
 
-test("unsubscribe asks on GET, acts on POST, and subscribing again reactivates", async () => {
+test("unsubscribe asks on GET, acts on POST, and the public form cannot undo it", async () => {
   const db = database();
   await post({ SUBSCRIBERS_DB: db }, { email: "reader@example.com", path: "/blog" });
   const token = rows(db)[0].unsubscribe_token;
@@ -68,9 +74,10 @@ test("unsubscribe asks on GET, acts on POST, and subscribing again reactivates",
   assert.equal((await call("GET", "<script>")).status, 404);
 
   const again = await post({ SUBSCRIBERS_DB: db }, { email: "reader@example.com", path: "/blog" });
-  assert.equal(again.body.status, "subscribed");
-  assert.equal(rows(db)[0].status, "active");
-  assert.equal(rows(db)[0].unsubscribe_token, token, "old links keep working");
+  assert.equal(again.status, 409);
+  assert.equal(again.body.ok, false);
+  assert.match(again.body.error, /unsubscribed/);
+  assert.equal(rows(db)[0].status, "unsubscribed");
 });
 
 test("bad input is refused and stores nothing", async () => {
@@ -85,6 +92,7 @@ test("bad input is refused and stores nothing", async () => {
   assert.equal((await post(env, "null")).status, 400);
   assert.equal((await post(env, { email: "a@b.co", company_fax: "1" })).body.ok, false, "honeypot never reports success");
   assert.equal((await post(env, { email: "a@b.co", pad: "x".repeat(3000) })).status, 413);
+  assert.equal((await post(env, { email: "a@b.co", pad: "\u4e2d".repeat(800) })).status, 413, "the limit counts bytes");
   assert.equal((await post(env, { email: "a@b.co" }, { headers: { Origin: "https://evil.example" } })).status, 403);
   assert.equal((await post(env, { email: "a@b.co" }, { headers: { "Content-Type": "text/plain" } })).status, 415);
   assert.equal((await post(env, null, { method: "GET" })).status, 405);
@@ -111,27 +119,79 @@ test("missing or failing storage answers 503, never success and never 500", asyn
   assert.equal(res.body.ok, false);
 });
 
-test("mail: the admin notice and the optional confirmation go out once, for new subscriptions only", async () => {
-  const db = database();
-  const sent = [];
-  const env = { SUBSCRIBERS_DB: db, EMAIL: { send: async (m) => sent.push(m) }, MAIL_FROM: "insight@example.org", MAIL_ADMIN: "admin@example.org" };
-  assert.equal((await post(env, { email: "a@b.co", path: "/blog" })).body.notification, "queued");
-  await post(env, { email: "a@b.co", path: "/blog" });
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].to, "admin@example.org");
-
-  await post({ ...env, MAIL_WELCOME: "on" }, { email: "c@d.co", path: "/blog" });
-  assert.equal(sent.length, 3);
-  assert.equal(sent[2].to, "c@d.co");
-  assert.match(sent[2].text, new RegExp(`${ORIGIN}/api/unsubscribe\\?token=[0-9a-f]{48}`));
-  assert.match(sent[2].headers["List-Unsubscribe"], /^<https:/);
+test("a body without a declared length is cut off at the limit, not buffered", async () => {
+  let pulled = 0;
+  let cancelled = false;
+  const endless = new ReadableStream({
+    pull: (c) => { pulled++; c.enqueue(new Uint8Array(1024)); },
+    cancel: () => { cancelled = true; },
+  });
+  assert.equal(await readBounded(new Request(ORIGIN, { method: "POST", body: endless, duplex: "half" }), MAX_BODY_BYTES), null);
+  assert.ok(cancelled);
+  assert.ok(pulled <= 5, `read ${pulled} chunks`);
 });
 
-test("mail: a failing send or a half-configured binding cannot fail the subscription", async () => {
+test("traffic over a limit writes nothing", async () => {
   const db = database();
-  const failing = { SUBSCRIBERS_DB: db, EMAIL: { send: async () => { throw Object.assign(new Error("no"), { code: "E_RECIPIENT_PLAN_RESTRICTED" }); } }, MAIL_FROM: "insight@example.org", MAIL_ADMIN: "admin@example.org", MAIL_WELCOME: "on" };
-  assert.equal((await post(failing, { email: "a@b.co" })).body.status, "subscribed");
-  const noSender = { SUBSCRIBERS_DB: db, EMAIL: { send: async () => assert.fail("must not send") }, MAIL_ADMIN: "admin@example.org" };
-  assert.equal((await post(noSender, { email: "c@d.co" })).body.notification, "off");
+  const env = { SUBSCRIBERS_DB: db };
+  for (let i = 0; i < CLIENT_LIMIT_PER_HOUR; i++) await post(env, { email: `r${i}@example.com` });
+  const writes = () => db.query("SELECT total_changes() AS n")[0].n;
+  const before = writes();
+  for (let i = 0; i < 3; i++) assert.equal((await post(env, { email: "more@example.com" })).status, 429);
+  assert.equal(writes(), before);
+});
+
+test("GET answers 405 only when the database and its tables are there", async () => {
+  const get = async (env) => (await post(env, null, { method: "GET" })).status;
+  assert.equal(await get({ SUBSCRIBERS_DB: database() }), 405);
+  assert.equal(await get({}), 503);
+  assert.equal(await get({ SUBSCRIBERS_DB: new SqliteD1({ seed: false }) }), 503, "migration not applied");
+});
+
+test("the mailer hears about new subscriptions only, and cannot fail one", async () => {
+  const db = database();
+  const told = [];
+  const env = { SUBSCRIBERS_DB: db, MAILER: { subscribed: async (s) => told.push(s) } };
+  assert.equal((await post(env, { email: "a@b.co", path: "/blog" })).body.notification, "queued");
+  await post(env, { email: "a@b.co", path: "/blog" });
+  assert.deepEqual(told, [{ email: "a@b.co", sourcePath: "/blog", token: rows(db)[0].unsubscribe_token }]);
+  const failing = { SUBSCRIBERS_DB: db, MAILER: { subscribed: () => { throw new Error("relay down"); } } };
+  assert.equal((await post(failing, { email: "c@d.co" })).body.status, "subscribed");
   assert.equal(rows(db).length, 2);
+});
+
+test("the relay sends only its own two messages, from its own settings", async () => {
+  const sent = [];
+  const env = { EMAIL: { send: async (m) => sent.push(m) }, MAIL_FROM: "insight@example.org", MAIL_ADMIN: "admin@example.org", SITE_ORIGIN: ORIGIN };
+  const subscriber = { email: "a@b.co", sourcePath: "/blog", token: "a".repeat(48) };
+
+  await sendSubscriptionMail(env, { ...subscriber, to: "x@evil.example", subject: "spam", from: "x@evil.example" });
+  assert.deepEqual(sent.map((m) => [m.to, m.from, m.subject]), [["admin@example.org", "insight@example.org", "New SR Insight subscriber"]]);
+
+  sent.length = 0;
+  await sendSubscriptionMail({ ...env, MAIL_WELCOME: "on" }, subscriber);
+  assert.equal(sent[1].to, "a@b.co");
+  assert.match(sent[1].text, new RegExp(`${ORIGIN}/api/unsubscribe\\?token=a{48}`));
+  assert.match(sent[1].headers["List-Unsubscribe"], /^<https:/);
+
+  sent.length = 0;
+  await sendSubscriptionMail(env, { ...subscriber, email: "a@b.co\r\nBcc: x@evil.example" });
+  await sendSubscriptionMail(env, { ...subscriber, token: "https://evil.example" });
+  await sendSubscriptionMail({ ...env, MAIL_FROM: undefined }, subscriber);
+  assert.equal(sent.length, 0);
+
+  const failing = { ...env, EMAIL: { send: async () => { throw Object.assign(new Error("no"), { code: "E_RECIPIENT_PLAN_RESTRICTED" }); } } };
+  await sendSubscriptionMail(failing, subscriber);
+});
+
+test("the form is built only where /api/subscribe exists", () => {
+  const source = readFileSync(new URL("../src/components/editorial/NewsletterSignup.tsx", import.meta.url), "utf8");
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  const render = (env) => {
+    const loaded = { exports: {} };
+    new Function("require", "module", "exports", "process", code)(require, loaded, loaded.exports, { env });
+    return renderToStaticMarkup(createElement(loaded.exports.NewsletterSignup));
+  };
+  assert.equal(render({}), "");
+  assert.match(render({ NEXT_PUBLIC_STATIC_PREVIEW: "1" }), /sr-subscribe/);
 });

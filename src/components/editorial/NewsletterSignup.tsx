@@ -6,6 +6,10 @@ type State = { tone: "idle" | "busy" | "done" | "error"; message: string };
 
 const FAILED = "Could not subscribe. Please try again.";
 
+// /api/subscribe exists only on the Cloudflare Pages build. A build without it
+// (Vercel) shows no form instead of one that always fails.
+const AVAILABLE = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" || process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED === "1";
+
 /** One line: email and button. The address goes only to this site's /api/subscribe. */
 export function NewsletterSignup() {
   const id = useId();
@@ -34,6 +38,8 @@ export function NewsletterSignup() {
       setState({ tone: "error", message: FAILED });
     }
   }
+
+  if (!AVAILABLE) return null;
 
   return (
     <section className="sr-subscribe" aria-label="Newsletter">

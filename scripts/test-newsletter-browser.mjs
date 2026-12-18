@@ -70,7 +70,7 @@ const answer = (requestId) => {
 
 try {
   await new Promise((resolve,reject) => {
-    const compiler = webpack({mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')]},devtool:false});
+    const compiler = webpack({plugins:[new webpack.DefinePlugin({'process.env.NEXT_PUBLIC_STATIC_PREVIEW':JSON.stringify('1'),'process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED':JSON.stringify('')})],mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')]},devtool:false});
     compiler.run((error,stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || Error(stats.toString({all:false,errors:true}))) : resolve()));
   });
   const css = fs.readFileSync('src/app/globals.css','utf8');

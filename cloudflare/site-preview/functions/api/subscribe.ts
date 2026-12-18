@@ -1,11 +1,10 @@
 import {
   MAX_BODY_BYTES,
   PRIVATE_HEADERS,
-  mailConfigured,
   normalizeEmail,
   normalizeSourcePath,
+  readBounded,
   saveSubscriber,
-  sendSubscriptionMail,
   withinRateLimit,
   type SubscribeEnv,
 } from "./_subscribers.ts";
@@ -26,7 +25,19 @@ interface Context {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+/** 405 only when the database and its tables are there; the deploy check relies on it. */
+async function refuseGet(env: SubscribeEnv): Promise<Response> {
+  try {
+    if (!env.SUBSCRIBERS_DB) return refuse(503, UNAVAILABLE);
+    await env.SUBSCRIBERS_DB.prepare("SELECT 1 FROM subscribers, subscribe_attempts, settings LIMIT 1").first();
+  } catch {
+    return refuse(503, UNAVAILABLE);
+  }
+  return refuse(405, "Use POST.", { Allow: "POST" });
+}
+
 export async function onRequest({ request, env, waitUntil }: Context): Promise<Response> {
+  if (request.method === "GET") return refuseGet(env);
   if (request.method !== "POST") return refuse(405, "Use POST.", { Allow: "POST" });
 
   // Only this site's own form: a browser names the page's origin on every POST,
@@ -38,8 +49,8 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
   if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY_BYTES) return refuse(413, "That request is too large.");
   let body: Record<string, unknown>;
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return refuse(413, "That request is too large.");
+    const text = await readBounded(request, MAX_BODY_BYTES);
+    if (text === null) return refuse(413, "That request is too large.");
     body = JSON.parse(text) ?? {};
   } catch {
     return refuse(400, "That request could not be read.");
@@ -60,9 +71,20 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
     }
     const saved = await saveSubscriber(db, email, sourcePath);
     if (saved.status === "already") return reply(200, { ok: true, status: "already", notification: "off" });
-    const unsubscribeUrl = new URL(`/api/unsubscribe?token=${saved.token}`, request.url).href;
-    waitUntil(sendSubscriptionMail(env, { email, sourcePath, unsubscribeUrl }));
-    return reply(200, { ok: true, status: "subscribed", notification: mailConfigured(env) ? "queued" : "off" });
+    if (saved.status === "unsubscribed") {
+      return reply(409, { ok: false, status: "unsubscribed", error: "This address unsubscribed. Email contact@sourcerating.com to rejoin." });
+    }
+    const { token } = saved;
+    const mailer = env.MAILER;
+    if (mailer) {
+      // Never fails the request. The error code only: a log line must not carry an address.
+      waitUntil(
+        (async () => mailer.subscribed({ email, sourcePath, token }))().catch((error) => {
+          console.warn(`subscribe: mail not handed over (${(error as { code?: string })?.code ?? "error"})`);
+        }),
+      );
+    }
+    return reply(200, { ok: true, status: "subscribed", notification: mailer ? "queued" : "off" });
   } catch (error) {
     console.error(`subscribe: storage failed (${(error as Error)?.name ?? "error"})`);
     return refuse(503, UNAVAILABLE);

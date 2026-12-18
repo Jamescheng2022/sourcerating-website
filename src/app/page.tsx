@@ -6,8 +6,9 @@ import StudioV2Page from "./studio/[locale]/v2/page";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
 import { generatePageMetadata } from "@/lib/metadata";
+import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 
-export const metadata = generatePageMetadata({ title: `${getExt("en").feedTitle} · SR Studio`, description: getGrowth("en").feedLead, path: "/" });
+export const metadata = generatePageMetadata({ title: `${getExt("en").feedTitle} · SR Studio`, description: getGrowth("en").feedLead, path: "/", noIndex: STUDIO_PREVIEW_BUILD });
 
 export default function HomePage() {
   return (

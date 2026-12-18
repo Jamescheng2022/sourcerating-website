@@ -5,3 +5,13 @@ workers_dev = false
 
 [[send_email]]
 name = "EMAIL"
+# Before deploying, restrict the binding to the one sender (and, while only the
+# admin notice is on, to the one destination):
+# allowed_sender_addresses = ["insight@<onboarded domain>"]
+# destination_address = "<verified destination address>"
+
+# [vars]
+# MAIL_FROM = "insight@<onboarded domain>"
+# MAIL_ADMIN = "<verified destination address>"
+# MAIL_WELCOME = "on"   # needs Workers Paid; remove destination_address first
+# SITE_ORIGIN = "https://<the site that serves /api/unsubscribe>"

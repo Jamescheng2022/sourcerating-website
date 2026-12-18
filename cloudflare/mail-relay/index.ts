@@ -4,12 +4,12 @@
 //   cd cloudflare/mail-relay && npx wrangler deploy
 // then add the [[services]] block in cloudflare/site-preview/wrangler.toml.
 import { WorkerEntrypoint } from "cloudflare:workers";
+import { sendSubscriptionMail, type MailEnv } from "./messages.ts";
 
-type Env = { EMAIL: { send(message: unknown): Promise<unknown> } };
-
-export default class MailRelay extends WorkerEntrypoint<Env> {
-  send(message: unknown) {
-    return this.env.EMAIL.send(message);
+export default class MailRelay extends WorkerEntrypoint<MailEnv> {
+  // Deliberately no general "send": a bound caller can only report a subscription.
+  subscribed(subscriber: { email: string; sourcePath: string; token: string }) {
+    return sendSubscriptionMail(this.env, subscriber);
   }
 
   // No public surface.
