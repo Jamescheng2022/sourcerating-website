@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { industryLabel } from "@/lib/studio/catalog";
 import { getTemplate, STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDict, isLocale, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
@@ -31,7 +32,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const content = getDemoContent(locale as LocaleCode, tpl.slug);
   const sectionLabel = path[1] === "products" ? dict.dProducts : path[1] === "services" ? dict.dServices : path[1] === "contact" ? dict.dContact : "";
   return {
-    title: { absolute: `${tpl.demoCompany.replace(" (demo)", "")} (${dict.demoWord})${sectionLabel ? ` - ${sectionLabel}` : ""} | SourceRating Studio` },
+    // The tab names the industry, not the fictional company: a visitor who typed their own name
+    // must not find another company's in the title.
+    title: { absolute: `${industryLabel(dict, tpl.slug)} (${dict.demoWord})${sectionLabel ? ` - ${sectionLabel}` : ""} | SourceRating Studio` },
     description: content.tagline,
     robots: { index: false, follow: false },
     openGraph: { images: [tpl.image] },

@@ -26,7 +26,8 @@ export function SiteUpdates({ section, locale, accent }: { section: SiteUpdatesS
             <div className="mx-upd-body">
               <p className="mx-upd-meta">
                 <span className="mx-upd-kind">{chrome.kinds[item.kind].label}</span>
-                <time dateTime={item.date}>{item.date}</time>
+                {/* The samples carry no dates: a written-in date goes stale and reads as real news. */}
+                {section.config.mode === "remote" && <time dateTime={item.date}>{item.date}</time>}
               </p>
               <h3>{item.title}</h3>
               <p className="mx-upd-line">{item.summary}</p>

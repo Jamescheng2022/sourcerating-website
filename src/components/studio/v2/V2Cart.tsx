@@ -50,7 +50,7 @@ export function CartLines({ cart, dict }: { cart: CartState; dict: CartDict }) {
         <>
           <p className="v2-est-year">
             <span>{dict.yearly}</span>
-            <bdi dir="ltr">{formatUsd(totals.yearly)} {dict.perYear}</bdi>
+            <span><bdi dir="ltr">{formatUsd(totals.yearly)}</bdi> {dict.perYear}</span>
           </p>
           <p className="v2-est-year">
             <span>{dict.firstYear}</span>
@@ -75,7 +75,7 @@ export function CartBar({ cart, dict, onAsk }: { cart: CartState; dict: CartDict
         <span className="v2-cart-label">{dict.oneTime}</span>
         <strong className="v2-cart-total"><bdi dir="ltr" data-cart-bar-total="">{formatUsd(totals.oneTime)}</bdi></strong>
         <span className="v2-cart-sub">
-          {totals.yearly > 0 && <bdi dir="ltr">+ {formatUsd(totals.yearly)} {dict.perYear}</bdi>}
+          {totals.yearly > 0 && <><bdi dir="ltr">+ {formatUsd(totals.yearly)}</bdi> {dict.perYear}</>}
           {totals.yearly > 0 && " · "}
           <bdi dir="auto">{domainText(cart, dict)}</bdi>
         </span>

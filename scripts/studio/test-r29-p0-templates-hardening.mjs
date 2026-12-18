@@ -115,7 +115,7 @@ test("R29-7: the site-builder placeholders and Studio pitch are gone from all sa
     assert.doesNotMatch(copy.join("\n"), banned, locale);
   }
   assert.doesNotMatch(demo, /dGetPreview/);
-  assert.match(demo, /dc-badge">DEMO</, "the honest sample notice stays");
+  assert.match(demo, /dc-badge">\{dict\.demoWord\}</, "the honest sample notice stays");
 });
 
 // ---- 4. Right-to-left ------------------------------------------------------------------

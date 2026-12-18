@@ -28,7 +28,7 @@ const bodyOf = (href) => new URL(href.replace("mailto:", "mailto://")).searchPar
 // ---- 1. Languages ---------------------------------------------------------------------
 
 test("R26-1: every language names local language + English + free Chinese, 2-3 languages in total", () => {
-  assert.equal(getCart("en").inc1, "Local language + English, plus Chinese free (2–3 languages)");
+  assert.equal(getCart("en").inc1, "Local language + English, plus Chinese free at launch (2–3 languages)");
   assert.equal(getCart("zh").inc1, "默认本地语言 + 英语，首发期另附送中文（共 2–3 种语言）");
   const seen = new Set();
   for (const code of LOCALE_CODES) {
@@ -88,7 +88,7 @@ test("R26-4: the v2 sample's phone bar keeps only Home / Products / Services / C
 
 test("R26-5: the top strip stays quiet: DEMO + note, no exit or Enquire links in the v2 sample", () => {
   const strip = demo.slice(demo.indexOf('<div className="dc-exit">'), demo.indexOf("{mode === \"glass\" ? ("));
-  assert.match(strip, /dc-badge">DEMO</);
+  assert.match(strip, /dc-badge">\{dict\.demoWord\}</, "the sample badge is in the page language");
   assert.match(strip, /dict\.dDemoNote/);
   assert.match(strip, /\{!v2 && \(/, "the exit link is for the classic demo only");
   assert.doesNotMatch(strip, /V2SampleEnquire|dc-exit-enquire/);
@@ -106,7 +106,7 @@ test("R26-6: one dock holds the Studio return and the blue Enquire, both keeping
   assert.match(dock, /className="v2-dock-enquire"/);
   assert.match(dock, /dir=\{localeDir\(locale\)\}/);
   assert.match(dock, /readCompany/, "the company comes from ?company= or the session");
-  assert.equal(withCompany(v2ReturnHref("en", "trading", ["trading"]), "anthai"), "/studio/en/v2?company=anthai#try-trading");
+  assert.equal(withCompany(v2ReturnHref("en", "trading", ["trading"]), "anthai"), "/studio/en/v2?company=anthai#card-trading");
   assert.equal(withCompany(v2Path("en") + hashFor({ kind: "enquiry", slug: "trading" }), "anthai"), "/studio/en/v2?company=anthai#enquire-trading");
   assert.equal(demo.match(/enquire-|kind: "enquiry"/g)?.length, 1, "one source for the enquiry link");
 });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
 import { CircleCheck, Send } from "lucide-react";
 import type { ContactCopy } from "@/lib/studio/demo-contact-i18n";
+import { readCompany } from "./DemoCompany";
 
 // The enquiry form of a sample site. It runs entirely in the page: required fields are checked,
 // the confirmation replaces the form, and nothing is requested or stored. `method="dialog"` keeps
@@ -11,14 +12,20 @@ const EMPTY = { name: "", company: "", email: "", interest: "", specs: "" };
 type Field = keyof typeof EMPTY;
 const REQUIRED: Field[] = ["name", "company", "email", "specs"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const noop = () => () => {};
 
 export function DemoContactForm({ copy, groups }: { copy: ContactCopy; groups: { label: string; options: string[] }[] }) {
-  const [values, setValues] = useState(EMPTY);
+  const [typed, setValues] = useState(EMPTY);
+  // Until the visitor edits it, the company field holds the name they typed in the gallery.
+  const stored = useSyncExternalStore(noop, readCompany, () => "");
+  const [companyEdited, setCompanyEdited] = useState(false);
+  const values = { ...typed, company: companyEdited ? typed.company : stored };
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [done, setDone] = useState(false);
   const focusOnMount = useCallback((el: HTMLElement | null) => el?.focus(), []);
 
   function set(field: Field, value: string) {
+    if (field === "company") setCompanyEdited(true);
     setValues((v) => ({ ...v, [field]: value }));
     setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   }
@@ -37,6 +44,7 @@ export function DemoContactForm({ copy, groups }: { copy: ContactCopy; groups: {
       return;
     }
     setValues(EMPTY);
+    setCompanyEdited(false);
     setDone(true);
   }
 

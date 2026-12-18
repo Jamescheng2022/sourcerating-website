@@ -36,7 +36,10 @@ export interface V2Copy {
   open: string;
   close: string;
   aiNav: string;
-  enquire: string;
+  enquire: string; // the free preview entry
+  fromNav: string; // the priced entry, top bar
+  fromBar: string; // the priced entry, phone bar
+  viewSample: string;
   prev: string;
   next: string;
   companyLabel: string;
@@ -57,11 +60,14 @@ export interface V2Copy {
     lead: string;
     template: string;
     cta: string;
+    contact: string;
     never: string;
     note: string;
     privacy: string;
   };
   info: { privacy: string; credits: string };
+  langIncluded: string;
+  domainSent: string;
 }
 
 export interface V2Props {

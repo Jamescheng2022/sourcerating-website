@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CREDITS } from "@/lib/studio/credits";
 import { getDict, localeDir, type LocaleCode } from "@/lib/studio/i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
+import { getV2Words } from "@/lib/studio/v2-copy";
+import { STUDIO_WHATSAPP, WHATSAPP_LABEL, whatsappHref } from "@/lib/studio/contact-channels";
 import { V2ReturnBar } from "./v2/V2Return";
 import { siteConfig } from "@/data/site-config";
 
@@ -71,17 +73,25 @@ export function CreditsPage({ locale }: { locale: LocaleCode }) {
 
 export function PrivacyBody({ locale }: { locale: LocaleCode }) {
   const t = getDict(locale);
+  const more = getV2Words(locale);
   const email = siteConfig.contact.email;
   const sections: [string, string][] = [
     [t.privCollectH, t.privCollect],
     [t.privUseH, t.privUse],
     [t.privStoreH, t.privStore],
+    [more.privLookupH, more.privLookup],
     [t.privEmailH, t.privEmail],
+    ["WhatsApp", more.privWa],
     [t.privOwnerH, t.privOwner],
   ];
   return (
     <>
       <p style={{ maxWidth: 720, fontSize: 17 }}>{t.privIntro}</p>
+      <section style={{ marginTop: 26 }} data-operator="">
+        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 6, color: "#14202b" }}>{more.privWhoH}</h2>
+        {/* The published notice of the site, as it stands in English. */}
+        <p style={{ maxWidth: 720 }} lang="en" dir="ltr">{siteConfig.operatorNotice}</p>
+      </section>
       {sections.map(([h, body]) => (
         <section key={h} style={{ marginTop: 26 }}>
           <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 6, color: "#14202b" }}>{h}</h2>
@@ -91,6 +101,10 @@ export function PrivacyBody({ locale }: { locale: LocaleCode }) {
       <section style={{ marginTop: 26 }}>
         <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 6, color: "#14202b" }}>{t.privContactH}</h2>
         <p>{t.privContact}<a href={`mailto:${email}`} dir="ltr" style={{ fontWeight: 700, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 3 }}>{email}</a></p>
+        {STUDIO_WHATSAPP && (
+          <p><a data-whatsapp="" dir="ltr" href={whatsappHref(STUDIO_WHATSAPP)} target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: "#17654e", textDecoration: "underline", textUnderlineOffset: 3 }}>{WHATSAPP_LABEL}</a></p>
+        )}
+        <p>{t.mailNote}</p>
       </section>
     </>
   );

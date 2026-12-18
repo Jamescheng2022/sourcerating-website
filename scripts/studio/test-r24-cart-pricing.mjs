@@ -194,10 +194,10 @@ test("R24-7: the mail carries template, company and every choice, in English, wi
 test("R24-8: one cart serves the pricing view and the enquiry; the quote button carries it into #enquire", () => {
   assert.equal((exp.match(/useState<CartState>/g) ?? []).length, 1, "one state for both views");
   assert.match(exp, /<V2Pricing [^>]*cart=\{cart\} onCart=\{setCart\}/);
-  assert.match(exp, /<CartBar cart=\{cart\} dict=\{cartCopy\} onAsk=\{\(\) => openEnquiry\(card\.slug\)\} \/>/);
+  assert.match(exp, /<CartBar cart=\{cart\} dict=\{cartCopy\} onAsk=\{\(\) => openEnquiry\(card\.slug, true\)\} \/>/);
   assert.match(exp, /<footer className="v2-sh-foot v2-cart-foot">/, "the total and the button are the footer of the pricing sheet");
   assert.match(exp, /<V2Enquiry[\s\S]*?cart=\{cart\}[\s\S]*?onEditCart=\{\(\) => show\(\{ kind: "pricing" \}\)\}/);
-  assert.match(enquiry, /enquiryMailto\(\{[\s\S]*?cart,/);
+  assert.match(enquiry, /enquiryMailto\(\{[\s\S]*?cart: quote \? cart : null,/, "only the written-quote request carries the estimate");
   assert.match(enquiry, /\{dict\.editSel\}/, "a button to change the choices");
   assert.match(cartUi, /\{dict\.ask\}/);
   assert.equal(getCart("en").ask, "Request written quote");

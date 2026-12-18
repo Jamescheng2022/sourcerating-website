@@ -68,7 +68,7 @@ test("N-3: the logo and every way out of v2 keep the v2 context", () => {
   // Top bar, phone bar and sheet footer: enquiry for the focused card, demo for the focused card, both with context.
   // Enquiry opens as a v2 sheet from the top bar, the phone bar and the detail footer; the sample is a v2 sub-route.
   assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar (the Smart site view has its own onEnquire)");
-  assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug\)\}/);
+  assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug, true\)\}/);
   assert.match(exp, /<a href=\{withCompany\(card\.sampleHref, name\)\} className="v2-btn v2-btn-primary"/);
   // The views (Smart site, pricing, enquiry, privacy, credits) are v2 views, never classic routes.
   // Pricing and the enquiry are in the top bar and the phone bar, not repeated under the stage.
@@ -96,8 +96,8 @@ test("N-4: withV2Context / isFromV2 / v2ReturnHref", () => {
   assert.equal(isFromV2("", "1"), true, "remembered for the session");
   assert.equal(isFromV2("", null), false);
 
-  assert.equal(v2ReturnHref("en", "trading", FEED_ORDER), "/studio/en/v2#try-trading");
-  assert.equal(v2ReturnHref("ar", "construction-steel", FEED_ORDER), "/studio/ar/v2#try-construction-steel");
+  assert.equal(v2ReturnHref("en", "trading", FEED_ORDER), "/studio/en/v2#card-trading", "back to the card, with no panel over it");
+  assert.equal(v2ReturnHref("ar", "construction-steel", FEED_ORDER), "/studio/ar/v2#card-construction-steel");
   assert.equal(v2ReturnHref("zh", "not-a-template", FEED_ORDER), v2Path("zh"), "unknown template: just the v2 page");
   assert.equal(v2ReturnHref("zh", "", FEED_ORDER), "/studio/zh/v2");
   assert.equal(v2ReturnHref("zh", null, FEED_ORDER), "/studio/zh/v2");
@@ -166,9 +166,10 @@ test("N-8: the deck's current card is locked to the target while code-driven scr
   assert.match(deck, /window\.clearTimeout\(timerRef\.current\)/);
 });
 
-test("N-9: a tap on the highlighted card opens it; a tap on another card centres it", () => {
-  assert.match(exp, /onClick=\{\(\) => \(i === active \? openDetail\(i\) : goTo\(i\)\)\}/);
-  assert.doesNotMatch(exp, /openDetail\(active\)/, "the redundant Open button is gone: the highlighted card is the way in");
+test("N-9: the highlighted card links to its sample; a tap on another card only centres it", () => {
+  assert.match(exp, /onClickCapture=\{\(e\) => \{\s*if \(i === active\) return;[\s\S]*?e\.preventDefault\(\);\s*e\.stopPropagation\(\);\s*goTo\(i\);/);
+  assert.match(exp, /data-view-sample=""/);
+  assert.doesNotMatch(exp, /openDetail\(active\)/);
   assert.match(exp, /const card = cards\[active\]/);
   assert.match(exp, /data-active=\{i === active \? "" : undefined\}/);
   assert.match(exp, /aria-current=\{i === active \? "true" : undefined\}/);

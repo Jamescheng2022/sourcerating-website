@@ -29,7 +29,7 @@ export interface CartDict {
 const CART: Record<LocaleCode, CartDict> = {
   en: {
     baseName: "Website", baseNote: "Built for your brand on a proven industry layout. Fast delivery, clear price.",
-    inc1: "Local language + English, plus Chinese free (2–3 languages)", inc2: "Up to 5 pages", inc3: "Looks right on phone, tablet and computer", inc4: "Simple back office: post photos and news from your phone", inc5: "Launch help", inc6: "1–2 rounds of text and picture tweaks",
+    inc1: "Local language + English, plus Chinese free at launch (2–3 languages)", inc2: "Up to 5 pages", inc3: "Looks right on phone, tablet and computer", inc4: "Simple back office: post photos and news from your phone", inc5: "Launch help", inc6: "1–2 rounds of text and picture tweaks",
     addT: "Add what you need",
     pagesName: "More pages and product catalogue", pagesNote: "Up to 12 pages with a product list. Proven list and detail layouts show specs and cases.",
     langName: "Add more languages (beyond those included)", langNote: "Translated with AI help from your material. You confirm the technical terms; it is not a certified human translation.",

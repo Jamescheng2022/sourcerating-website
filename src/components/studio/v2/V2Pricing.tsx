@@ -20,6 +20,8 @@ export function V2Pricing({
   styleNames,
   company,
   open,
+  langIncluded,
+  domainSent,
 }: {
   dict: CartDict;
   cart: CartState;
@@ -29,6 +31,8 @@ export function V2Pricing({
   styleNames: Record<StyleTag, string>;
   company: string;
   open: boolean;
+  langIncluded: string;
+  domainSent: string;
 }) {
   const totals = computeCart(cart);
   const set = (patch: Partial<CartState>) => onCart({ ...cart, ...patch });
@@ -42,7 +46,7 @@ export function V2Pricing({
     { key: "full", label: dict.emailFull, note: dict.emailFullNote, price: PRICES.emailFull },
   ];
 
-  const tick = (checked: boolean, name: string, label: string, price: string, note: string, onChange: () => void) => (
+  const tick = (checked: boolean, name: string, label: string, price: string, note: string, onChange: () => void, unit = "") => (
     <li key={name}>
       <label className="v2-ex-item" data-extra={name}>
         <input type="checkbox" checked={checked} onChange={onChange} />
@@ -50,7 +54,12 @@ export function V2Pricing({
         <span className="v2-ex-txt">
           <span className="v2-ex-row">
             <span>{label}</span>
-            {price && <bdi dir="ltr" className="v2-ex-price">{price}</bdi>}
+            {price && (
+              <span className="v2-ex-price">
+                <bdi dir="ltr">{price}</bdi>
+                {unit && <span className="v2-unit"> {unit}</span>}
+              </span>
+            )}
           </span>
           {note && <small>{note}</small>}
         </span>
@@ -62,7 +71,10 @@ export function V2Pricing({
     <div className="v2-step-row" data-lang={name}>
       <div className="v2-step-txt">
         <span>{label}</span>
-        <bdi dir="ltr" className="v2-ex-price">+{formatUsd(price)} {dict.perLang}</bdi>
+        <span className="v2-ex-price">
+          <bdi dir="ltr">+{formatUsd(price)}</bdi>
+          <span className="v2-unit"> {dict.perLang}</span>
+        </span>
       </div>
       <div className="v2-qty">
         <button type="button" className="v2-ic" onClick={() => onSet(value - 1)} disabled={value <= 0} aria-label={`${dict.less}: ${label}`}>
@@ -105,6 +117,7 @@ export function V2Pricing({
             </div>
             {stepper("common", dict.langCommon, PRICES.langCommon, cart.langCommon, langTotal < MAX_EXTRA_LANGS, setCommon)}
             {stepper("rtl", dict.langRtl, PRICES.langRtl, cart.langRtl, langTotal < MAX_EXTRA_LANGS, setRtl)}
+            <p className="v2-fine" data-lang-included="">{langIncluded}</p>
           </li>
 
           {tick(cart.brochure, "brochure", dict.broName, `+${formatUsd(PRICES.brochure)}`, dict.broNote, () => set({ brochure: !cart.brochure }))}
@@ -158,12 +171,12 @@ export function V2Pricing({
         </ul>
       </div>
 
-      <V2Domain dict={dict} value={cart.domain} onChange={(domain) => set({ domain })} company={company} active={open} />
+      <V2Domain dict={dict} value={cart.domain} onChange={(domain) => set({ domain })} company={company} active={open} sentNote={domainSent} />
 
       <div className="v2-ex" role="group" aria-labelledby="v2-care-t">
         <h3 id="v2-care-t">{dict.careName}</h3>
         <ul className="v2-ex-list">
-          {tick(cart.care, "care", dict.careName, `+${formatUsd(PRICES.care)} ${dict.perYear}`, dict.careNote, () => set({ care: !cart.care }))}
+          {tick(cart.care, "care", dict.careName, `+${formatUsd(PRICES.care)}`, dict.careNote, () => set({ care: !cart.care }), dict.perYear)}
         </ul>
       </div>
 

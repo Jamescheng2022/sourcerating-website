@@ -53,12 +53,14 @@ export function V2Domain({
   onChange,
   company,
   active,
+  sentNote,
 }: {
   dict: CartDict;
   value: DomainChoice;
   onChange: (next: DomainChoice) => void;
   company: string;
   active: boolean; // the pricing view is open (nothing is looked up while it is closed)
+  sentNote: string; // says what the search sends and to whom, shown before it can run
 }) {
   // The brand word starts from the company name and stays editable.
   const [brandInput, setBrandInput] = useState<string | null>(null);
@@ -103,6 +105,7 @@ export function V2Domain({
               <span className="v2-ex-txt">
                 {modeLabel[mode]}
                 {mode === "own" && <small>{dict.domOwnNote}</small>}
+                {mode === "new" && <small data-domain-sent="">{sentNote}</small>}
               </span>
             </label>
           </li>

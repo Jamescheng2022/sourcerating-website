@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
-import { cartHasChoices, EMPTY_CART, type CartState } from "@/lib/studio/cart";
+import { ArrowUpRight, Calculator, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
+import { EMPTY_CART, type CartState } from "@/lib/studio/cart";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany, withCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_PHONE_MEDIA, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
+import { cardFromHash, hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import { SrStudioMark } from "./SrStudioMark";
@@ -45,10 +45,11 @@ function readStored(): string {
 }
 
 // An independent, app-style way into the Studio templates. One full-height
-// stage: a swipeable deck of template cards. A tap opens a template as a
-// full-screen sheet with its working calculator, so the card is the one way in
-// (no separate Open button). There is no menu: Smart site, Pricing, the language and
-// Enquire are the four actions, in the top bar and in the phone bar. Smart site holds
+// stage: the visitor's company name and a swipeable deck of template cards. Each
+// card opens its full sample site directly; its calculator opens in a compact
+// panel; the arrows and dots only move the deck. There is no menu: Smart site, the
+// priced entry ("from $890"), the language and the free preview are the four
+// actions, in the top bar and in the phone bar. Smart site holds
 // the walkthrough video and AI Smart Support, Pricing holds the scope, extras and
 // payment terms, and these, the enquiry and the privacy / credits pages (small links
 // under the stage) are sheets of the same page. Nothing in here links to a classic
@@ -133,6 +134,14 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
   // the hash all land here and open or close the matching view.
   useEffect(() => {
     const sync = () => {
+      const back = cardFromHash(window.location.hash, slugs);
+      if (back) {
+        // Back from a sample page: centre its card and leave the address clean.
+        goTo(slugs.indexOf(back), false);
+        writeHistory(null, "replace");
+        if (sheetRef.current) apply(null);
+        return;
+      }
       const target = parseV2Hash(window.location.hash, slugs);
       if (!target) {
         if (sheetRef.current) apply(null);
@@ -167,8 +176,9 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
   const next = cards[active + 1];
   // Enquiries from the top bar, the phone bar and the template sheet are about the
   // card in focus; the enquiry view lets the visitor pick another template.
-  const openEnquiry = (slug: string | null = card.slug) => show({ kind: "enquiry", slug });
+  const openEnquiry = (slug: string | null = card.slug, quote = false) => show(quote ? { kind: "enquiry", slug, quote: true } : { kind: "enquiry", slug });
   const enquirySlug = (sheet?.kind === "enquiry" && sheet.slug) || card.slug;
+  const quoting = sheet?.kind === "enquiry" && sheet.quote === true;
   const infoPage = sheet?.kind === "info" ? sheet.page : "privacy";
   const detailOpen = sheet?.kind === "detail";
   const aiOpen = sheet?.kind === "ai";
@@ -194,7 +204,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
             </button>
             <button type="button" className="v2-btn" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
               <Tag size={17} aria-hidden="true" />
-              {copy.pricing.title}
+              {copy.fromNav}
             </button>
             <LocaleSwitcher locale={locale} searchLabel={copy.langSearch} selectLabel={copy.langSelect} brand />
             <button type="button" className="v2-btn v2-btn-primary" onClick={() => openEnquiry()} aria-haspopup="dialog">
@@ -207,12 +217,27 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
       <main className="v2-main">
         <h1 className="v2-h1">{copy.heading}</h1>
 
+        <label className="v2-company v2-stage-company">
+          <span className="v2-sr">{copy.companyLabel}</span>
+          <input type="text" value={company} onChange={(e) => updateCompany(e.target.value)} placeholder={copy.companyPh} autoComplete="organization" maxLength={COMPANY_MAX} dir="auto" />
+        </label>
+
         <div className="v2-stage">
           <ul className="v2-deck" ref={deckRef} tabIndex={0} aria-label={copy.deck} onKeyDown={onKeyDown}>
             {cards.map((c, i) => (
               <li key={c.slug} className="v2-slide" data-active={i === active ? "" : undefined}>
-                <button type="button" className="v2-card" data-slug={c.slug} onClick={() => (i === active ? openDetail(i) : goTo(i))}>
-                  <span className="v2-media">
+                <div
+                  className="v2-card"
+                  data-slug={c.slug}
+                  onClickCapture={(e) => {
+                    if (i === active) return;
+                    // A side card only slides to the centre; its links work once it is there.
+                    e.preventDefault();
+                    e.stopPropagation();
+                    goTo(i);
+                  }}
+                >
+                  <a className="v2-media" href={withCompany(c.sampleHref, name)} tabIndex={-1} aria-hidden="true" draggable={false}>
                     <picture>
                       <source media={V2_TALL_IMAGE_MEDIA} srcSet={c.imgMobile} width={390} height={550} />
                       <img src={c.imgDesktop} alt="" width={960} height={427} loading={i < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
@@ -221,9 +246,9 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
                       <span className="v2-pill" dir="auto">{name || c.company}</span>
                       {c.sample && <span className="v2-pill v2-pill-quiet">{c.sample}</span>}
                     </span>
-                  </span>
-                  <span className="v2-meta">
-                    <span className="v2-meta-text">
+                  </a>
+                  <div className="v2-meta">
+                    <div className="v2-meta-text">
                       <span className="v2-title">{c.title}</span>
                       <span className="v2-sub">{c.sub}</span>
                       <span className="v2-tags">
@@ -231,12 +256,19 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
                           <span key={tag}>{copy.styles[tag]}</span>
                         ))}
                       </span>
-                    </span>
-                    <span className="v2-go" aria-hidden="true">
-                      <ChevronRight size={20} className="v2-flip" />
-                    </span>
-                  </span>
-                </button>
+                    </div>
+                    <div className="v2-card-actions">
+                      <button type="button" className="v2-btn" onClick={() => openDetail(i)} aria-haspopup="dialog" data-open-tool="">
+                        <Calculator size={16} aria-hidden="true" />
+                        <span>{c.toolTitle}</span>
+                      </button>
+                      <a className="v2-btn v2-btn-primary" href={withCompany(c.sampleHref, name)} data-view-sample="">
+                        <span>{copy.viewSample}</span>
+                        <ArrowUpRight size={16} aria-hidden="true" className="v2-flip" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
@@ -276,7 +308,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           <li>
             <button type="button" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
               <Tag size={21} aria-hidden="true" />
-              <span>{copy.pricing.title}</span>
+              <span>{copy.fromBar}</span>
             </button>
           </li>
           <li>
@@ -308,31 +340,6 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
           <div className="v2-dt" key={card.slug}>
-            <div className="v2-dt-side">
-              <div className="v2-dt-media">
-                <picture>
-                  <source media={V2_PHONE_MEDIA} srcSet={card.imgMobile} />
-                  <img src={card.imgDesktop} alt="" decoding="async" draggable={false} />
-                </picture>
-                <span className="v2-pills">
-                  <span className="v2-pill" dir="auto">{name || card.company}</span>
-                  {card.sample && <span className="v2-pill v2-pill-quiet">{card.sample}</span>}
-                </span>
-              </div>
-              <p className="v2-dt-sub">{card.sub}</p>
-              <label className="v2-company">
-                <span className="v2-sr">{copy.companyLabel}</span>
-                <input
-                  type="text"
-                  value={company}
-                  onChange={(e) => updateCompany(e.target.value)}
-                  placeholder={copy.companyPh}
-                  autoComplete="organization"
-                  maxLength={COMPANY_MAX}
-                  dir="auto"
-                />
-              </label>
-            </div>
             <div className="v2-dt-tool">
               <DemoTool slug={card.slug as TemplateSlug} ext={ext} title={card.toolTitle} products={card.products} />
             </div>
@@ -343,7 +350,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
             {copy.close}
           </button>
           <a href={withCompany(card.sampleHref, name)} className="v2-btn v2-btn-primary" data-open-sample="">
-            {copy.open}
+            {copy.viewSample}
             <ArrowUpRight size={17} aria-hidden="true" className="v2-flip" />
           </a>
         </footer>
@@ -369,16 +376,16 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           </button>
         </header>
         <div className="v2-sh-body" tabIndex={-1} data-v2-focus="">
-          <V2Pricing dict={cartCopy} cart={cart} onCart={setCart} templateTitle={card.title} styles={card.styles} styleNames={copy.styles} company={name} open={pricingOpen} />
+          <V2Pricing dict={cartCopy} cart={cart} onCart={setCart} templateTitle={card.title} styles={card.styles} styleNames={copy.styles} company={name} open={pricingOpen} langIncluded={copy.langIncluded} domainSent={copy.domainSent} />
         </div>
         <footer className="v2-sh-foot v2-cart-foot">
-          <CartBar cart={cart} dict={cartCopy} onAsk={() => openEnquiry(card.slug)} />
+          <CartBar cart={cart} dict={cartCopy} onAsk={() => openEnquiry(card.slug, true)} />
         </footer>
       </V2Sheet>
 
       <V2Sheet open={enquiryOpen} onClose={closeSheet} labelledBy="v2-enquiry-title" className="v2-menu v2-view">
         <header className="v2-sh-head">
-          <h2 id="v2-enquiry-title">{cartHasChoices(cart) ? cartCopy.ask : copy.enquiry.title}</h2>
+          <h2 id="v2-enquiry-title">{quoting ? cartCopy.ask : copy.enquiry.title}</h2>
           <button type="button" className="v2-ic" onClick={closeSheet} aria-label={copy.close}>
             <X size={20} aria-hidden="true" />
           </button>
@@ -389,10 +396,11 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
             cards={cards}
             dict={cartCopy}
             cart={cart}
+            quote={quoting}
             onEditCart={() => show({ kind: "pricing" })}
             styleNamesEn={styleNamesEn}
             slug={enquirySlug}
-            onSlug={(slug) => show({ kind: "enquiry", slug })}
+            onSlug={(slug) => openEnquiry(slug, quoting)}
             company={company}
             onCompany={updateCompany}
             copy={copy.enquiry}

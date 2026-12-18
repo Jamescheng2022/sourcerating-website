@@ -1,26 +1,29 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Mail, ShieldCheck } from "lucide-react";
 import { enquiryMailto, type CartState } from "@/lib/studio/cart";
 import type { CartDict } from "@/lib/studio/cart-i18n";
 import type { StyleTag } from "@/lib/studio/catalog";
 import { COMPANY_MAX } from "@/lib/studio/company";
 import type { LocaleCode } from "@/lib/studio/i18n";
+import { STUDIO_WHATSAPP, WHATSAPP_LABEL, whatsappHref } from "@/lib/studio/contact-channels";
 import { StudioRequestForm } from "../StudioRequestForm";
 import { CartLines } from "./V2Cart";
 import type { V2Card, V2Copy } from "./types";
 
 // The enquiry as a view of the v2 page. The public launch build takes enquiries
 // by ordinary email: nothing is posted or stored here, the button opens the
-// visitor's mail app with a subject and body naming the template, the company and
-// every choice made in the price view (read back here, with a button to change them).
+// visitor's mail app. The free preview asks for three things (company, a way to
+// reach the visitor, a template) and names no price. The written-quote request,
+// opened from the price view, also reads back every choice and the estimate.
 // The staging build keeps the working form. The privacy notice is another v2 view.
 export function V2Enquiry({
   locale,
   cards,
   dict,
   cart,
+  quote,
   onEditCart,
   styleNamesEn,
   slug,
@@ -38,6 +41,7 @@ export function V2Enquiry({
   cards: V2Card[];
   dict: CartDict;
   cart: CartState;
+  quote: boolean;
   onEditCart: () => void;
   styleNamesEn: Record<StyleTag, string>;
   slug: string;
@@ -52,12 +56,14 @@ export function V2Enquiry({
   onPrivacy: () => void;
 }) {
   const chosen = cards.find((c) => c.slug === slug) ?? cards[0];
+  const [contact, setContact] = useState("");
   // The mail is read by the Studio inbox, so the industry, the style and every line are English.
   const href = enquiryMailto({
     email,
     industryEn: chosen.industryEn,
     company,
-    cart,
+    contact,
+    cart: quote ? cart : null,
     locale,
     styleEn: cart.styleTag ? styleNamesEn[cart.styleTag as StyleTag] ?? "" : "",
   });
@@ -66,23 +72,28 @@ export function V2Enquiry({
     <div className="v2-enq">
       <p className="v2-enq-lead">{copy.lead}</p>
 
-      <div className="v2-field" role="group" aria-label={copy.template}>
-        <span>{copy.template}</span>
-        <div className="v2-enq-tpls">
-          {cards.map((c) => (
-            <button key={c.slug} type="button" className="v2-enq-tpl" aria-pressed={c.slug === chosen.slug} onClick={() => onSlug(c.slug)}>
-              {c.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <label className="v2-field v2-company">
         <span>{companyLabel}</span>
         <input type="text" value={company} onChange={(e) => onCompany(e.target.value)} placeholder={companyPh} autoComplete="organization" maxLength={COMPANY_MAX} dir="auto" />
       </label>
 
       {manualIntake && (
+        <label className="v2-field">
+          <span>{copy.contact}</span>
+          <input type="text" value={contact} onChange={(e) => setContact(e.target.value.slice(0, 80))} autoComplete="email" dir="auto" data-enquiry-contact="" />
+        </label>
+      )}
+
+      <label className="v2-field">
+        <span>{copy.template}</span>
+        <select value={chosen.slug} onChange={(e) => onSlug(e.target.value)} data-enquiry-template="">
+          {cards.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.title}</option>
+          ))}
+        </select>
+      </label>
+
+      {manualIntake && quote && (
         <div className="v2-enq-cart">
           <CartLines cart={cart} dict={dict} />
           <button type="button" className="v2-btn v2-enq-edit" onClick={onEditCart} aria-haspopup="dialog">
@@ -98,6 +109,9 @@ export function V2Enquiry({
             {copy.cta}
           </a>
           <p className="v2-enq-addr"><a href={href} dir="ltr">{email}</a></p>
+          {STUDIO_WHATSAPP && (
+            <p className="v2-enq-addr"><a data-whatsapp="" dir="ltr" href={whatsappHref(STUDIO_WHATSAPP)} target="_blank" rel="noreferrer">{WHATSAPP_LABEL}</a></p>
+          )}
         </>
       ) : (
         <div className="v2-enq-form">

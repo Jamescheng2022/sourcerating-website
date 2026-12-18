@@ -2,20 +2,22 @@ import { FEED_ORDER, STYLE_TAGS, TEMPLATE_STYLES, TOOL_KEY, industryLabel, style
 import { STUDIO_TEMPLATES } from "@/lib/studio/core";
 import { getDemoContent } from "@/lib/studio/demo-i18n";
 import { DEMO_VIDEO } from "@/lib/studio/demo-video";
+import { formatUsd, PRICES } from "@/lib/studio/cart";
 import { getCart } from "@/lib/studio/cart-i18n";
 import { getExt } from "@/lib/studio/ext-i18n";
 import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDict, type LocaleCode } from "@/lib/studio/i18n";
 import { siteConfig } from "@/data/site-config";
 import { v2SamplePath } from "@/lib/studio/v2";
+import { getV2Words, withPrice } from "@/lib/studio/v2-copy";
 import type { V2Card, V2Copy, V2Props } from "./types";
 import { V2Experience } from "./V2Experience";
 
 // The public launch build takes enquiries by email only; the staging build keeps the form.
 const MANUAL_INTAKE = process.env.NEXT_PUBLIC_STUDIO_MANUAL_INTAKE === "1";
 
-// Assembles the v2 experience from the existing Studio dictionaries: no new
-// copy is introduced, so every locale (and RTL) is covered.
+// Assembles the v2 experience from the Studio dictionaries (the v2-only words are in
+// v2-copy.ts), so every locale (and RTL) is covered.
 export function buildV2Props(locale: LocaleCode): V2Props {
   const t = getDict(locale);
   const ext = getExt(locale);
@@ -23,6 +25,8 @@ export function buildV2Props(locale: LocaleCode): V2Props {
   const prefix = `/studio/${locale}`;
   const sampleTag = locale === "en" ? undefined : ext.cardEn;
   const en = getExt("en");
+  const more = getV2Words(locale);
+  const price = formatUsd(PRICES.base);
 
   const cards: V2Card[] = FEED_ORDER.map((slug) => {
     const tpl = STUDIO_TEMPLATES.find((x) => x.slug === slug)!;
@@ -46,11 +50,14 @@ export function buildV2Props(locale: LocaleCode): V2Props {
   const copy: V2Copy = {
     heading: ext.feedTitle,
     lead: g.feedLead,
-    deck: ext.feedTitle,
+    deck: t.navTemplates,
     open: g.swOpen,
     close: g.swClose,
     aiNav: g.aiNav,
-    enquire: t.dEnquire,
+    enquire: more.freePreview,
+    fromNav: withPrice(more.fromNav, price),
+    fromBar: withPrice(more.fromBar, price),
+    viewSample: more.viewSample,
     prev: t.navTemplates,
     next: t.navTemplates,
     companyLabel: ext.companyLabel,
@@ -68,8 +75,10 @@ export function buildV2Props(locale: LocaleCode): V2Props {
       { label: t.creditsLink, target: { kind: "info", page: "credits" } },
     ],
     pricing: { title: t.navPricing },
-    enquiry: { title: t.fTitle, lead: t.mailSend, template: t.fTemplate, cta: t.mailCta, never: t.mailNever, note: t.mailNote, privacy: t.privTitle },
+    enquiry: { title: t.fTitle, lead: more.enquiryLead, template: t.fTemplate, cta: t.mailCta, contact: t.fPhone, never: t.mailNever, note: t.mailNote, privacy: t.privTitle },
     info: { privacy: t.privTitle, credits: t.creditsTitle },
+    langIncluded: more.langIncluded,
+    domainSent: more.domainSent,
   };
 
   const styleNamesEn = Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(en, tag)])) as V2Props["styleNamesEn"];

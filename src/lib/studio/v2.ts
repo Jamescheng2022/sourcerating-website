@@ -21,6 +21,10 @@ export type V2InfoPage = (typeof V2_INFO_PAGES)[number];
 
 export const V2_TRY_PREFIX = "try-";
 export const V2_ENQUIRE = "enquire";
+// The written-quote request from the price view: the same enquiry, carrying the estimate.
+export const V2_QUOTE = "quote";
+// Where a sample page leads back to: the deck with that card in the middle, nothing open over it.
+export const V2_CARD_PREFIX = "card-";
 export const V2_PRICING = "pricing";
 // Older links to the scope section now land on pricing, where the terms live.
 export const V2_SCOPE_ALIAS = "scope";
@@ -32,14 +36,15 @@ export type V2Target =
   | { kind: "ai" }
   | { kind: "detail"; slug: string }
   | { kind: "pricing" }
-  | { kind: "enquiry"; slug: string | null }
+  | { kind: "enquiry"; slug: string | null; quote?: true }
   | { kind: "info"; page: V2InfoPage };
 
 /**
  * Maps a location hash to what should be open:
  * `#ai` (and `#smart-site`, `#smart`, the older `#menu`, `#video`, `#ai-support`) -> the Smart site view,
  * `#try-<slug>` -> that template's detail sheet, `#pricing` (and the older `#scope`) -> pricing,
- * `#enquire` / `#enquire-<slug>` -> the enquiry view (for that template),
+ * `#enquire` / `#enquire-<slug>` -> the free preview enquiry (for that template),
+ * `#quote` / `#quote-<slug>` -> the written-quote request with the estimate,
  * `#privacy` / `#credits` -> the information views. Anything else is ignored.
  */
 export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | null {
@@ -51,6 +56,11 @@ export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | 
   if (id.startsWith(`${V2_ENQUIRE}-`)) {
     const slug = id.slice(V2_ENQUIRE.length + 1);
     return { kind: "enquiry", slug: slugs.includes(slug) ? slug : null };
+  }
+  if (id === V2_QUOTE) return { kind: "enquiry", slug: null, quote: true };
+  if (id.startsWith(`${V2_QUOTE}-`)) {
+    const slug = id.slice(V2_QUOTE.length + 1);
+    return { kind: "enquiry", slug: slugs.includes(slug) ? slug : null, quote: true };
   }
   if (id.startsWith(V2_TRY_PREFIX)) {
     const slug = id.slice(V2_TRY_PREFIX.length);
@@ -66,8 +76,10 @@ export function hashFor(target: V2Target | null): string {
       return `#${V2_TRY_PREFIX}${target.slug}`;
     case "pricing":
       return `#${V2_PRICING}`;
-    case "enquiry":
-      return target.slug ? `#${V2_ENQUIRE}-${target.slug}` : `#${V2_ENQUIRE}`;
+    case "enquiry": {
+      const base = target.quote ? V2_QUOTE : V2_ENQUIRE;
+      return target.slug ? `#${base}-${target.slug}` : `#${base}`;
+    }
     case "info":
       return `#${target.page}`;
     default:
@@ -78,6 +90,13 @@ export function hashFor(target: V2Target | null): string {
 /** True when the hash is one this page manages, so closing may clear it. */
 export function isV2Hash(hash: string, slugs: readonly string[]): boolean {
   return parseV2Hash(hash, slugs) !== null;
+}
+
+/** The template of a `#card-<slug>` link, or null. */
+export function cardFromHash(hash: string, slugs: readonly string[]): string | null {
+  const id = hash.replace(/^#/, "");
+  const slug = id.startsWith(V2_CARD_PREFIX) ? id.slice(V2_CARD_PREFIX.length) : "";
+  return slugs.includes(slug) ? slug : null;
 }
 
 /** Index after moving `delta` places, clamped to the deck (no wrap-around). */
@@ -151,10 +170,10 @@ export function isFromV2(search: string, stored?: string | null): boolean {
   return new URLSearchParams(search).get(V2_FROM_PARAM) === V2_FROM_VALUE || stored === "1";
 }
 
-/** Where "back to the v2 preview" goes: the v2 page, reopened on the template when it is known. */
+/** Where "back to the v2 preview" goes: the v2 page, with the template's card in the middle when it is known. */
 export function v2ReturnHref(locale: string, slug: string | null | undefined, slugs: readonly string[]): string {
-  const detail = slug && slugs.includes(slug) ? hashFor({ kind: "detail", slug }) : "";
-  return v2Path(locale) + detail;
+  const card = slug && slugs.includes(slug) ? `#${V2_CARD_PREFIX}${slug}` : "";
+  return v2Path(locale) + card;
 }
 
 // ---- Swipe deck -------------------------------------------------------------

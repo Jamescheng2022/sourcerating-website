@@ -80,7 +80,7 @@ test("R25-3: $890 includes 2-3 languages; every added language is $120 / $150 ea
 
 test("R25-4: all 13 languages say local language + English + free Chinese (2-3 languages) and offer 'more languages'", () => {
   const en = getCart("en");
-  assert.equal(en.inc1, "Local language + English, plus Chinese free (2–3 languages)");
+  assert.equal(en.inc1, "Local language + English, plus Chinese free at launch (2–3 languages)");
   assert.equal(en.langName, "Add more languages (beyond those included)");
   assert.doesNotMatch(en.langCommon, /Chinese|English/, "Chinese and English are included, so they are not offered as extras");
   assert.match(getCart("zh").inc1, /默认本地语言 \+ 英语.*另附送中文.*2–3 种语言/);
@@ -107,14 +107,14 @@ test("R25-5: the enquiry mail states the included languages and the extras beyon
 
 // ---- 3. Open / Enquire flow ---------------------------------------------------------
 
-test("R25-6: the template preview offers only Close and Open; Enquire is not there", () => {
+test("R25-6: the calculator panel offers only Close and View sample; Enquire is not there", () => {
   const start = exp.indexOf("<V2Sheet open={detailOpen}");
   const end = exp.indexOf("<V2Sheet open={aiOpen}");
   const detail = exp.slice(start, end);
   const foot = detail.slice(detail.indexOf("<footer"), detail.indexOf("</footer>"));
   assert.match(foot, /onClick=\{closeSheet\}/);
   assert.match(foot, /copy\.close/);
-  assert.match(foot, /copy\.open/);
+  assert.match(foot, /copy\.viewSample/);
   assert.match(foot, /v2-btn v2-btn-primary/, "Open is the one blue action");
   assert.doesNotMatch(foot, /copy\.enquire|openEnquiry/, "no Enquire before the visitor has seen the full sample");
   assert.equal((foot.match(/<(a|button)\b/g) ?? []).length, 2, "Close and Open only");
@@ -148,7 +148,7 @@ test("R25-8: the company name travels from the sample back to #enquire", () => {
   assert.match(exp, /withCompany\(card\.sampleHref, name\)/);
 });
 
-test("R25-9: the enquiry says 'request a written quote' once the visitor picked anything, and stays friendly otherwise", () => {
+test("R25-9: only the price view asks for a written quote; the free preview entry never shows a price", () => {
   assert.equal(cartHasChoices(cart()), false);
   assert.equal(cartHasChoices(cart({ pages: true })), true);
   assert.equal(cartHasChoices(cart({ langCommon: 1 })), true);
@@ -156,7 +156,8 @@ test("R25-9: the enquiry says 'request a written quote' once the visitor picked 
   assert.equal(cartHasChoices(cart({ care: true })), true);
   assert.equal(cartHasChoices(cart({ domain: { mode: "own", typed: "", picked: "" } })), true);
   assert.equal(cartHasChoices(cart({ domain: { mode: "later", typed: "ignored.com", picked: "" } })), false);
-  assert.match(exp, /\{cartHasChoices\(cart\) \? cartCopy\.ask : copy\.enquiry\.title\}/);
+  assert.match(exp, /\{quoting \? cartCopy\.ask : copy\.enquiry\.title\}/);
+  assert.match(read("src/components/studio/v2/V2Enquiry.tsx"), /\{manualIntake && quote && \(\s*<div className="v2-enq-cart">/, "the estimate is read back on the quote request only");
   assert.equal(getCart("en").ask, "Request written quote");
 });
 

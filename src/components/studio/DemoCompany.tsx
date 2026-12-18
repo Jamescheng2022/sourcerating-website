@@ -10,7 +10,7 @@ const noop = () => () => {};
 // the fictional name and the swap happens after hydration. The name is
 // filtered (letters, digits, spaces, common punctuation) and always carries a
 // visible demo tag, so a sample page never reads as the company's real site.
-function readCompany(): string {
+export function readCompany(): string {
   try {
     const fromUrl = sanitizeCompany(new URLSearchParams(window.location.search).get("company"));
     if (fromUrl) {

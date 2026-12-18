@@ -229,7 +229,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
   return (
     <div className={`ws-page mx mx-${mode} has-ab${v2 ? " has-dock" : ""}`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
-        <span><span className="dc-badge">DEMO</span>&nbsp; {dict.dDemoNote}</span>
+        <span><span className="dc-badge">{dict.demoWord}</span>&nbsp; {dict.dDemoNote}</span>
         {!v2 && (
           <span className="dc-exit-links">
             <a href={enquireHref}>{dict.dEnquire}</a>
@@ -285,7 +285,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <div className="mx-swiss-block">
               <p className="mx-kick">{brand} · {industryLabel}</p>
               <h2 style={{ fontSize: 28, fontWeight: 900, textTransform: "uppercase", margin: "8px 0" }}>{content.services.join(" · ")}</h2>
-              <p style={{ opacity: 0.85, lineHeight: 1.6 }}>{content.about}</p>
+              <p style={{ opacity: 0.85, lineHeight: 1.6 }}>{note}</p>
               <a href={`${base}/contact`} className="mx-cta" style={{ background: "#ff4d00", color: "#fff" }}>{dict.dContact} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
           </div>
@@ -310,7 +310,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
                 </article>
               ))}
             </div>
-            <p style={{ color: "#9db2c3", lineHeight: 1.65, marginTop: 16, maxWidth: 640 }}>{content.about}</p>
+            <p style={{ color: "#9db2c3", lineHeight: 1.65, marginTop: 16, maxWidth: 640 }}>{note}</p>
             <a href={`${base}/products`} className="mx-cta" style={{ background: "#38bdf8", color: "#04121e", borderRadius: 8 }}>{dict.dBrowse} <ArrowRight size={17} className="mx-arrow" /></a>
           </div>
         </div>
@@ -341,7 +341,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <div className="mx-euro-band">
               <div>
                 <h3 style={{ fontSize: 19, fontWeight: 900, textTransform: "uppercase" }}>{brand}</h3>
-                <p style={{ opacity: 0.85, marginTop: 4 }}>{content.about}</p>
+                <p style={{ opacity: 0.85, marginTop: 4 }}>{note}</p>
               </div>
               <a href={`${base}/contact`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4, marginTop: 0 }}>{dict.dEnquire} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
@@ -355,7 +355,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <div className="mx-nippon-rule">
               <p className="mx-kick" style={{ color: "#1c5c46" }}>{industryLabel}</p>
               <h1 className="mx-huge">{tagline}</h1>
-              <p className="mx-sans" style={{ lineHeight: 1.65, color: "#4c5752" }}>{content.about}</p>
+              <p className="mx-sans" style={{ lineHeight: 1.65, color: "#4c5752" }}>{note}</p>
               <a href={`${base}/services`} className="mx-cta mx-sans" style={{ background: "#1c5c46", color: "#fff" }}>{dict.dOurServices} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
             <Image src={heroSrc} alt={industryLabel} width={1100} height={680} priority style={{ width: "100%", height: 340, objectFit: "cover" }} />
@@ -410,7 +410,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
               <p className="mx-kick" style={{ color: "#2563eb", textAlign: "center" }}>{brand}</p>
               <h1 style={{ fontSize: "clamp(26px,5vw,40px)", fontWeight: 800, textAlign: "center", margin: "8px 0" }}>{tagline}</h1>
-              <p style={{ textAlign: "center", color: "#5a6b7a", lineHeight: 1.6 }}>{content.about}</p>
+              <p style={{ textAlign: "center", color: "#5a6b7a", lineHeight: 1.6 }}>{note}</p>
               <div style={{ marginTop: 18 }}>
                 {content.products.map((p, i) => (
                   <article key={p} className="mx-glass-card">
@@ -454,7 +454,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <h1 className="mx-page-h1" style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, textTransform: mode === "nippon" ? "none" : "uppercase", margin: "8px 0" }}>
               {section === "products" ? dict.dProducts : dict.dServices}
             </h1>
-            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 640 }}>{content.about} {note}</p>
+            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 640 }}>{content.tagline}</p>
             {listing}
             {section === "products" && tool}
             {specTable}
@@ -494,8 +494,8 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
       {section === "" && (
         <section className="mx-wrap" style={{ paddingTop: 10, paddingBottom: 44 }}>
           <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{industryLabel}</p>
-          <h2 style={{ fontSize: "clamp(24px,3.6vw,38px)", fontWeight: 900, lineHeight: 1.12, margin: "8px 0 10px" }}>{content.tagline}</h2>
-          <p style={{ lineHeight: 1.7, maxWidth: 760, opacity: 0.88 }}>{content.about} {note} {dict.dSpecNote}</p>
+          {/* The five other layouts print the company's line in their opening block. */}
+          <p style={{ lineHeight: 1.7, maxWidth: 760, opacity: 0.88, marginTop: 8 }}>{mode === "heavy" ? `${note} ` : ""}{dict.dSpecNote}</p>
           <div className="mx-figs">
             {content.products.map((p, i) => (
               <figure key={p} style={{ margin: 0 }}>
@@ -537,7 +537,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           locale={locale}
           slug={tpl.slug}
           enquireHref={enquireHref}
-          backLabel="Studio"
+          backLabel={dict.navTemplates}
           backAriaLabel={backToV2}
           enquireLabel={dict.dEnquire}
           groupLabel="SourceRating Studio"

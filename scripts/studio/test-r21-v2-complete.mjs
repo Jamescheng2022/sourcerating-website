@@ -197,8 +197,7 @@ test("R21-9: foldable / tablet widths: bottom bar kept, no desktop-only chrome, 
   assert.match(desktop, /\.v2-top-actions\{display:flex\}/, "top actions replace it only on desktop");
   assert.match(desktop, /\.v2-nav\{display:grid/, "arrows only on desktop");
   assert.doesNotMatch(mid, /\.v2-top-actions\{display:flex\}|\.v2-nav\{display:grid/);
-  assert.match(mid, /\.v2-detail\{width:min\(920px,94vw\)/, "detail is a centred dialog, not a full-width page");
-  assert.match(css, /@media\(min-width:860px\)\{\s*\.v2-dt\{grid-template-columns:minmax\(0,\.9fr\) minmax\(0,1\.1fr\)/, "two columns only once there is room");
+  assert.match(mid, /\.v2-detail\{width:min\(560px,94vw\);margin:auto/, "the calculator panel is a compact centred dialog, not a full-width page");
   assert.match(css, /@media\(min-width:600px\) and \(orientation:landscape\)\{\s*\.v2-media img\{aspect-ratio:960\/427\}/);
   assert.match(css, /@media\(max-height:500px\) and \(orientation:landscape\)/, "short landscape");
   // Phones keep the bar and sheets as before; the bar shows below 1024 and the actions never both show.

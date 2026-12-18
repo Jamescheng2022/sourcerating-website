@@ -13,7 +13,9 @@ import { getCart } from "../../src/lib/studio/cart-i18n.ts";
 import { DEMO_VIDEO } from "../../src/lib/studio/demo-video.ts";
 import { FEED_ORDER } from "../../src/lib/studio/catalog.ts";
 import { COMPANY_MAX, withCompany } from "../../src/lib/studio/company.ts";
-import { hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path } from "../../src/lib/studio/v2.ts";
+import { cardFromHash, hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path } from "../../src/lib/studio/v2.ts";
+import { getV2Words, withPrice } from "../../src/lib/studio/v2-copy.ts";
+import { enquiryMailto } from "../../src/lib/studio/cart.ts";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
@@ -106,8 +108,10 @@ test("V2-6: swipe deck: snap scrolling, keyboard, dots, arrows only on desktop, 
   assert.equal(stepIndex(0, 1, 0), 0);
 });
 
-test("V2-7: tapping the centre card opens its detail sheet; a side card slides to the centre first", () => {
-  assert.match(exp, /onClick=\{\(\) => \(i === active \? openDetail\(i\) : goTo\(i\)\)\}/);
+test("V2-7: each card opens its sample directly and its calculator in a panel; a side card slides to the centre first", () => {
+  assert.match(exp, /<button type="button" className="v2-btn" onClick=\{\(\) => openDetail\(i\)\} aria-haspopup="dialog" data-open-tool="">/);
+  assert.match(exp, /<a className="v2-btn v2-btn-primary" href=\{withCompany\(c\.sampleHref, name\)\} data-view-sample="">/);
+  assert.match(exp, /if \(i === active\) return;/);
   assert.match(exp, /<DemoTool slug=\{card\.slug as TemplateSlug\} ext=\{ext\} title=\{card\.toolTitle\} products=\{card\.products\} \/>/);
   assert.match(exp, /<V2Sheet open=\{detailOpen\}[^>]*lazy>/, "the calculator mounts only while the sheet is open");
   // Prev/next inside the sheet keeps the deck behind it in step.
@@ -115,7 +119,7 @@ test("V2-7: tapping the centre card opens its detail sheet; a side card slides t
   assert.match(exp, /goTo\(next, false\)/);
   // The full demo keeps the typed company name.
   assert.match(exp, /<a href=\{withCompany\(card\.sampleHref, name\)\} className="v2-btn v2-btn-primary" data-open-sample="">/, "the full sample is a v2 sub-route that carries the company name");
-  assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug\)\}/, "the quote button opens the enquiry sheet, preselected");
+  assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug, true\)\}/, "the quote button opens the quote request, preselected");
   assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
   assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
   assert.equal(withCompany("/x", ""), "/x");
@@ -132,7 +136,8 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.match(sheet, /querySelector<HTMLElement>\("\[data-v2-focus\]"\)\?\.focus\(\{ preventScroll: true \}\)/, "initial focus on the content, no ring on the close button");
   assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5, "detail, Smart site, pricing, enquiry and info sheets mark their scroll area");
   assert.match(css, /\.v2-sh-body:focus\{outline:none\}/);
-  assert.match(css, /\.v2-detail\{[^}]*width:100%;max-width:none;height:100vh;height:100dvh;max-height:none/);
+  assert.match(css, /\.v2-detail\{width:100%;max-width:560px;height:fit-content;max-height:92vh;max-height:92dvh;margin:auto auto 0/, "as tall as the calculator, no blank half screen");
+  assert.doesNotMatch(exp.slice(exp.indexOf("<V2Sheet open={detailOpen}"), exp.indexOf("<V2Sheet open={aiOpen}")), /<img/, "no cropped screenshot inside the calculator panel");
   assert.match(css, /\.v2-sh-foot\{[^}]*env\(safe-area-inset-bottom\)/);
   assert.match(css, /html\.v2-lock\{overflow:hidden\}/);
   assert.doesNotMatch(css, /:has\(/, "no :has() dependency");
@@ -287,7 +292,7 @@ test("V2-17: no Menu: Smart site, Pricing, language and Enquire on every tier; s
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
   for (const [name, part] of [["top bar", header], ["phone bar", bar]]) {
     assert.match(part, /show\(\{ kind: "pricing" \}\)/, `${name} opens pricing`);
-    assert.match(part, /copy\.pricing\.title/, `${name} labels it from the existing dictionary`);
+    assert.match(part, /copy\.from(Nav|Bar)/, `${name} labels it with the starting price`);
     assert.match(part, /onClick=\{openAi\}/, `${name} opens Smart site`);
     assert.match(part, /copy\.aiNav/, `${name} labels it from the dictionary`);
     assert.match(part, /<LocaleSwitcher/, `${name} has the language switcher`);
@@ -300,4 +305,47 @@ test("V2-17: no Menu: Smart site, Pricing, language and Enquire on every tier; s
   assert.match(main, /copy\.legal\.map/);
   assert.match(assemble, /legal: \[\s*\{ label: t\.navPrivacy, target: \{ kind: "info", page: "privacy" \} \},\s*\{ label: t\.creditsLink, target: \{ kind: "info", page: "credits" \} \},?\s*\]/);
   assert.match(css, /\.v2-legal button\{[^}]*color:var\(--v2-mute\)[^}]*font-size:13px/);
+});
+
+test("V2-18: free preview and the priced quote are two entries; a sample leads back to its card", () => {
+  const slugs = FEED_ORDER;
+  assert.deepEqual(parseV2Hash("#enquire-trading", slugs), { kind: "enquiry", slug: "trading" });
+  assert.deepEqual(parseV2Hash("#quote-trading", slugs), { kind: "enquiry", slug: "trading", quote: true });
+  assert.deepEqual(parseV2Hash("#quote", slugs), { kind: "enquiry", slug: null, quote: true });
+  assert.equal(hashFor({ kind: "enquiry", slug: "trading", quote: true }), "#quote-trading");
+  assert.equal(cardFromHash("#card-trading", slugs), "trading");
+  assert.equal(cardFromHash("#card-nope", slugs), null);
+  assert.equal(parseV2Hash("#card-trading", slugs), null, "a card link opens no sheet");
+  const free = new URL(enquiryMailto({ email: "a@b.test", industryEn: "Trading", company: "Acme", contact: " +66 1\r\nBcc: x ", locale: "en" }).replace("mailto:", "mailto://"));
+  assert.doesNotMatch(free.searchParams.get("subject") + free.searchParams.get("body"), /USD|Estimate/, "the free preview names no price");
+  assert.match(free.searchParams.get("body"), /^Contact: \+66 1 Bcc: x$/m, "the contact stays on its own single line");
+  assert.match(free.searchParams.get("body"), /Page language used: English \(local language to be confirmed\)/);
+  assert.doesNotMatch(free.searchParams.get("body"), /\(local language\): English/);
+});
+
+test("V2-19: the new words exist in all 13 languages and the sample shows no written-in date", () => {
+  const keys = Object.keys(getV2Words("en"));
+  for (const code of LOCALE_CODES) {
+    const words = getV2Words(code);
+    assert.deepEqual(Object.keys(words), keys, code);
+    for (const k of keys) assert.ok(words[k].trim().length >= 2, `${code}.${k}`);
+    if (code !== "en") assert.notEqual(words.viewSample, getV2Words("en").viewSample, `${code} is translated`);
+    assert.match(words.fromNav, /\{price\}/, code);
+    assert.match(words.fromBar, /\{price\}/, code);
+    assert.match(words.privLookup, /Cloudflare/, `${code}: says where the search goes`);
+  }
+  assert.equal(withPrice("From {price}", "$890"), "From \u2066$890\u2069");
+  assert.match(read("src/components/studio/SiteUpdates.tsx"), /section\.config\.mode === "remote" && <time/);
+  assert.match(read("src/components/studio/v2/V2Domain.tsx"), /data-domain-sent=""/);
+});
+
+test("WhatsApp sits beside email, and the privacy view discloses it and names the operator in every locale", async () => {
+  const { STUDIO_WHATSAPP, whatsappHref } = await import("../../src/lib/studio/contact-channels.ts");
+  assert.equal(whatsappHref(STUDIO_WHATSAPP), "https://wa.me/66902921749");
+  const { siteConfig } = await import("../../src/data/site-config.ts");
+  assert.match(siteConfig.operatorNotice, /AnThai Ventures LLC/);
+  for (const code of LOCALE_CODES) {
+    assert.match(getV2Words(code).privWa, /WhatsApp/, `${code} discloses WhatsApp`);
+    assert.match(getDict(code).privCollect, /WhatsApp/, `${code} collection sentence names WhatsApp`);
+  }
 });

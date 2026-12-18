@@ -267,6 +267,8 @@ export interface CartEnquiry {
   email: string;
   industryEn: string;
   company: string;
+  // How else to reach the visitor (email or WhatsApp), optional.
+  contact?: string;
   cart?: CartState | null;
   styleEn?: string;
   // Page language code the visitor used; named in the mail as their local language.
@@ -278,14 +280,19 @@ export interface CartEnquiry {
  * language is. The template and company are always named; the configurator choices and the
  * estimate are added when the visitor made any (`cart`).
  */
-export function enquiryMailto({ email, industryEn, company, cart, styleEn, locale }: CartEnquiry): string {
+export function enquiryMailto({ email, industryEn, company, contact, cart, styleEn, locale }: CartEnquiry): string {
   const name = company.trim();
   const totals = cart ? computeCart(cart) : null;
   const subject = ["Studio preview request", industryEn, name, totals ? `Estimate ${usdEn(totals.oneTime)}` : ""].filter(Boolean).join(" - ");
   const lines = [`Template: ${industryEn}`];
   if (name) lines.push(`Company: ${name}`);
+  const reach = (contact ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (reach) lines.push(`Contact: ${reach}`);
   const pageLanguage = locale ? PAGE_LANGUAGE_EN[locale] : "";
-  if (pageLanguage) lines.push(`Page language used (local language): ${pageLanguage}`);
+  // English and Chinese are included for everyone, so a page read in either says nothing about
+  // the visitor's local language.
+  if (pageLanguage && (locale === "en" || locale === "zh")) lines.push(`Page language used: ${pageLanguage} (local language to be confirmed)`);
+  else if (pageLanguage) lines.push(`Page language used (local language): ${pageLanguage}`);
   if (cart) lines.push(...cartMailLines(cart, { templateEn: industryEn, styleEn: styleEn ?? "" }));
   const body = lines.join("\r\n");
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
