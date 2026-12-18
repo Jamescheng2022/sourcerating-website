@@ -12,6 +12,10 @@ import { DemoTool } from "./DemoTool";
 import { AppBar, type AppBarItem } from "./AppBar";
 import { StudioBackLink } from "./v2/V2Return";
 import { V2SampleDock } from "./v2/V2SampleEnquire";
+import { SiteUpdates } from "./SiteUpdates";
+import { SiteAssistantSlot } from "./SiteAssistantSlot";
+import { DEFAULT_SITE_ASSISTANT_CONFIG, resolveAssistantConfig, resolveUpdatesConfig } from "@/lib/studio/site-integrations";
+import { buildAssistantScript, buildUpdatesSection } from "@/lib/studio/site-integrations-i18n";
 import { hashFor, v2Path, v2SamplePath } from "@/lib/studio/v2";
 
 type Mode = "swiss" | "obsidian" | "euro" | "nippon" | "heavy" | "glass";
@@ -119,7 +123,15 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
   const note = getDemoNote(locale, tpl.slug);
   const industryLabel = labelFor(dict, tpl.slug);
   const ext = getExt(locale);
-  const backToV2 = getGrowth(locale).v2Back;
+  const growth = getGrowth(locale);
+  const backToV2 = growth.v2Back;
+  // The two standard "living website" parts (contracts in lib/studio/site-integrations.ts). The samples use
+  // the defaults: static example updates and a scripted assistant preview, with no request and no external script.
+  const updatesConfig = resolveUpdatesConfig(tpl.slug);
+  const updates = buildUpdatesSection({ locale, slug: tpl.slug, config: updatesConfig, products: content.products, services: content.services, images: ITEM_IMAGES[tpl.slug] });
+  const assistantConfig = resolveAssistantConfig(DEFAULT_SITE_ASSISTANT_CONFIG);
+  const assistantScript = buildAssistantScript({ locale, products: content.products, config: assistantConfig });
+  const accent = mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46";
   const brand = <DemoCompany name={company} demoLabel={dict.demoWord} />;
   const tool = <DemoTool slug={tpl.slug} ext={ext} title={String(ext[TOOL_KEY[tpl.slug]])} products={content.products} />;
 
@@ -342,7 +354,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           </div>
           <div className="mx-wrap">
             <h2 style={{ fontSize: 20, fontWeight: 900, textTransform: "uppercase", margin: "26px 0 4px" }}>
-              {content.products.length} ■
+              {dict.dProducts}
             </h2>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 16 }}>
               {content.products.map((p, i) => (
@@ -507,6 +519,8 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
         </div>
       )}
 
+      {section === "" && <SiteUpdates section={updates} locale={locale} accent={accent} />}
+
       {section === "" && (
         <section className="mx-wrap" style={{ paddingTop: 10, paddingBottom: 44 }}>
           <p className="mx-kick" style={{ color: mode === "obsidian" ? "#38bdf8" : mode === "euro" ? "#d92323" : mode === "heavy" ? "#f5b301" : mode === "swiss" ? "#ff4d00" : mode === "glass" ? "#2563eb" : "#1c5c46" }}>{industryLabel}</p>
@@ -557,6 +571,19 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           backAriaLabel={backToV2}
           enquireLabel={dict.dEnquire}
           groupLabel="SourceRating Studio"
+          tone={dark ? "dark" : "light"}
+        />
+      )}
+      {v2 && (
+        <SiteAssistantSlot
+          config={assistantConfig}
+          title={growth.tSupport}
+          open={assistantScript.open}
+          close={growth.swClose}
+          hello={assistantScript.hello}
+          preview={assistantScript.preview}
+          note={assistantScript.note}
+          questions={assistantScript.questions}
           tone={dark ? "dark" : "light"}
         />
       )}

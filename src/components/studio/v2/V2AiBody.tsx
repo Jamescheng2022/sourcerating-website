@@ -1,13 +1,18 @@
 "use client";
 
-import { Check, Play } from "lucide-react";
+import { MessageCircle, Newspaper, Play } from "lucide-react";
 import type { DemoVideo } from "@/lib/studio/demo-video";
 import type { V2Copy } from "./types";
 
-// The AI & Video view. The walkthrough video comes first (a quiet placeholder until
-// the file is published), then what AI Smart Support will do for a buyer, with one
-// honest line that it is not open yet. Written for the customer: no internal status.
+// The Smart site view. The walkthrough video comes first (a quiet placeholder until the file is
+// published), then the two things a living website does for the owner, in plain words: posts from a phone
+// land in the site's Updates section, and AI Smart Support answers buyers and hands over to the team.
+// One honest line says it is not open yet. Written for the customer: no internal status, no technical terms.
 export function V2AiBody({ copy, video, onEnquire }: { copy: V2Copy; video: DemoVideo | null; onEnquire: () => void }) {
+  const items = [
+    { key: "updates", icon: <Newspaper size={20} aria-hidden="true" />, ...copy.ai.updates },
+    { key: "assistant", icon: <MessageCircle size={20} aria-hidden="true" />, ...copy.ai.assistant },
+  ];
   return (
     <div className="v2-ai">
       {video ? (
@@ -24,18 +29,18 @@ export function V2AiBody({ copy, video, onEnquire }: { copy: V2Copy; video: Demo
         </div>
       )}
 
-      <section className="v2-ai-card" aria-labelledby="v2-ai-name">
-        <h3 id="v2-ai-name">
-          {copy.ai.title}
+      {items.map((item) => (
+        <section key={item.key} className="v2-ai-card v2-smart" data-smart={item.key} aria-labelledby={`v2-smart-${item.key}`}>
+          <div className="v2-smart-head">
+            <span className="v2-smart-ic">{item.icon}</span>
+            <h3 id={`v2-smart-${item.key}`}>{item.title}</h3>
+          </div>
+          <p className="v2-smart-body">{item.body}</p>
           <span className="v2-tag">{copy.ai.tag}</span>
-        </h3>
-        <ul className="v2-checks">
-          {copy.ai.points.map((point) => (
-            <li key={point}><Check size={17} aria-hidden="true" className="v2-yes" /><span>{point}</span></li>
-          ))}
-        </ul>
-        <p className="v2-fine">{copy.ai.end}</p>
-      </section>
+        </section>
+      ))}
+
+      <p className="v2-fine v2-ai-end">{copy.ai.end}</p>
 
       <button type="button" className="v2-btn v2-btn-primary v2-ai-cta" onClick={onEnquire} aria-haspopup="dialog">
         {copy.ai.cta}

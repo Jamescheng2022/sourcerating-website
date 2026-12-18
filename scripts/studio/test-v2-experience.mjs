@@ -1,6 +1,6 @@
 // Regression tests for the independent Studio v2 experience (/studio/{locale}/v2):
 // an Apple-style light layout with a swipe deck, full-screen template sheets with
-// the working calculators, a phone bottom bar (no menu: AI & Video, Pricing, language,
+// the working calculators, a phone bottom bar (no menu: Smart site, Pricing, language,
 // Enquire) and all long terms in the pricing view.
 // Source-level checks plus the pure helpers; no browser.
 import { test } from "node:test";
@@ -130,7 +130,7 @@ test("V2-8: sheets are native modal dialogs, full screen on phones", () => {
   assert.match(sheet, /if \(openRef\.current\) onClose\(\)/);
   assert.match(sheet, /e\.target === e\.currentTarget/);
   assert.match(sheet, /querySelector<HTMLElement>\("\[data-v2-focus\]"\)\?\.focus\(\{ preventScroll: true \}\)/, "initial focus on the content, no ring on the close button");
-  assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5, "detail, AI & Video, pricing, enquiry and info sheets mark their scroll area");
+  assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5, "detail, Smart site, pricing, enquiry and info sheets mark their scroll area");
   assert.match(css, /\.v2-sh-body:focus\{outline:none\}/);
   assert.match(css, /\.v2-detail\{[^}]*width:100%;max-width:none;height:100vh;height:100dvh;max-height:none/);
   assert.match(css, /\.v2-sh-foot\{[^}]*env\(safe-area-inset-bottom\)/);
@@ -145,7 +145,7 @@ test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", ()
   assert.match(exp, /<nav className="v2-bar" aria-label=\{copy\.barLabel\}>/);
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
   const order = ["openAi", 'show({ kind: "pricing" })', "<LocaleSwitcher", "openEnquiry()"].map((k) => bar.indexOf(k));
-  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "AI & Video, Pricing, Language, Enquire (primary last)");
+  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), "Smart site, Pricing, Language, Enquire (primary last)");
   assert.equal((bar.match(/<li/g) ?? []).length, 4, "four thumb-zone tiles");
   assert.doesNotMatch(bar, /openDetail|copy\.open/, "no Open button: the card itself opens the template");
   const primary = bar.slice(bar.indexOf("v2-bar-primary"));
@@ -159,18 +159,18 @@ test("V2-9: phone bottom bar sits in the thumb zone with real touch targets", ()
   assert.match(css, /\.v2-main\{[^}]*padding:[^;}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("V2-10: attention layering: the stage shows no terms; the notes live in pricing, AI Smart Support and the video in AI & Video", () => {
+test("V2-10: attention layering: the stage shows no terms; the notes live in pricing, AI Smart Support and the video in Smart site", () => {
   const main = exp.slice(exp.indexOf("<main"), exp.indexOf("</main>"));
-  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.ai.points", "copy.ai.end", "copy.video.body"]) {
+  for (const key of ["copy.scope.included", "copy.scope.request", "copy.scope.pay", "copy.ai.updates", "copy.ai.assistant", "copy.ai.end", "copy.video.body"]) {
     assert.ok(!main.includes(key), `${key} is not printed on the stage`);
     assert.ok(!exp.includes(key), `${key} is not in the detail sheet either`);
   }
-  for (const key of ["copy.ai.points", "copy.ai.end", "copy.ai.tag", "copy.video.body", "copy.video.soon"]) {
-    assert.ok(ai.includes(key), `${key} is in the AI & Video view`);
+  for (const key of ["copy.ai.updates", "copy.ai.assistant", "copy.ai.end", "copy.ai.tag", "copy.video.body", "copy.video.soon"]) {
+    assert.ok(ai.includes(key), `${key} is in the Smart site view`);
   }
   for (const key of ["dict.t1", "dict.t4", "dict.termsT", "dict.fine"]) {
     assert.ok(pricing.includes(key), `${key} is in the pricing view`);
-    assert.ok(!ai.includes(key), `${key} is not repeated in AI & Video`);
+    assert.ok(!ai.includes(key), `${key} is not repeated in Smart site`);
   }
   // The stage is the deck, one line and the small print: no row of shortcut chips, no AI shortcut.
   assert.doesNotMatch(main, /v2-chips|openAi/, "no shortcut chips under the deck");
@@ -182,7 +182,7 @@ test("V2-10: attention layering: the stage shows no terms; the notes live in pri
 });
 
 test("V2-11: AI Smart Support is a customer-facing 'coming soon'; the video is a same-origin file or a quiet placeholder", () => {
-  assert.match(assemble, /ai: \{ title: g\.tSupport, tag: g\.gAiTag, points: \[g\.aiP1, g\.aiP2, g\.aiP3\], end: g\.aiEnd, cta: t\.dEnquire \}/);
+  assert.match(assemble, /ai: \{ updates: \{ title: g\.smUpT, body: g\.smUpB \}, assistant: \{ title: g\.smAiT, body: g\.smAiB \}, tag: g\.gAiTag, end: g\.aiEnd, cta: t\.dEnquire \}/);
   assert.match(assemble, /video: \{ title: g\.vTitle, body: g\.vBody, soon: g\.vSoon \}/);
   assert.match(assemble, /aiNav: g\.aiNav/);
   assert.match(ai, /copy\.ai\.tag/);
@@ -193,8 +193,8 @@ test("V2-11: AI Smart Support is a customer-facing 'coming soon'; the video is a
   const en = getGrowth("en");
   assert.equal(en.gAiTag, "Coming soon");
   assert.match(en.aiEnd, /Not open yet/);
-  assert.equal(en.aiNav, "AI & Video");
-  assert.equal(getGrowth("zh").aiNav, "AI 与视频");
+  assert.equal(en.aiNav, "Smart site");
+  assert.equal(getGrowth("zh").aiNav, "智能官网");
   if (DEMO_VIDEO) {
     assert.match(DEMO_VIDEO.src, /^\/studio-video\/[\w-]+\.mp4$/);
     assert.equal(DEMO_VIDEO.type, "video/mp4");
@@ -203,10 +203,10 @@ test("V2-11: AI Smart Support is a customer-facing 'coming soon'; the video is a
   const internal = new RegExp([["SR", "chat"].join(""), ["Ser", "muna"].join(""), "节点", "\\bSOW\\b", "demo stage", "planned", "built", "agreed in writing", "once built", "v2 preview"].join("|"), "i");
   for (const code of LOCALE_CODES) {
     const g = getGrowth(code);
-    for (const k of ["gAiTag", "gC2b", "vSoon", "vTitle", "aiNav", "aiP1", "aiP2", "aiP3", "aiEnd", "bP1", "bP2", "bP3", "bP4", "gS1", "gR1", "termsT", "swOpen", "swClose"]) {
+    for (const k of ["gAiTag", "gC2b", "vSoon", "vTitle", "aiNav", "smUpT", "smUpB", "smAiT", "smAiB", "aiEnd", "bP1", "bP2", "bP3", "bP4", "gS1", "gR1", "termsT", "swOpen", "swClose"]) {
       assert.ok(typeof g[k] === "string" && g[k].length >= 2, `${code}.${k}`);
     }
-    for (const k of ["gAiTag", "gC2b", "gS2", "vSoon", "vBody", "aiP1", "aiP2", "aiP3", "aiEnd", "v2Back"]) assert.doesNotMatch(g[k], internal, `${code}.${k} has no internal wording`);
+    for (const k of ["gAiTag", "gC2b", "gS2", "vSoon", "vBody", "smUpT", "smUpB", "smAiT", "smAiB", "aiEnd", "v2Back"]) assert.doesNotMatch(g[k], internal, `${code}.${k} has no internal wording`);
   }
 });
 
@@ -243,7 +243,7 @@ test("V2-13: no hard-coded visible English: every label comes from the 13 locale
 test("V2-14: hash links open the right view and closing clears only our own hashes", () => {
   const slugs = FEED_ORDER;
   assert.deepEqual(parseV2Hash("#ai", slugs), { kind: "ai" });
-  assert.deepEqual(parseV2Hash("#menu", slugs), { kind: "ai" }, "the former menu link lands on AI & Video");
+  assert.deepEqual(parseV2Hash("#menu", slugs), { kind: "ai" }, "the former menu link lands on Smart site");
   assert.deepEqual(parseV2Hash("#scope", slugs), { kind: "pricing" }, "the older scope link lands on pricing, where the terms live");
   assert.deepEqual(parseV2Hash("#ai-support", slugs), { kind: "ai" });
   assert.deepEqual(parseV2Hash("#video", slugs), { kind: "ai" });
@@ -282,18 +282,18 @@ test("V2-16: the existing calculators are reused (not forked) and keep their LTR
   assert.match(css, /\.v2 \.dt\{/);
 });
 
-test("V2-17: no Menu: AI & Video, Pricing, language and Enquire on every tier; small print is a quiet row under the stage", () => {
+test("V2-17: no Menu: Smart site, Pricing, language and Enquire on every tier; small print is a quiet row under the stage", () => {
   const header = exp.slice(exp.indexOf('<header className="v2-top">'), exp.indexOf("</header>"));
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
   for (const [name, part] of [["top bar", header], ["phone bar", bar]]) {
     assert.match(part, /show\(\{ kind: "pricing" \}\)/, `${name} opens pricing`);
     assert.match(part, /copy\.pricing\.title/, `${name} labels it from the existing dictionary`);
-    assert.match(part, /onClick=\{openAi\}/, `${name} opens AI & Video`);
+    assert.match(part, /onClick=\{openAi\}/, `${name} opens Smart site`);
     assert.match(part, /copy\.aiNav/, `${name} labels it from the dictionary`);
     assert.match(part, /<LocaleSwitcher/, `${name} has the language switcher`);
   }
   const at = (k) => header.indexOf(k);
-  assert.ok(at("openAi") < at('kind: "pricing"') && at('kind: "pricing"') < at("<LocaleSwitcher") && at("<LocaleSwitcher") < at("openEnquiry()"), "top bar: AI & Video, Pricing, Language, Enquire (primary last)");
+  assert.ok(at("openAi") < at('kind: "pricing"') && at('kind: "pricing"') < at("<LocaleSwitcher") && at("<LocaleSwitcher") < at("openEnquiry()"), "top bar: Smart site, Pricing, Language, Enquire (primary last)");
   // The small print: Privacy and Photo credits as grey text links under the lead, opening the v2 views.
   const main = exp.slice(exp.indexOf("<main"), exp.indexOf("</main>"));
   assert.ok(main.indexOf("v2-lead") < main.indexOf('className="v2-legal"'), "under the hint line");

@@ -19,7 +19,7 @@ export interface GrowthDict {
   swOpen: string; swClose: string; v2Back: string; termsT: string;
   gAiTag: string; bT: string; bP1: string; bP2: string; bP3: string; bP4: string;
   vTitle: string; vBody: string; vSoon: string;
-  aiNav: string; aiP1: string; aiP2: string; aiP3: string; aiEnd: string;
+  aiNav: string; smUpT: string; smUpB: string; smAiT: string; smAiB: string; aiEnd: string;
 }
 
 interface Terms { c: string; s: string; br: string; vid: string; tpl: string }
@@ -59,10 +59,11 @@ const en = (() => {
     vTitle: "Demo walkthrough video",
     vBody: `A one-minute look at how you publish and manage your site in the ${t.c}.`,
     vSoon: "Walkthrough video coming soon",
-    aiNav: "AI & Video",
-    aiP1: "Answers buyers day and night, in their language, from the product and company details you confirm.",
-    aiP2: "Takes project enquiries with drawings and gathers them in one inbox for your team.",
-    aiP3: "Grows with your business, with no need to start over.",
+    aiNav: "Smart site",
+    smUpT: "Post anytime, your website updates itself",
+    smUpB: "Share a delivery photo, a finished project or a new certificate from your phone. It appears in your website's Updates section (called News if you prefer) and keeps bringing fresh visits from overseas searches.",
+    smAiT: "AI Smart Support, in the bottom-right corner",
+    smAiB: "Answers buyers' questions about specifications, lead time and certificates around the clock. When a person should follow up, or drawings arrive, it hands the conversation over to your team.",
     aiEnd: "Not open yet. It will be added to your site as an upgrade.",
   });
 })();
@@ -98,10 +99,11 @@ const es = (() => {
     vTitle: "Video de demostración",
     vBody: `Un minuto para ver cómo publica y gestiona su sitio en la ${t.c}.`,
     vSoon: "Video de demostración próximamente",
-    aiNav: "IA y video",
-    aiP1: "Atiende a los compradores a cualquier hora y en su idioma, con los datos de productos y empresa que usted confirma.",
-    aiP2: "Recibe consultas de proyectos con planos y las reúne en una sola bandeja para su equipo.",
-    aiP3: "Crece con su negocio, sin tener que empezar de nuevo.",
+    aiNav: "Web smart",
+    smUpT: "Publique cuando quiera, su web se actualiza sola",
+    smUpB: "Comparta desde el móvil una foto de envío, un proyecto terminado o un certificado nuevo. Aparece en la sección Novedades de su web (o Noticias, si lo prefiere) y atrae visitas nuevas desde búsquedas en el extranjero.",
+    smAiT: "Atención inteligente con IA, abajo a la derecha",
+    smAiB: "Responde a los compradores sobre especificaciones, plazos y certificados a cualquier hora. Cuando hace falta una persona o llegan planos, pasa la conversación a su equipo sin cortes.",
     aiEnd: "Aún no está disponible; se añadirá a su sitio como una mejora.",
   });
 })();
@@ -137,10 +139,11 @@ const zh = (() => {
     vTitle: "演示视频",
     vBody: `一分钟了解如何在${t.c}中发布与管理您的网站。`,
     vSoon: "演示视频即将上线",
-    aiNav: "AI 与视频",
-    aiP1: "7×24 小时用买家的语言答疑，依据您确认的产品与公司资料作答。",
-    aiP2: "承接带图纸的项目询盘，统一送入同一个收件箱交给您的团队。",
-    aiP3: "随业务一同成长，平滑升级，无需推翻重做。",
+    aiNav: "智能官网",
+    smUpT: "随时发动态，官网自动更新",
+    smUpB: "用手机随手发一张发货实拍、完工项目或新证书，就会自动出现在官网的“动态”栏目（也可改称“新闻”），持续为官网带来海外搜索的新流量。",
+    smAiT: "右下角 AI 智能接待",
+    smAiB: "24 小时回答买家关于规格、交期和资质的常见问题；需要人工跟进或收到图纸时，顺滑转接给您的团队。",
     aiEnd: "尚未正式开放，将作为网站升级功能推出。",
   });
 })();
@@ -176,10 +179,11 @@ const ar = (() => {
     vTitle: "فيديو العرض التوضيحي",
     vBody: `دقيقة واحدة لمعرفة كيف تنشر موقعك وتديره من ${t.c}.`,
     vSoon: "فيديو الشرح قريبًا",
-    aiNav: "الذكاء الاصطناعي والفيديو",
-    aiP1: "يردّ على المشترين على مدار الساعة وبلغتهم، اعتمادًا على بيانات المنتجات والشركة التي تؤكدها.",
-    aiP2: "يستقبل استفسارات المشاريع المرفقة بالمخططات ويجمعها في صندوق وارد واحد لفريقك.",
-    aiP3: "ينمو مع عملك دون الحاجة إلى البدء من جديد.",
+    aiNav: "موقع ذكي",
+    smUpT: "انشر في أي وقت، يتحدّث موقعك تلقائيًا",
+    smUpB: "شارك من هاتفك صورة شحنة أو مشروعًا منجزًا أو شهادة جديدة، فتظهر في قسم المستجدات بموقعك (أو الأخبار إن فضّلت) وتجلب زيارات جديدة باستمرار من عمليات البحث في الخارج.",
+    smAiT: "الدعم الذكي بالذكاء الاصطناعي في زاوية الصفحة",
+    smAiB: "يجيب المشترين على مدار الساعة عن المواصفات ومدة التسليم والشهادات. وحين يلزم متابعة بشرية أو تصل المخططات، يحوّل المحادثة بسلاسة إلى فريقك.",
     aiEnd: "لم يُفتح بعد؛ سيُضاف إلى موقعك كترقية.",
   });
 })();
@@ -215,10 +219,11 @@ const fa = (() => {
     vTitle: "ویدیوی معرفی و نمایش",
     vBody: `یک دقیقه برای دیدن اینکه چطور سایت خود را با ${t.c} منتشر و مدیریت می‌کنید.`,
     vSoon: "ویدیوی معرفی به‌زودی",
-    aiNav: "هوش مصنوعی و ویدیو",
-    aiP1: "شبانه‌روز و به زبان خریدار پاسخ می‌دهد؛ بر پایهٔ اطلاعات محصول و شرکتی که شما تأیید کرده‌اید.",
-    aiP2: "استعلام پروژه‌ها را همراه نقشه‌ها دریافت می‌کند و در یک صندوق ورودی برای تیم شما گرد می‌آورد.",
-    aiP3: "همراه کسب‌وکار شما رشد می‌کند، بدون نیاز به شروع دوباره.",
+    aiNav: "سایت هوشمند",
+    smUpT: "هر زمان منتشر کنید، سایت خودکار به‌روز می‌شود",
+    smUpB: "از گوشی عکس محموله، پروژهٔ تکمیل‌شده یا گواهی تازه را بفرستید؛ در بخش «تازه‌ها» (یا «اخبار») سایت شما نمایش داده می‌شود و پیوسته بازدید تازه از جست‌وجوهای خارجی می‌آورد.",
+    smAiT: "پشتیبانی هوشمند با هوش مصنوعی در گوشهٔ صفحه",
+    smAiB: "شبانه‌روز به پرسش خریداران دربارهٔ مشخصات، زمان تحویل و گواهی‌ها پاسخ می‌دهد. وقتی پیگیری انسانی لازم باشد یا نقشه برسد، گفت‌وگو را روان به تیم شما می‌سپارد.",
     aiEnd: "هنوز باز نشده است؛ به‌صورت ارتقا به سایت شما افزوده می‌شود.",
   });
 })();
@@ -254,10 +259,11 @@ const ru = (() => {
     vTitle: "Демонстрационное видео",
     vBody: `Одна минута: как вы публикуете материалы и управляете сайтом через ${t.c}.`,
     vSoon: "Видеообзор скоро появится",
-    aiNav: "ИИ и видео",
-    aiP1: "Отвечает покупателям круглосуточно и на их языке, опираясь на данные о продукции и компании, которые вы подтвердили.",
-    aiP2: "Принимает запросы по проектам с чертежами и собирает их в один почтовый ящик для вашей команды.",
-    aiP3: "Растёт вместе с бизнесом, без необходимости начинать заново.",
+    aiNav: "Умный сайт",
+    smUpT: "Публикуйте когда угодно — сайт обновляется сам",
+    smUpB: "Отправьте с телефона фото отгрузки, завершённый проект или новый сертификат. Это появится в разделе «Обновления» сайта (или «Новости», если вам так привычнее) и будет постоянно приводить новых посетителей из зарубежного поиска.",
+    smAiT: "ИИ-ассистент в правом нижнем углу",
+    smAiB: "Круглосуточно отвечает покупателям про характеристики, сроки и сертификаты. Когда нужен человек или пришли чертежи, плавно передаёт диалог вашей команде.",
     aiEnd: "Пока не открыто; будет добавлено на ваш сайт как обновление.",
   });
 })();
@@ -293,10 +299,11 @@ const th = (() => {
     vTitle: "วิดีโอสาธิต",
     vBody: `ดูภายใน 1 นาทีว่าคุณเผยแพร่และจัดการเว็บไซต์ผ่าน${t.c}ได้อย่างไร`,
     vSoon: "วิดีโอแนะนำเร็ว ๆ นี้",
-    aiNav: "AI และวิดีโอ",
-    aiP1: "ตอบผู้ซื้อได้ทุกวันตลอด 24 ชั่วโมงด้วยภาษาของเขา โดยอิงข้อมูลสินค้าและบริษัทที่คุณยืนยัน",
-    aiP2: "รับคำถามโครงการที่มีแบบแปลน แล้วรวมไว้ในกล่องข้อความเดียวให้ทีมของคุณ",
-    aiP3: "เติบโตไปพร้อมธุรกิจของคุณ โดยไม่ต้องเริ่มใหม่",
+    aiNav: "เว็บอัจฉริยะ",
+    smUpT: "โพสต์เมื่อไรก็ได้ เว็บไซต์อัปเดตเอง",
+    smUpB: "ส่งรูปการจัดส่ง โครงการที่เสร็จแล้ว หรือใบรับรองใหม่จากมือถือ ก็จะขึ้นในส่วน “อัปเดต” ของเว็บไซต์ (หรือเรียกว่า “ข่าวสาร” ก็ได้) และพาผู้เข้าชมใหม่จากการค้นหาในต่างประเทศมาอย่างต่อเนื่อง",
+    smAiT: "ผู้ช่วย AI มุมขวาล่าง",
+    smAiB: "ตอบคำถามผู้ซื้อเรื่องสเปก กำหนดส่งมอบ และใบรับรองได้ตลอด 24 ชั่วโมง เมื่อต้องการให้คนติดตามต่อหรือได้รับแบบแปลน จะส่งต่อให้ทีมของคุณอย่างราบรื่น",
     aiEnd: "ยังไม่เปิดให้ใช้ จะเพิ่มเข้าเว็บไซต์ของคุณเป็นการอัปเกรด",
   });
 })();
@@ -332,10 +339,11 @@ const pt = (() => {
     vTitle: "Vídeo de demonstração",
     vBody: `Um minuto para ver como publica e gere o seu site no ${t.c}.`,
     vSoon: "Vídeo de demonstração em breve",
-    aiNav: "IA e vídeo",
-    aiP1: "Atende os compradores a qualquer hora e no idioma deles, com os dados de produtos e da empresa que confirma.",
-    aiP2: "Recebe consultas de projetos com desenhos e reúne-as numa única caixa de entrada para a sua equipa.",
-    aiP3: "Cresce com o seu negócio, sem precisar de recomeçar.",
+    aiNav: "Site smart",
+    smUpT: "Publique quando quiser, o site atualiza-se sozinho",
+    smUpB: "Envie do telemóvel uma foto de expedição, um projeto concluído ou um certificado novo. Aparece na secção Novidades do seu site (ou Notícias, se preferir) e traz visitas novas de pesquisas no estrangeiro.",
+    smAiT: "Atendimento inteligente com IA, no canto inferior direito",
+    smAiB: "Responde aos compradores sobre especificações, prazos e certificados a qualquer hora. Quando é preciso uma pessoa ou chegam desenhos, passa a conversa à sua equipa sem sobressaltos.",
     aiEnd: "Ainda não está disponível; será adicionado ao seu site como uma melhoria.",
   });
 })();
@@ -371,10 +379,11 @@ const fr = (() => {
     vTitle: "Vidéo de démonstration",
     vBody: `Une minute pour voir comment vous publiez et gérez votre site avec la ${t.c}.`,
     vSoon: "Vidéo de présentation bientôt disponible",
-    aiNav: "IA et vidéo",
-    aiP1: "Répond aux acheteurs jour et nuit, dans leur langue, à partir des informations produits et entreprise que vous validez.",
-    aiP2: "Reçoit les demandes de projet accompagnées de plans et les regroupe dans une seule boîte de réception pour votre équipe.",
-    aiP3: "Évolue avec votre activité, sans repartir de zéro.",
+    aiNav: "Site malin",
+    smUpT: "Publiez quand vous voulez, votre site se met à jour seul",
+    smUpB: "Partagez depuis votre téléphone une photo d’expédition, un chantier terminé ou un nouveau certificat. Il apparaît dans la rubrique Nouveautés de votre site (ou Actualités, si vous préférez) et attire sans cesse de nouveaux visiteurs depuis les recherches à l’étranger.",
+    smAiT: "Assistance intelligente par IA, en bas à droite",
+    smAiB: "Répond jour et nuit aux acheteurs sur les spécifications, les délais et les certificats. Quand une personne doit prendre le relais ou que des plans arrivent, la conversation passe en douceur à votre équipe.",
     aiEnd: "Pas encore ouvert ; il sera ajouté à votre site comme une évolution.",
   });
 })();
@@ -410,10 +419,11 @@ const tr = (() => {
     vTitle: "Tanıtım videosu",
     vBody: `${t.c} ile sitenizi nasıl yayımlayıp yönettiğinizi bir dakikada görün.`,
     vSoon: "Tanıtım videosu çok yakında",
-    aiNav: "Yapay zekâ ve video",
-    aiP1: "Alıcılara gece gündüz, kendi dillerinde, onayladığınız ürün ve şirket bilgilerine dayanarak yanıt verir.",
-    aiP2: "Çizim içeren proje taleplerini alır ve ekibiniz için tek bir gelen kutusunda toplar.",
-    aiP3: "İşinizle birlikte büyür; baştan başlamanız gerekmez.",
+    aiNav: "Akıllı site",
+    smUpT: "İstediğiniz an paylaşın, siteniz kendini güncellesin",
+    smUpB: "Telefonunuzdan bir sevkiyat fotoğrafı, tamamlanan bir proje ya da yeni bir sertifika paylaşın. Sitenizin Güncellemeler bölümünde (isterseniz Haberler adıyla) görünür ve yurt dışı aramalardan sürekli yeni ziyaretçi getirir.",
+    smAiT: "Sağ altta yapay zekâ destekli akıllı destek",
+    smAiB: "Alıcıların özellikler, teslim süresi ve sertifikalarla ilgili sorularını gece gündüz yanıtlar. Bir kişinin devralması gerektiğinde ya da çizimler geldiğinde görüşmeyi sorunsuzca ekibinize aktarır.",
     aiEnd: "Henüz açık değil; sitenize bir yükseltme olarak eklenecek.",
   });
 })();
@@ -449,10 +459,11 @@ const ur = (() => {
     vTitle: "ڈیمو ویڈیو",
     vBody: `ایک منٹ میں دیکھیں کہ آپ ${t.c} سے اپنی ویب سائٹ کیسے شائع اور منظم کرتے ہیں۔`,
     vSoon: "تعارفی ویڈیو جلد آ رہی ہے",
-    aiNav: "اے آئی اور ویڈیو",
-    aiP1: "خریداروں کو دن رات ان کی اپنی زبان میں جواب دیتا ہے، آپ کی تصدیق شدہ مصنوعات اور کمپنی کی معلومات کی بنیاد پر۔",
-    aiP2: "ڈرائنگز کے ساتھ پراجیکٹ کی پوچھ گچھ وصول کر کے آپ کی ٹیم کے لیے ایک ہی ان باکس میں جمع کرتا ہے۔",
-    aiP3: "آپ کے کاروبار کے ساتھ بڑھتا ہے، نئے سرے سے شروع کرنے کی ضرورت نہیں۔",
+    aiNav: "سمارٹ سائٹ",
+    smUpT: "جب چاہیں پوسٹ کریں، آپ کی ویب سائٹ خود اپ ڈیٹ ہو جاتی ہے",
+    smUpB: "اپنے فون سے شپمنٹ کی تصویر، مکمل ہوا پراجیکٹ یا نیا سرٹیفکیٹ بھیجیں۔ یہ آپ کی ویب سائٹ کے «تازہ ترین» سیکشن (یا چاہیں تو «خبریں») میں نظر آتا ہے اور بیرونِ ملک سرچ سے مسلسل نئے وزیٹر لاتا ہے۔",
+    smAiT: "صفحے کے کونے میں اے آئی اسمارٹ سپورٹ",
+    smAiB: "خریداروں کے خصوصیات، ڈیلیوری کے وقت اور سرٹیفکیٹس کے سوالوں کے جواب دن رات دیتا ہے۔ جب کسی فرد کو فالو اپ کرنا ہو یا ڈرائنگز آئیں تو گفتگو آسانی سے آپ کی ٹیم کو سونپ دیتا ہے۔",
     aiEnd: "ابھی دستیاب نہیں؛ یہ آپ کی ویب سائٹ میں اپ گریڈ کے طور پر شامل کیا جائے گا۔",
   });
 })();
@@ -488,10 +499,11 @@ const id = (() => {
     vTitle: "Video demo",
     vBody: `Satu menit untuk melihat cara Anda menerbitkan dan mengelola situs lewat ${t.c}.`,
     vSoon: "Video panduan segera hadir",
-    aiNav: "AI dan video",
-    aiP1: "Menjawab pembeli siang dan malam dalam bahasa mereka, berdasarkan data produk dan perusahaan yang Anda konfirmasi.",
-    aiP2: "Menerima permintaan proyek beserta gambar teknis dan mengumpulkannya di satu kotak masuk untuk tim Anda.",
-    aiP3: "Tumbuh bersama bisnis Anda, tanpa perlu memulai dari awal.",
+    aiNav: "Situs pintar",
+    smUpT: "Posting kapan saja, situs memperbarui diri",
+    smUpB: "Bagikan foto pengiriman, proyek selesai, atau sertifikat baru dari ponsel Anda. Muncul di bagian Pembaruan situs (atau Berita, jika Anda suka) dan terus mendatangkan pengunjung baru dari pencarian luar negeri.",
+    smAiT: "Dukungan pintar AI di pojok kanan bawah",
+    smAiB: "Menjawab pertanyaan pembeli tentang spesifikasi, waktu pengiriman, dan sertifikat sepanjang waktu. Saat perlu tindak lanjut orang atau ada gambar teknis masuk, percakapan dialihkan mulus ke tim Anda.",
     aiEnd: "Belum dibuka; akan ditambahkan ke situs Anda sebagai peningkatan.",
   });
 })();
@@ -527,10 +539,11 @@ const vi = (() => {
     vTitle: "Video demo",
     vBody: `Một phút để xem bạn đăng bài và quản lý website bằng ${t.c} như thế nào.`,
     vSoon: "Video giới thiệu sắp ra mắt",
-    aiNav: "AI & video",
-    aiP1: "Trả lời người mua cả ngày lẫn đêm, bằng ngôn ngữ của họ, dựa trên thông tin sản phẩm và công ty bạn đã xác nhận.",
-    aiP2: "Tiếp nhận yêu cầu dự án kèm bản vẽ và gom vào một hộp thư duy nhất cho đội ngũ của bạn.",
-    aiP3: "Phát triển cùng doanh nghiệp, không cần làm lại từ đầu.",
+    aiNav: "Web smart",
+    smUpT: "Đăng bất cứ lúc nào, website tự cập nhật",
+    smUpB: "Gửi ảnh giao hàng, dự án hoàn thành hay chứng chỉ mới từ điện thoại. Nội dung hiện ngay ở mục Cập nhật của website (hoặc Tin tức nếu bạn thích) và liên tục mang về lượt truy cập mới từ tìm kiếm nước ngoài.",
+    smAiT: "Hỗ trợ thông minh bằng AI ở góc dưới bên phải",
+    smAiB: "Trả lời người mua về thông số, thời gian giao và chứng chỉ suốt ngày đêm. Khi cần người theo dõi hoặc có bản vẽ gửi đến, cuộc trò chuyện được chuyển mượt mà cho đội ngũ của bạn.",
     aiEnd: "Chưa mở; sẽ được thêm vào website của bạn dưới dạng nâng cấp.",
   });
 })();

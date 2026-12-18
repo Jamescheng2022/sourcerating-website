@@ -57,7 +57,7 @@ test("N-1: opening a panel pushes one history entry; Back closes the panel, not 
 test("N-2: hash <-> view mapping keeps working with history", () => {
   assert.equal(hashFor({ kind: "detail", slug: "trading" }), "#try-trading");
   assert.deepEqual(parseV2Hash(hashFor({ kind: "ai" }), FEED_ORDER), { kind: "ai" });
-  assert.deepEqual(parseV2Hash("#menu", FEED_ORDER), { kind: "ai" }, "the former menu hash maps to AI & Video");
+  assert.deepEqual(parseV2Hash("#menu", FEED_ORDER), { kind: "ai" }, "the former menu hash maps to Smart site");
   assert.deepEqual(parseV2Hash("#video", FEED_ORDER), { kind: "ai" }, "so does the former video hash");
   assert.equal(parseV2Hash("", FEED_ORDER), null, "no hash means nothing open");
 });
@@ -67,10 +67,10 @@ test("N-3: the logo and every way out of v2 keep the v2 context", () => {
   assert.doesNotMatch(exp, /<Link href=\{prefix\} className="v2-logo"/);
   // Top bar, phone bar and sheet footer: enquiry for the focused card, demo for the focused card, both with context.
   // Enquiry opens as a v2 sheet from the top bar, the phone bar and the detail footer; the sample is a v2 sub-route.
-  assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar (the AI & Video view has its own onEnquire)");
+  assert.equal((exp.match(/onClick=\{\(\) => openEnquiry\(\)\}/g) ?? []).length, 2, "top bar and phone bar (the Smart site view has its own onEnquire)");
   assert.match(exp, /onAsk=\{\(\) => openEnquiry\(card\.slug\)\}/);
   assert.match(exp, /<a href=\{withCompany\(card\.sampleHref, name\)\} className="v2-btn v2-btn-primary"/);
-  // The views (AI & Video, pricing, enquiry, privacy, credits) are v2 views, never classic routes.
+  // The views (Smart site, pricing, enquiry, privacy, credits) are v2 views, never classic routes.
   // Pricing and the enquiry are in the top bar and the phone bar, not repeated under the stage.
   assert.doesNotMatch(assemble, /target: \{ kind: "pricing" \}|target: \{ kind: "enquiry"/);
   assert.match(assemble, /navPrivacy, target: \{ kind: "info", page: "privacy" \}/);

@@ -45,7 +45,8 @@ export interface V2Copy {
   langSelect: string;
   barLabel: string;
   styles: Record<StyleTag, string>;
-  ai: { title: string; tag: string; points: string[]; end: string; cta: string };
+  // Smart site view: two abilities (title + one plain sentence each), the "coming soon" tag, the boundary line and the action.
+  ai: { updates: { title: string; body: string }; assistant: { title: string; body: string }; tag: string; end: string; cta: string };
   video: { title: string; body: string; soon: string };
   legal: V2Link[];
   pricing: {

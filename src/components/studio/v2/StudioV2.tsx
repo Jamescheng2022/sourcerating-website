@@ -59,9 +59,9 @@ export function buildV2Props(locale: LocaleCode): V2Props {
     langSelect: t.langSelect,
     barLabel: ext.aSections,
     styles: Object.fromEntries(STYLE_TAGS.map((tag) => [tag, styleLabel(ext, tag)])) as V2Copy["styles"],
-    ai: { title: g.tSupport, tag: g.gAiTag, points: [g.aiP1, g.aiP2, g.aiP3], end: g.aiEnd, cta: t.dEnquire },
+    ai: { updates: { title: g.smUpT, body: g.smUpB }, assistant: { title: g.smAiT, body: g.smAiB }, tag: g.gAiTag, end: g.aiEnd, cta: t.dEnquire },
     video: { title: g.vTitle, body: g.vBody, soon: g.vSoon },
-    // AI & Video, Pricing and the enquiry are in the top bar and the phone bar; only the
+    // Smart site, Pricing and the enquiry are in the top bar and the phone bar; only the
     // small print sits under the stage. Every entry opens a view of the v2 page.
     legal: [
       { label: t.navPrivacy, target: { kind: "info", page: "privacy" } },

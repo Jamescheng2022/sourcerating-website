@@ -1,5 +1,5 @@
 // Regression tests for the v2 pricing view that outlived the move from three tiers to one
-// price configurator (the cart itself is covered by test-r24-cart-pricing.mjs): AI & Video
+// price configurator (the cart itself is covered by test-r24-cart-pricing.mjs): Smart site
 // stays free of pricing text, AI Smart Support and the demo video stay honestly labelled in
 // every locale, and the pricing styles keep working in right-to-left languages.
 // Source-level checks plus the pure helpers; no browser.
@@ -20,7 +20,7 @@ const ai = read("src/components/studio/v2/V2AiBody.tsx");
 const assemble = read("src/components/studio/v2/StudioV2.tsx");
 const css = read("src/app/studio/v2.css");
 
-test("R22-7: pricing lives in the pricing view only; AI & Video keeps AI Smart Support and the video", () => {
+test("R22-7: pricing lives in the pricing view only; Smart site keeps AI Smart Support and the video", () => {
   assert.doesNotMatch(ai, /scope\.|dict\.|cart\b|kind === "pricing"|kind === "enquiry"/);
   assert.match(ai, /copy\.ai\.tag/);
   assert.match(ai, /copy\.video\.soon/);

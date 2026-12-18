@@ -141,7 +141,7 @@ test("R27-10: core behaviour is intact: $890 base, 13 languages, four-item sampl
   assert.match(demo, /V2SampleDock/);
   assert.match(dock, /data-sample-dock/);
   assert.match(dock, /className="v2-dock-enquire"/);
-  assert.match(studioCss, /\.v2-dock\{position:fixed;inset-inline-end:20px;bottom:20px/, "bottom-end corner, bottom-left in RTL");
+  assert.match(studioCss, /\.v2-dock\{position:fixed;inset-inline-end:10px;top:calc\(env\(safe-area-inset-top\) \+ 4px\)/, "top-end corner, top-left in RTL");
   for (const f of ["functions/api/domains"]) assert.ok(existsSync(new URL(f, root)), `${f} still present`);
   assert.ok(pkg.scripts["test:studio"].includes("test-r27-brand-identity.mjs"), "this file runs in test:studio");
 });

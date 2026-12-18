@@ -41,10 +41,13 @@ export function V2SampleEnquire({ href, className, children }: { href: string; c
 }
 
 /**
- * The one Studio control on a full sample page: a floating pill in the bottom-end corner (bottom-left
- * in right-to-left languages) with the way back to the template deck and the blue Enquire action.
- * It is not part of the sample's own navigation, so the template keeps its four-item menu. Both links
- * keep the template and carry the company name (the session value and `?company=` in the link).
+ * The one Studio control on a full sample page: a slim floating pill in the top-end corner (top-left in
+ * right-to-left languages) with the way back to the template deck and the blue Enquire action. At the top of
+ * the page it sits level with the dark DEMO strip, which leaves room for it, so it never covers the sample's
+ * own header; while scrolling it stays in the corner. The bottom-end corner belongs to the AI assistant
+ * button (SiteAssistantSlot). It is not part of the sample's own navigation, so the template keeps its
+ * four-item menu. Both links keep the template and carry the company name (the session value and
+ * `?company=` in the link).
  */
 export function V2SampleDock({
   locale,
@@ -69,11 +72,11 @@ export function V2SampleDock({
   return (
     <div className="v2-dock" data-tone={tone} dir={localeDir(locale)} role="group" aria-label={groupLabel} data-sample-dock="">
       <a href={withCompany(v2ReturnHref(locale, slug, SLUGS), company)} className="v2-dock-back" aria-label={backAriaLabel} data-v2-return="">
-        <ArrowLeft size={18} aria-hidden="true" className="ab-flip" />
+        <ArrowLeft size={14} aria-hidden="true" className="ab-flip" />
         <span>{backLabel}</span>
       </a>
       <a href={withCompany(enquireHref, company)} className="v2-dock-enquire" data-sample-enquire="">
-        <Send size={17} aria-hidden="true" className="ab-flip" />
+        <Send size={13} aria-hidden="true" className="ab-flip" />
         <span>{enquireLabel}</span>
       </a>
     </div>

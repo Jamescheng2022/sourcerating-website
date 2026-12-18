@@ -20,7 +20,7 @@ import { V2Pricing } from "./V2Pricing";
 import { V2Sheet } from "./V2Sheet";
 import { useDeck } from "./useDeck";
 
-// What is open on top of the deck: a template, or one of the views (AI & Video,
+// What is open on top of the deck: a template, or one of the views (Smart site,
 // pricing, enquiry, privacy / photo credits). All of them are sheets of this one
 // page, driven by the address bar's hash.
 type Sheet = V2Target | null;
@@ -47,8 +47,8 @@ function readStored(): string {
 // An independent, app-style way into the Studio templates. One full-height
 // stage: a swipeable deck of template cards. A tap opens a template as a
 // full-screen sheet with its working calculator, so the card is the one way in
-// (no separate Open button). There is no menu: AI & Video, Pricing, the language and
-// Enquire are the four actions, in the top bar and in the phone bar. AI & Video holds
+// (no separate Open button). There is no menu: Smart site, Pricing, the language and
+// Enquire are the four actions, in the top bar and in the phone bar. Smart site holds
 // the walkthrough video and AI Smart Support, Pricing holds the scope, extras and
 // payment terms, and these, the enquiry and the privacy / credits pages (small links
 // under the stage) are sheets of the same page. Nothing in here links to a classic

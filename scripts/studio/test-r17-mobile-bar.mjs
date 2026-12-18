@@ -20,7 +20,7 @@ test("R17-1: AI Smart Support is labelled 'coming soon' in every locale, without
   assert.match(en.gC2b, /Not open yet/);
   assert.equal(en.gS2, `${en.tSupport}, coming soon`);
   const internal = /demo stage|agreed in writing|once built|planned,? not live|in production|SOW|Sermuna/i;
-  for (const k of ["gAiTag", "gC2b", "gS2", "aiP1", "aiP2", "aiP3", "aiEnd", "vSoon"]) assert.doesNotMatch(en[k], internal, `en.${k} has no internal wording`);
+  for (const k of ["gAiTag", "gC2b", "gS2", "smUpT", "smUpB", "smAiT", "smAiB", "aiEnd", "vSoon"]) assert.doesNotMatch(en[k], internal, `en.${k} has no internal wording`);
   assert.doesNotMatch(en.vBody, new RegExp(en.tSupport), "the video blurb does not promise an AI walkthrough");
   const scripts = { zh: /[一-鿿]/, ar: /[؀-ۿ]/, fa: /[؀-ۿ]/, ur: /[؀-ۿ]/, ru: /[Ѐ-ӿ]/, th: /[฀-๿]/ };
   for (const code of LOCALE_CODES) {

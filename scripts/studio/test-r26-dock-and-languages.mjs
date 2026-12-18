@@ -2,8 +2,9 @@
 //  1. the $890 website includes local language + English, with Chinese free at launch (2-3 languages);
 //     the add-on is "more languages", priced $120 / $150, in all 13 languages and in the English mail,
 //  2. the v2 full sample keeps the template's own four-item menu (Home / Products / Services / Contact);
-//     Studio and Enquire live in one floating dock in the bottom-end corner (bottom-left in Arabic),
-//     above the phone bar, and both links keep the template and the company name.
+//     Studio and Enquire live in one slim floating pill in the top-end corner (top-left in Arabic),
+//     level with the DEMO strip (R28 moved it from the bottom corner, which now holds the AI button),
+//     and both links keep the template and the company name.
 // Source-level checks plus the pure helpers; the live visual check is in the release run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -110,26 +111,27 @@ test("R26-6: one dock holds the Studio return and the blue Enquire, both keeping
   assert.equal(demo.match(/enquire-|kind: "enquiry"/g)?.length, 1, "one source for the enquiry link");
 });
 
-test("R26-7: dock CSS: corner pill, mirrored in RTL, above the phone bar, never over the footer", () => {
+test("R26-7: dock CSS: slim top-end pill, mirrored in RTL, level with the DEMO strip, never over the footer", () => {
   const at = css.indexOf(".v2-dock{");
   assert.ok(at >= 0);
   const base = css.slice(at, css.indexOf("}", at));
   assert.match(base, /position:fixed/);
-  assert.match(base, /inset-inline-end:20px/, "bottom-end: right in LTR, left in RTL");
-  assert.match(base, /bottom:20px/);
+  assert.match(base, /inset-inline-end:10px/, "top-end: right in LTR, left in RTL");
+  assert.match(base, /top:calc\(env\(safe-area-inset-top\) \+ 4px\)/);
+  assert.doesNotMatch(base, /bottom:/, "no longer a bottom-corner dock");
+  assert.match(base, /height:34px/, "slim: about 32-34px");
   assert.match(base, /border-radius:99px/);
   assert.match(base, /backdrop-filter/);
   assert.doesNotMatch(css.slice(at, css.indexOf(".has-dock>footer", at)), /\bright:|\bleft:/, "logical properties only, so RTL mirrors");
   assert.match(css, /\.v2-dock\[data-tone="light"\]\{[^}]*rgba\(24,32,42/, "graphite frosted pill on light templates");
   assert.match(css, /\.v2-dock\[data-tone="dark"\]\{[^}]*rgba\(246,244,239/, "daylight frosted pill on dark templates");
   assert.match(css, /\.v2-dock a\.v2-dock-enquire\{background:#1d5fd6/, "Enquire is the brand cobalt");
-  assert.match(css, /min-height:44px/, "touch targets");
-  assert.match(css, /@media\(max-width:768px\)\{\s*\.v2-dock\{bottom:calc\(var\(--demo-nav-h\) \+ 12px \+ env\(safe-area-inset-bottom\)\)\}/, "above the four-item bar on phones and tablets");
+  assert.match(css, /\.v2-dock a::before\{[^}]*inset:-6px/, "the hit area is larger than the slim pill");
   assert.match(css, /\.ws-page\{--demo-nav-h:66px\}/);
   assert.match(css, /\.mx-glass\{--demo-nav-h:76px\}/, "the floating glass bar is taller");
-  assert.match(css, /\.has-ab\.has-dock>footer\{padding-bottom:calc\(var\(--demo-nav-h\) \+ 76px/, "the dock never hides footer text");
-  assert.ok(css.indexOf(".v2-dock{") < css.indexOf(".ab{display:none}"), "dock rules sit before the phone-bar block, whose z-index (70) it exceeds");
-  assert.match(base, /z-index:75/);
+  assert.match(css, /\.has-ab\.has-dock>footer\{padding-bottom:calc\(var\(--demo-nav-h\) \+ 84px/, "the AI button never hides footer text");
+  assert.ok(css.indexOf(".v2-dock{") < css.indexOf(".ab{display:none}"), "dock rules sit before the phone-bar block");
+  assert.match(base, /z-index:76/);
 });
 
 test("R26-8: the dock labels exist in all 13 languages", () => {

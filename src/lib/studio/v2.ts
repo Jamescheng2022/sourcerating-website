@@ -7,11 +7,12 @@ export function v2Path(locale: string): string {
   return `/studio/${locale}/${V2_SEGMENT}`;
 }
 
-// The AI & Video view: the walkthrough video and what AI Smart Support will do for a
-// buyer. It has its own entry in the top bar and the phone bar (there is no menu).
-// Older links to the former menu drawer, or to its video / AI sections, land here.
+// The Smart site view (named "AI & Video" before): the walkthrough video and the two living-website
+// abilities, Updates and AI Smart Support. It has its own entry in the top bar and the phone bar
+// (there is no menu). `#ai` stays the canonical hash so every old link keeps working; `#smart-site`
+// and the older links to the former menu drawer, or to its video / AI sections, land here too.
 export const V2_AI = "ai";
-export const V2_AI_ALIASES = ["menu", "video", "ai-support"] as const;
+export const V2_AI_ALIASES = ["smart-site", "smart", "menu", "video", "ai-support"] as const;
 
 // Secondary pages that used to be classic long pages. In v2 they are views of the
 // same page: the privacy notice and the photo credits.
@@ -36,7 +37,7 @@ export type V2Target =
 
 /**
  * Maps a location hash to what should be open:
- * `#ai` (and the older `#menu`, `#video`, `#ai-support`) -> the AI & Video view,
+ * `#ai` (and `#smart-site`, `#smart`, the older `#menu`, `#video`, `#ai-support`) -> the Smart site view,
  * `#try-<slug>` -> that template's detail sheet, `#pricing` (and the older `#scope`) -> pricing,
  * `#enquire` / `#enquire-<slug>` -> the enquiry view (for that template),
  * `#privacy` / `#credits` -> the information views. Anything else is ignored.
