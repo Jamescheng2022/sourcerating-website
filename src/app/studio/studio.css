@@ -889,4 +889,4 @@ body:has(.id-dialog[open]){overflow:hidden}
 .mx h1:has(>wbr){word-break:keep-all}
 @media(max-width:460px){.has-dock .dc-exit{padding:42px 12px 6px;min-height:0}.has-dock .dc-exit>span{font-size:11px;letter-spacing:0}}
 
-@media(max-width:768px){.has-dock .ab{padding-inline-end:64px}.has-dock .sa-slot{bottom:calc(12px + env(safe-area-inset-bottom));inset-inline-end:10px}.has-dock .sa-slot[data-position="bottom-start"]{inset-inline-end:auto;inset-inline-start:10px}.has-dock .sa-fab{width:44px;height:44px}.has-dock>footer,.has-ab.has-dock>footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}
+@media(max-width:768px){.has-dock .sa-slot{position:fixed;bottom:calc(var(--demo-nav-h) + 12px + env(safe-area-inset-bottom));inset-inline-end:10px}.has-dock .sa-slot[data-position="bottom-start"]{inset-inline-end:auto;inset-inline-start:10px}.has-dock .sa-fab{width:44px;height:44px}.has-dock>footer,.has-ab.has-dock>footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}

@@ -403,4 +403,4 @@ html.v2-lock{overflow:hidden}
 
 .v2-bar ul{background:rgba(253,252,249,.97)}
 
-@media(max-width:699px){.v2-bar::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,transparent,#f6f4ef 30%);pointer-events:none}}
+@media(max-width:699px){.v2-bar::before{content:"";position:absolute;inset:-28px 0 0;z-index:-1;background:linear-gradient(to bottom,transparent,#f6f4ef 35%,#f6f4ef 100%);pointer-events:none}}
