@@ -51,9 +51,10 @@ export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts:
         {!matches.length && <p>No matching articles. <Link href="/blog">See all articles</Link></p>}
         {pages > 1 && (
           <nav aria-label="Article pages" className="editorial-pager">
-            {current > 1 && <Link href={feedHref({ ...filter, page: current - 1 })} rel="prev">Previous</Link>}
+            {/* Plain links: a full load starts the new page at the top, for keyboard users too. */}
+            {current > 1 && <a href={feedHref({ ...filter, page: current - 1 })} rel="prev">Previous</a>}
             <span>Page {current} of {pages}</span>
-            {current < pages && <Link href={feedHref({ ...filter, page: current + 1 })} rel="next">Next</Link>}
+            {current < pages && <a href={feedHref({ ...filter, page: current + 1 })} rel="next">Next</a>}
           </nav>
         )}
       </section>

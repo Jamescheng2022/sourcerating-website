@@ -20,6 +20,8 @@
 .editorial-card img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:6px;margin-bottom:12px}
 .editorial-card>div>a{display:block}
 .editorial-card a:focus-visible,.editorial-pager a:focus-visible{outline:2px solid #23684f;outline-offset:2px}
+/* The embedded signup form removes its own focus ring. */
+.editorial-newsletter input:focus-visible,.editorial-newsletter button:focus-visible{outline:2px solid #23684f!important;outline-offset:2px!important}
 .editorial-category{font-size:10px;color:#23684f;text-transform:uppercase;letter-spacing:1.1px;font-weight:750}
 .editorial-card h2{font:700 19px/1.3 Georgia,serif;color:#1c2824;letter-spacing:-.3px;margin:6px 0 8px}
 .editorial-card p{font-size:13px;line-height:1.65;color:#56675e;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

@@ -6,7 +6,7 @@
 // assets in cloudflare/staging/out/build-meta.json, which
 // deploy-worker.mjs verifies before and after deploying.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPreviewIsolation, auditPreviewIsolation } from "./preview-isolation.mjs";
@@ -125,6 +125,31 @@ if (manualIntake) {
 rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(exportDir, targetDir, { recursive: true });
+
+if (site) {
+  // Next on Windows writes its route-prefetch files as folders
+  // (__next.blog/__PAGE__.txt) but the browser asks for __next.blog.__PAGE__.txt.
+  const flatten = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = join(dir, entry.name);
+      if (!entry.name.startsWith("__next.")) {
+        flatten(full);
+        continue;
+      }
+      const move = (from, name) => {
+        for (const child of readdirSync(from, { withFileTypes: true })) {
+          if (child.isDirectory()) move(join(from, child.name), `${name}.${child.name}`);
+          else renameSync(join(from, child.name), join(dir, `${name}.${child.name}`));
+        }
+      };
+      move(full, entry.name);
+      rmSync(full, { recursive: true, force: true });
+    }
+  };
+  flatten(targetDir);
+  writeFileSync(join(targetDir, "_redirects"), "/favicon.ico /brand/source-rating-mark.svg 302\n", "utf8");
+}
 
 // The export contains the whole marketing site. Keep every copy of it out of
 // search engines and drop the production-only crawler files, then prove it.
