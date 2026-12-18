@@ -1,4 +1,5 @@
-// Demo walkthrough video slot. While this is null the landing page shows a
+// Demo walkthrough video slot (English narration, burned-in subtitles, about 60 s).
+// While this is null the landing page shows a
 // quiet placeholder (no network request, no external link). To publish the
 // video, put the files under public/studio-video/ and set, for example:
 //   { src: "/studio-video/walkthrough.mp4", type: "video/mp4", poster: "/studio-video/walkthrough.jpg" }
@@ -10,4 +11,8 @@ export interface DemoVideo {
   poster?: string;
 }
 
-export const DEMO_VIDEO: DemoVideo | null = null;
+export const DEMO_VIDEO: DemoVideo | null = {
+  src: "/studio-video/sr-studio-promo-en.mp4",
+  type: "video/mp4",
+  poster: "/studio-video/sr-studio-promo-en.jpg",
+};
