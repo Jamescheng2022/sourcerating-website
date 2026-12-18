@@ -21,7 +21,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const page = library ? normalizeFeedPage(params.page, feedPageCount(blogPosts.length)) : 1;
   return {
     ...generatePageMetadata({title:"SR Insight: procurement articles",description:"Independent reporting and practical perspectives on industrial sourcing, quality, logistics and global procurement.",path:feedHref({ page })}),
-    robots: { index: library, follow: true },
+    robots: { index: !STATIC_EXPORT && library, follow: !STATIC_EXPORT },
   };
 }
 

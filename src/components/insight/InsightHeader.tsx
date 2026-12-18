@@ -22,8 +22,7 @@ export function InsightHeader() {
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/">SR Studio</a>
         </nav>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="ins-btn" href="/">SR Studio <span aria-hidden="true">↗</span></a>
+
       </div>
     </header>
   );

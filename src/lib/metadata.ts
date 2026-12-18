@@ -50,7 +50,7 @@ export function generatePageMetadata({
       description,
       images: [typeof ogImage === "string" ? ogImage : image],
     },
-    robots: noIndex
+    robots: (noIndex || STUDIO_PREVIEW_BUILD)
       ? { index: false, follow: false }
       : { index: true, follow: true },
   };

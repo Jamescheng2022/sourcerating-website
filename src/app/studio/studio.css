@@ -887,3 +887,9 @@ body:has(.id-dialog[open]){overflow:hidden}
 .mx p:not(.mx-kick):not(.mx-upd-line){text-wrap:pretty}
 /* Chinese taglines wrap only between the marked phrases (lib/studio/tagline-breaks.ts). */
 .mx h1:has(>wbr){word-break:keep-all}
+@media(max-width:768px){
+  .has-dock .ab{padding-inline-end:64px}
+  .has-dock .sa-slot{bottom:calc(12px + env(safe-area-inset-bottom));inset-inline-end:10px;inset-inline-start:auto}
+  .has-dock .sa-fab{width:44px;height:44px}
+  .has-dock .sa-slot[data-position="bottom-start"]{inset-inline-end:10px;inset-inline-start:auto}
+}

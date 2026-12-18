@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     icon: [{ url: "/brand/sr-studio-mark.svg", type: "image/svg+xml" }],
     apple: [{ url: "/brand/sr-apple-touch-icon.png", sizes: "180x180" }],
   },
-  robots: { index: true, follow: true },
+  robots: { index: process.env.STUDIO_STATIC_EXPORT !== "true", follow: process.env.STUDIO_STATIC_EXPORT !== "true" },
   openGraph: { type: "website", locale: siteConfig.locale, url: siteConfig.url, siteName: siteConfig.name, title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: [{ url: "/brand/og-default.png", width: 1200, height: 630, alt: siteConfig.name }] },
   twitter: { card: "summary_large_image", title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: ["/brand/og-default.png"] },
 };
