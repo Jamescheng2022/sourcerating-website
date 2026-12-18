@@ -372,6 +372,13 @@ html.v2-lock{overflow:hidden}
   .v2-menu[open]{animation-name:v2-slide}
   .v2-view-wide{width:min(640px,100vw);max-width:none}
 }
+/* A small desktop: the channel switch and four actions share one line, so the actions go compact.
+   The switch itself stays where SR Insight has it. */
+@media(min-width:1024px) and (max-width:1199px){
+  .v2-top-actions{gap:6px}
+  .v2-top-actions .v2-btn,.v2-top-actions .st-lang-btn{padding-inline:12px;font-size:14px;line-height:1.2}
+  .v2-top-actions .v2-btn>svg{display:none}
+}
 /* A short landscape screen (a phone on its side): the sheet takes the whole screen and the page header shrinks. */
 @media(max-height:500px) and (orientation:landscape){
   .v2-detail{width:100%;max-width:none;max-height:100vh;max-height:100dvh;margin:auto 0 0;box-shadow:none}
