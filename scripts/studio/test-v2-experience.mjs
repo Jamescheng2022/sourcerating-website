@@ -349,3 +349,26 @@ test("WhatsApp sits beside email, and the privacy view discloses it and names th
     assert.match(getDict(code).privCollect, /WhatsApp/, `${code} collection sentence names WhatsApp`);
   }
 });
+
+test("the promo video is served in byte ranges, which iPhone Safari needs", async () => {
+  const { serveWithRanges } = await import("../../src/lib/studio/byte-range.ts");
+  const asset = async () => new Response("0123456789", { headers: { "Content-Type": "video/mp4" } });
+  const get = (range, method = "GET") => serveWithRanges(new Request("https://x.test/studio-video/a.mp4", { method, headers: range ? { Range: range } : {} }), asset);
+  for (const [range, status, contentRange, text] of [
+    ["bytes=0-1", 206, "bytes 0-1/10", "01"],
+    ["bytes=7-", 206, "bytes 7-9/10", "789"],
+    ["bytes=-3", 206, "bytes 7-9/10", "789"],
+    ["bytes=8-99", 206, "bytes 8-9/10", "89"],
+    [null, 200, null, "0123456789"],
+    ["bytes=0-1,3-4", 200, null, "0123456789"],
+    ["bytes=10-", 416, "bytes */10", ""],
+  ]) {
+    const res = await get(range);
+    assert.equal(res.status, status, `${range}`);
+    assert.equal(res.headers.get("Content-Range"), contentRange, `${range}`);
+    assert.equal(await res.text(), text, `${range}`);
+    assert.equal(res.headers.get("Accept-Ranges"), "bytes");
+    assert.match(res.headers.get("X-Robots-Tag"), /noindex/);
+  }
+  assert.equal((await get(null, "POST")).status, 405);
+});
