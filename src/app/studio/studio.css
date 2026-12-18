@@ -123,6 +123,8 @@
 .v2-dock a.v2-dock-back:hover{background:rgba(127,142,163,.2)}
 /* The DEMO strip keeps clear of the pill: same height as the pill's row, and room reserved on the end side. */
 .has-dock .dc-exit{min-height:42px;padding-block:6px;padding-inline-end:210px}
+/* A narrow strip breaks at spaces and evens its lines, so no single character is left on a line of its own. */
+.has-dock .dc-exit>span{text-wrap:balance;word-break:keep-all}
 .has-dock>footer{padding-bottom:92px}
 /* AI assistant button (SiteAssistantSlot): bottom-end corner, above the four-item bar on phones and tablets. */
 .sa-slot{position:fixed;inset-inline-end:20px;bottom:20px;z-index:75;font-family:Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:14px;line-height:1.4;color:#18202a;text-transform:none;letter-spacing:0}
