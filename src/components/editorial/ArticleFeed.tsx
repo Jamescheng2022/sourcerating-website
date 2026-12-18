@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
-import type { BlogPost } from "@/data/blog";
+import type { FeedPost } from "@/lib/feed-post";
 import { articleTopics } from "@/lib/topics";
 import { normalizeArticleFeedParams, type QueryValue } from "@/lib/article-feed-params";
-export function ArticleFeed({ posts, topic = "All", query = "" }: { posts: BlogPost[]; topic?:QueryValue; query?:QueryValue }) {
+export function ArticleFeed({ posts, topic = "All", query = "" }: { posts: FeedPost[]; topic?:QueryValue; query?:QueryValue }) {
  const normalized=normalizeArticleFeedParams({topic,q:query});
  const filter={topic:normalized.topic,q:normalized.query};
  const articles=posts.filter(p=>(filter.topic==="All"||articleTopics(p.slug,p.category).includes(filter.topic)) && `${p.title} ${p.excerpt} ${articleTopics(p.slug,p.category).join(" ")}`.toLowerCase().includes(filter.q.toLowerCase()));

@@ -8,5 +8,6 @@ next-env.d.ts
 .vercel
 data/studio-jobs/
 cloudflare/staging/out/
+cloudflare/site-preview/out/
 cloudflare/staging/.wrangler/
 **/.wrangler/

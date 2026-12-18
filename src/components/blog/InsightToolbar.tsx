@@ -9,7 +9,7 @@ export function InsightToolbar({ query, topic }: { query: string; topic: string 
         <p className="insight-title">SR Insight</p>
         <form action="/blog" role="search">
           <label htmlFor="site-search" className="sr-only">Search articles</label>
-          <input id="site-search" name="q" type="search" defaultValue={query} placeholder="Search procurement topics…" />
+          <input key={query} id="site-search" name="q" type="search" defaultValue={query} placeholder="Search procurement topics…" />
           <button type="submit" aria-label="Search articles">Search</button>
         </form>
       </div>
