@@ -174,6 +174,8 @@ try {
     assert.equal(await evaluate('(()=>{let n=0;for(let x=document.querySelector(".editorial-newsletter").previousElementSibling;x;x=x.previousElementSibling)if(x.matches("article.editorial-card"))n++;return n})()'),4);
     probe('actual Next library: single newsletter after the lead and first row');
     const articlePath='/blog/calibration-sticker-measurement-tolerance';
+    // It is past page 1 of the library, so search for it like a reader would.
+    await send('Page.navigate',{url:originArg+'/blog?q=gauge+is+calibrated'});await until(ready+` && !!document.querySelector('a[href="${articlePath}"]')`,'article found by search',10000);
     await evaluate(`document.querySelector('a[href="${articlePath}"]').click()`);
     await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'client article navigation',10000);
     assert.equal(await evaluate('document.querySelector(".editorial-newsletter").previousElementSibling.tagName'),'ASIDE');
