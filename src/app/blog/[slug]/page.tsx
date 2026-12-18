@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
+import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
+import { StudioBanner } from "@/components/insight/StudioBanner";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -30,17 +32,12 @@ export function generateStaticParams() {
   return blogPosts.map((post) => ({ slug: post.slug }));
 }
 
-const decisionStyles = {
-  PROCEED: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  HOLD: "border-amber-200 bg-amber-50 text-amber-950",
-  REJECT: "border-red-200 bg-red-50 text-red-950",
-};
+const longDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
   const post = getBlogPost(slug);
   if (!post) notFound();
-  const isEditorial = true;
   // Exact content revision evidence for publishing readback. The digest covers
   // URLs, table headers/cells, captions and every other serialized post field.
   const publicationSha256 = createHash("sha256").update(JSON.stringify(post)).digest("hex");
@@ -90,237 +87,226 @@ export default async function BlogPostPage({ params }: PageProps) {
       }
     : null;
 
+  const url = `${siteConfig.url}/blog/${post.slug}`;
+  const cover = post.coverImage;
+
   return (
-    <article data-publication-sha256={publicationSha256} className={isEditorial ? "bg-[#fcfcf9] pb-16 pt-8" : "bg-white pb-16 pt-8"}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
-      <div className={isEditorial ? "mx-auto max-w-[760px] px-5 sm:px-7 lg:px-8" : "mx-auto max-w-4xl px-4 sm:px-6 lg:px-8"}>
-        <Link href="/blog" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-900">
-          <ArrowLeft className="h-4 w-4" />
-          All articles
-        </Link>
-        <p className="text-sm font-semibold uppercase text-brand-700">{post.category}</p>
-        <h1 className={isEditorial ? "mt-4 font-serif text-[31px] font-normal leading-[1.1] tracking-[-0.035em] text-slate-950 sm:text-[43px]" : "mt-3 text-4xl font-bold text-gray-950 sm:text-5xl"}>{post.title}</h1>
-        <p className={isEditorial ? "mt-6 text-[19px] leading-[1.65] text-slate-600 sm:text-[21px]" : "mt-5 text-lg leading-8 text-gray-600"}>{post.excerpt}</p>
-        <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
-          <span>By <Link href="/about" className="font-semibold text-gray-800 hover:text-brand-700">James Cheng</Link></span>
-          <time dateTime={post.date}>Published {new Date(`${post.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</time>
-          {post.dateModified && post.dateModified !== post.date ? (
-            <time dateTime={post.dateModified}>Updated {new Date(`${post.dateModified}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</time>
-          ) : null}
-          <span>{post.readTime}</span><ArticleViews slug={post.slug} publishedAt={post.date}/>
-        </div>
-
-        {post.coverImage ? (
-          <figure className={isEditorial && post.coverImage.mobileSrc ? "mt-11 2xl:relative 2xl:left-1/2 2xl:w-[min(92vw,1400px)] 2xl:-translate-x-1/2" : isEditorial ? "mt-11" : "mt-10"}>
-            {post.coverImage.mobileSrc ? (
-              <Image
-                src={post.coverImage.mobileSrc}
-                alt={post.coverImage.alt}
-                width={post.coverImage.mobileWidth ?? 720}
-                height={post.coverImage.mobileHeight ?? 1180}
-                sizes="(max-width: 1535px) 100vw, 0px"
-                className="block h-auto w-full rounded-md border border-stone-200 2xl:hidden"
-              />
-            ) : null}
-            <Image
-              src={post.coverImage.src}
-              alt={post.coverImage.alt}
-              width={post.coverImage.width}
-              height={post.coverImage.height}
-              sizes="(max-width: 896px) 100vw, 832px"
-              priority
-              className={post.coverImage.mobileSrc ? "hidden h-auto w-full rounded-md border border-gray-200 2xl:block" : "h-auto w-full rounded-md border border-gray-200"}
-            />
-            <figcaption className={isEditorial ? "mx-auto mt-3 max-w-[760px] text-sm leading-6 text-gray-500" : "mt-3 text-sm leading-6 text-gray-500"}>{post.coverImage.caption.includes("](") ? <InlineText text={post.coverImage.caption} editorial={isEditorial} /> : post.coverImage.caption}</figcaption>
-          </figure>
-        ) : null}
-
-        {post.directAnswer ? (
-          <section className="mt-10 border-l-4 border-brand-700 bg-[#f4f6f4] p-6 sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">Direct answer</p>
-            <p className="mt-3 text-lg font-medium leading-8 text-gray-900">{post.directAnswer}</p>
-          </section>
-        ) : null}
-
-        {post.keyTakeaways ? (
-          <section className="mt-10 rounded-md border border-gray-200 p-6 sm:p-8">
-            <h2 className="text-2xl font-bold text-gray-950">{post.keyTakeawaysHeading ?? "What to verify before the deposit"}</h2>
-            <ul className="mt-5 space-y-3">
-              {post.keyTakeaways.map((item) => (
-                <li key={item} className="flex gap-3 leading-7 text-gray-700">
-                  <Check className="mt-1 h-5 w-5 shrink-0 text-brand-700" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {post.evidenceChain ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">Evidence map</p>
-            <h2 className="mt-3 text-3xl font-bold text-gray-950">{post.evidenceChainHeading ?? "The required evidence chain"}</h2>
-            <p className="mt-4 max-w-3xl leading-7 text-gray-700">
-              Each gate must connect to the records before and after it. A complete-looking document at one stage cannot repair a missing link elsewhere.
-            </p>
-            <div className="mt-7 space-y-4 md:hidden">
-              {post.evidenceChain.map((row) => (
-                <div key={row.gate} className="border border-gray-200 p-5">
-                  <h3 className="font-bold text-gray-950">{row.gate}</h3>
-                  <p className="mt-3 text-sm leading-6 text-gray-700">{row.evidence}</p>
-                  <p className="mt-4 border-l-2 border-brand-600 pl-3 text-sm leading-6 text-gray-600">{row.requiredMatch}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-7 hidden overflow-hidden border border-gray-200 md:block">
-              <table className="w-full table-fixed border-collapse text-left">
-                <thead className="bg-[#f4f6f4] text-sm text-gray-900">
-                  <tr>
-                    <th className="w-[22%] border-b border-gray-200 p-4 font-bold">Gate</th>
-                    <th className="w-[39%] border-b border-l border-gray-200 p-4 font-bold">Evidence to collect</th>
-                    <th className="w-[39%] border-b border-l border-gray-200 p-4 font-bold">Required match</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {post.evidenceChain.map((row) => (
-                    <tr key={row.gate} className="align-top">
-                      <th scope="row" className="border-b border-gray-200 p-4 text-sm font-bold leading-6 text-gray-950 last:border-b-0">{row.gate}</th>
-                      <td className="border-b border-l border-gray-200 p-4 text-sm leading-6 text-gray-700 last:border-b-0">{row.evidence}</td>
-                      <td className="border-b border-l border-gray-200 p-4 text-sm leading-6 text-gray-700 last:border-b-0">{row.requiredMatch}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ) : null}
-
-        {post.articleBody ? (isEditorial ? <ArticleBody blocks={post.articleBody} editorial /> : <ArticleBody blocks={post.articleBody} />) : null}
-
-        {post.sections.length > 0 ? <div className="mt-12 space-y-12 border-t border-gray-200 pt-12">
-          {post.sections.map((section, sectionIndex) => (
-            <section key={section.heading}>
-              <h2 className="text-2xl font-bold text-gray-950">{section.heading}</h2>
-              <p className="mt-4 leading-8 text-gray-700">{section.body}</p>
-              {section.bullets ? (
-                <ul className="mt-5 space-y-3 border-l border-gray-200 pl-5">
-                  {section.bullets.map((item) => <li key={item} className="leading-7 text-gray-700">{item}</li>)}
-                </ul>
-              ) : null}
-              {section.callout ? (
-                <div className={`mt-6 border p-5 ${section.callout.tone === "warning" ? "border-amber-200 bg-amber-50" : section.callout.tone === "positive" ? "border-emerald-200 bg-emerald-50" : "border-gray-200 bg-gray-50"}`}>
-                  <p className="font-bold text-gray-950">{section.callout.label}</p>
-                  <p className="mt-2 text-sm leading-7 text-gray-700">{section.callout.text}</p>
-                </div>
-              ) : null}
-              {post.photoSections?.filter(photo=>photo.after===sectionIndex).map(photo=><figure key={photo.src} className="my-8"><Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width:800px) 100vw, 760px" className="h-auto w-full rounded-md"/><figcaption className="mt-3 text-xs leading-6 text-gray-500"><InlineText text={photo.caption} editorial/></figcaption></figure>)}
-            </section>
-          ))}
-        </div> : null}
-
-        {post.checklist ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">Evidence checklist</p>
-            <h2 className="mt-3 text-3xl font-bold text-gray-950">{post.checklistHeading ?? "The minimum deposit-release file"}</h2>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
-              {post.checklist.map((group) => (
-                <div key={group.category} className="border border-gray-200 p-5">
-                  <h3 className="font-bold text-gray-950">{group.category}</h3>
-                  <ul className="mt-3 space-y-2">
-                    {group.evidence.map((item) => <li key={item} className="text-sm leading-6 text-gray-600">— {item}</li>)}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {post.decisionMatrix ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">Decision rule</p>
-            <h2 className="mt-3 text-3xl font-bold text-gray-950">Proceed, hold, or reject</h2>
-            <div className="mt-7 space-y-4">
-              {post.decisionMatrix.map((row) => (
-                <div key={row.decision} className={`border p-5 sm:grid sm:grid-cols-[7rem_1fr] sm:gap-5 ${decisionStyles[row.decision]}`}>
-                  <div className="flex items-center gap-2 font-black tracking-wide"><ShieldAlert className="h-5 w-5" />{row.decision}</div>
-                  <div>
-                    <p className="mt-3 font-medium leading-7 sm:mt-0">{row.signal}</p>
-                    <p className="mt-2 text-sm leading-6 opacity-80">{row.response}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {post.faqs ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">Buyer questions</p>
-            <h2 className="mt-3 text-3xl font-bold text-gray-950">Frequently asked questions</h2>
-            <div className="mt-7 divide-y divide-gray-200 border-y border-gray-200">
-              {post.faqs.map((faq) => (
-                <div key={faq.question} className="py-6">
-                  <h3 className="text-lg font-bold text-gray-950">{faq.question}</h3>
-                  <p className="mt-3 leading-7 text-gray-700">{faq.answer}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {post.references ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">{isEditorial ? "Reading notes" : "Standards context"}</p>
-            <h2 className={isEditorial ? "mt-3 font-serif text-[32px] font-normal text-slate-950" : "mt-3 text-3xl font-bold text-gray-950"}>{post.referencesHeading ?? "Official references for the project audit brief"}</h2>
-            <p className="mt-4 max-w-3xl leading-7 text-gray-700">
-              {post.referencesIntro ?? "These sources help define the audit questions, but the contract, approved drawings, project specification, destination rules, and current standard editions remain controlling."}
-            </p>
-            <div className="mt-7 divide-y divide-gray-200 border-y border-gray-200">
-              {post.references.map((reference) => (
-                <div key={reference.href} className="py-5">
-                  <a href={reference.href} target="_blank" rel="noreferrer" className="font-bold text-brand-700 hover:text-brand-900">
-                    {reference.title}
-                  </a>
-                  <p className="mt-1 text-sm font-semibold text-gray-500">{reference.publisher}</p>
-                  <p className="mt-2 text-sm leading-6 text-gray-700">{reference.note}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {post.relatedLinks ? (
-          <section className="mt-14 border-t border-gray-200 pt-12">
-            <p className="text-sm font-semibold uppercase text-brand-700">Continue the decision</p>
-            <h2 className="mt-3 text-3xl font-bold text-gray-950">Related buyer guides</h2>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
-              {post.relatedLinks.map((related) => (
-                <Link key={related.href} href={related.href} className="border border-gray-200 p-5 hover:border-brand-300 hover:bg-[#fbfcfb]">
-                  <h3 className="font-bold text-gray-950">{related.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-gray-600">{related.description}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <aside className="mt-14 border-y border-gray-200 bg-[#f7f8f5] p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase text-brand-700">About the author</p>
-          <h2 className="mt-3 text-xl font-bold text-gray-950">James Cheng</h2>
-          <p className="mt-3 text-sm leading-7 text-gray-700">
-            James has over a decade of experience in international engineering procurement, global sourcing, and cross-border trade. He has worked with manufacturers, suppliers, and project teams across multiple international markets, gaining practical experience in supplier selection, commercial negotiations, and international supply chains. At SourceRating, he shares buyer-focused insights to help businesses evaluate suppliers, compare offers, manage sourcing risks, and make more informed purchasing decisions.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
-            <Link href="/about" className="text-brand-700 hover:text-brand-900">About James</Link>
-            <a href="mailto:contact@sourcerating.com" className="text-brand-700">contact@sourcerating.com</a>
-            <a href="https://www.linkedin.com/in/hcrdi/" className="text-brand-700">LinkedIn</a>
+    <div className="ins-page">
+      <ReadingProgress target="insight-article" />
+      <article id="insight-article" data-publication-sha256={publicationSha256} className="ins-article">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+        {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
+        <div className="ins-col">
+          <Link href="/blog" className="ins-back">
+            <ArrowLeft className="h-4 w-4" />
+            All articles
+          </Link>
+          <p className="ins-kicker">{post.category}</p>
+          <h1>{post.title}</h1>
+          <p className="ins-deck">{post.excerpt}</p>
+          <div className="ins-byline">
+            <span>By <Link href="/about">James Cheng</Link></span>
+            <time dateTime={post.date}>Published {longDate(post.date)}</time>
+            {post.dateModified && post.dateModified !== post.date ? <time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time> : null}
+            <span>{post.readTime}</span>
+            <ArticleViews slug={post.slug} publishedAt={post.date} />
           </div>
-        </aside>
+          <ShareBar title={post.title} url={url} />
 
+          {cover ? (
+            <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
+              {cover.mobileSrc ? (
+                <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth ?? 720} height={cover.mobileHeight ?? 1180} sizes="(max-width: 1023px) 100vw, 0px" className="h-auto w-full lg:hidden" />
+              ) : null}
+              <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority className={cover.mobileSrc ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
+              <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
+            </figure>
+          ) : null}
+
+          {post.directAnswer ? (
+            <section className="ins-block">
+              <p className="ins-kicker">Direct answer</p>
+              <p>{post.directAnswer}</p>
+            </section>
+          ) : null}
+
+          {post.keyTakeaways ? (
+            <section className="ins-block ins-wide">
+              <h2>{post.keyTakeawaysHeading ?? "What to verify before the deposit"}</h2>
+              <ul style={{ listStyle: "none", paddingLeft: 0 }}>
+                {post.keyTakeaways.map((item) => (
+                  <li key={item} className="flex gap-3">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-[#1d5fd6]" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {post.evidenceChain ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Evidence map</p>
+              <h2>{post.evidenceChainHeading ?? "The required evidence chain"}</h2>
+              <p>
+                Each gate must connect to the records before and after it. A complete-looking document at one stage cannot repair a missing link elsewhere.
+              </p>
+              <div className="ins-rows ins-evidence">
+                {post.evidenceChain.map((row) => (
+                  <div key={row.gate}>
+                    <h3>{row.gate}</h3>
+                    <p>{row.evidence}</p>
+                    <p className="ins-meta">{row.requiredMatch}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="ins-table ins-wide ins-evidence-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="w-[22%]">Gate</th>
+                      <th className="w-[39%]">Evidence to collect</th>
+                      <th className="w-[39%]">Required match</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {post.evidenceChain.map((row) => (
+                      <tr key={row.gate}>
+                        <th scope="row">{row.gate}</th>
+                        <td>{row.evidence}</td>
+                        <td>{row.requiredMatch}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
+
+          {post.articleBody ? <ArticleBody blocks={post.articleBody} /> : null}
+
+          {post.sections.length > 0 ? <div className={post.articleBody?.length ? "ins-part" : undefined}>
+            {post.sections.map((section, sectionIndex) => (
+              <section key={section.heading}>
+                <h2>{section.heading}</h2>
+                <p>{section.body}</p>
+                {section.bullets ? (
+                  <ul>
+                    {section.bullets.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                ) : null}
+                {section.callout ? (
+                  <div className="ins-decision" data-decision={section.callout.tone === "warning" ? "HOLD" : section.callout.tone === "positive" ? "PROCEED" : undefined} style={section.callout.tone === "warning" || section.callout.tone === "positive" ? undefined : { background: "#f6f4ef" }}>
+                    <p><strong>{section.callout.label}</strong></p>
+                    <p>{section.callout.text}</p>
+                  </div>
+                ) : null}
+                {post.photoSections?.filter(photo=>photo.after===sectionIndex).map(photo=><figure key={photo.src} className={photo.width > photo.height && photo.width >= 800 ? "ins-wide" : undefined}><Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width:1028px) 100vw, 980px" className="h-auto w-full"/><figcaption><InlineText text={photo.caption}/></figcaption></figure>)}
+              </section>
+            ))}
+          </div> : null}
+
+          {post.checklist ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Evidence checklist</p>
+              <h2>{post.checklistHeading ?? "The minimum deposit-release file"}</h2>
+              <div className="ins-cards">
+                {post.checklist.map((group) => (
+                  <div key={group.category}>
+                    <h3>{group.category}</h3>
+                    <ul>
+                      {group.evidence.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {post.decisionMatrix ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Decision rule</p>
+              <h2>Proceed, hold, or reject</h2>
+              {post.decisionMatrix.map((row) => (
+                <div key={row.decision} className="ins-decision" data-decision={row.decision}>
+                  <div className="flex items-center gap-2"><ShieldAlert className="h-5 w-5" /><strong>{row.decision}</strong></div>
+                  <p>{row.signal}</p>
+                  <p>{row.response}</p>
+                </div>
+              ))}
+            </section>
+          ) : null}
+
+          {post.faqs ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Buyer questions</p>
+              <h2>Frequently asked questions</h2>
+              <div className="ins-rows">
+                {post.faqs.map((faq) => (
+                  <div key={faq.question}>
+                    <h3>{faq.question}</h3>
+                    <p>{faq.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {post.references ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Reading notes</p>
+              <h2>{post.referencesHeading ?? "Official references for the project audit brief"}</h2>
+              <p>
+                {post.referencesIntro ?? "These sources help define the audit questions, but the contract, approved drawings, project specification, destination rules, and current standard editions remain controlling."}
+              </p>
+              <div className="ins-rows">
+                {post.references.map((reference) => (
+                  <div key={reference.href}>
+                    <a href={reference.href} target="_blank" rel="noreferrer" className="font-semibold text-[#1d5fd6]">
+                      {reference.title}
+                    </a>
+                    <p className="ins-meta">{reference.publisher}</p>
+                    <p>{reference.note}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {post.relatedLinks ? (
+            <section className="ins-part">
+              <p className="ins-kicker">Continue the decision</p>
+              <h2>Related buyer guides</h2>
+              <div className="ins-cards">
+                {post.relatedLinks.map((related) => (
+                  <Link key={related.href} href={related.href}>
+                    <h3>{related.title}</h3>
+                    <p>{related.description}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <aside className="ins-author">
+            <p className="ins-kicker">About the author</p>
+            <h2>James Cheng</h2>
+            <p>
+              James has over a decade of experience in international engineering procurement, global sourcing, and cross-border trade. He has worked with manufacturers, suppliers, and project teams across multiple international markets, gaining practical experience in supplier selection, commercial negotiations, and international supply chains. At SourceRating, he shares buyer-focused insights to help businesses evaluate suppliers, compare offers, manage sourcing risks, and make more informed purchasing decisions.
+            </p>
+            <div>
+              <Link href="/about">About James</Link>
+              <a href="mailto:contact@sourcerating.com">contact@sourcerating.com</a>
+              <a href="https://www.linkedin.com/in/hcrdi/">LinkedIn</a>
+            </div>
+          </aside>
+        </div>
+      </article>
+      <div className="ins-col">
         <NewsletterSignup />
       </div>
-    </article>
+      <StudioBanner />
+    </div>
   );
 }

@@ -171,14 +171,14 @@ try {
     mode='ready';
     const ready='document.querySelectorAll(".editorial-newsletter form").length===1 && !document.querySelector(".editorial-newsletter [role=status]")';
     await send('Page.navigate',{url:originArg+'/blog'});await until(ready,'library mock form',10000);
-    assert.equal(await evaluate('(()=>{let n=0;for(let x=document.querySelector(".editorial-newsletter").previousElementSibling;x;x=x.previousElementSibling)if(x.matches("article.editorial-card"))n++;return n})()'),4);
-    probe('actual Next library: single newsletter after the lead and first row');
+    assert.equal(await evaluate('[...document.querySelectorAll("article.editorial-card")].filter(x=>x.compareDocumentPosition(document.querySelector(".editorial-newsletter"))&Node.DOCUMENT_POSITION_FOLLOWING).length'),6);
+    probe('actual Next library: single newsletter after the lead and the two picture rows');
     const articlePath='/blog/calibration-sticker-measurement-tolerance';
     // It is past page 1 of the library, so search for it like a reader would.
     await send('Page.navigate',{url:originArg+'/blog?q=gauge+is+calibrated'});await until(ready+` && !!document.querySelector('a[href="${articlePath}"]')`,'article found by search',10000);
     await evaluate(`document.querySelector('a[href="${articlePath}"]').click()`);
     await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'client article navigation',10000);
-    assert.equal(await evaluate('document.querySelector(".editorial-newsletter").previousElementSibling.tagName'),'ASIDE');
+    assert.equal(await evaluate('!!(document.querySelector("article[data-publication-sha256]").compareDocumentPosition(document.querySelector(".editorial-newsletter"))===Node.DOCUMENT_POSITION_FOLLOWING)'),true);
     await evaluate('history.back()');await until(`location.pathname==='/blog' && (${ready})`,'Back navigation',10000);
     await evaluate('history.forward()');await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'Forward navigation',10000);
     const articleMetrics=await evaluate(buildGeometryScript());assert.equal(articleMetrics.scrollWidth,390);assert.equal(articleMetrics.overflowingElementsCount,0);
@@ -197,7 +197,7 @@ try {
     }
     await send('Page.navigate',{url:originArg+'/?q=calibrated'});await until(ready,'one-result feed',10000);
     assert.equal(await evaluate('document.querySelectorAll("article.editorial-card").length'),1);
-    assert.equal(await evaluate('document.querySelector(".editorial-newsletter").previousElementSibling.tagName'),'ARTICLE');
+    assert.equal(await evaluate('document.querySelector(".editorial-newsletter").previousElementSibling.matches("article.editorial-card")'),true);
     probe('one-result actual feed ends with newsletter');
     const countBefore=requests.length;
     await send('Page.navigate',{url:originArg+'/?q=zzzz-no-article-result'});

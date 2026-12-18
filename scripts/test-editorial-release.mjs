@@ -65,15 +65,14 @@ test('view labels preserve verified counts, distinguish missing/out-of-period da
     assert.match(html,/not realtime/);
   }
 
-  // For unknown slugs and a known slug published strictly AFTER snapshot.periodEnd, ArticleViews must say "Views not yet available", never "0 views"
+  // For unknown slugs and a known slug published strictly AFTER snapshot.periodEnd, ArticleViews shows nothing, never "0 views"
   const futureDate=new Date(Date.parse(snapshot.periodEnd+'T00:00:00Z')+86400000).toISOString().slice(0,10);
   for(const props of [
     {slug:'missing-article-slug',publishedAt:snapshot.periodStart},
     {slug:'calibration-sticker-measurement-tolerance',publishedAt:futureDate}
   ]){
     const html=renderToStaticMarkup(React.createElement(ArticleViews,props));
-    assert.match(html,/Views not yet available/);
-    assert.doesNotMatch(html,/>0 views/);
+    assert.equal(html,'');
   }
 
   // For all registered articles:
@@ -85,7 +84,7 @@ test('view labels preserve verified counts, distinguish missing/out-of-period da
     if(post.date<=snapshot.periodEnd && count!==undefined){
       assert.ok(html.includes(count.toLocaleString('en-US')+' views'),`Expected ${count} views rendered for registered post ${post.slug}`);
     }else{
-      assert.match(html,/Views not yet available/,`Expected "Views not yet available" for ${post.slug} (date: ${post.date})`);
+      assert.equal(html,'',`Expected no view label for ${post.slug} (date: ${post.date})`);
     }
   }
 });
@@ -123,6 +122,16 @@ test('library pages: one lead and nine cards, then nine per page, each article e
   }
   assert.equal(seen.length,blogPosts.length);
   assert.equal(new Set(seen).size,blogPosts.length);
+});
+test('library steps down 1-2-3-rows, with no summaries, views or author card',()=>{
+  const html=renderFeed({});
+  assert.match(html,/data-lead="true"/);
+  assert.match(html,/class="ins-tier ins-half"/);
+  assert.match(html,/class="ins-tier ins-third"/);
+  assert.match(html,/class="ins-archive"/);
+  assert.equal((html.split('class="ins-tier ins-half')[0].match(/<article /g)||[]).length,1);
+  for(const post of blogPosts.slice(0,10))assert.ok(!html.includes(post.excerpt.slice(0,40)),post.slug);
+  assert.doesNotMatch(html,/views|James Cheng|linkedin/i);
 });
 test('search and topics cover the whole library, not the current page',()=>{
   const oldest=blogPosts.at(-1);

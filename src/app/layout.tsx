@@ -3,6 +3,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { InsightChrome } from "@/components/insight/InsightChrome";
+import { InsightHeader } from "@/components/insight/InsightHeader";
+import { InsightFooter } from "@/components/insight/InsightFooter";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { generateOrganizationSchema } from "@/lib/metadata";
 import { siteConfig } from "@/data/site-config";
@@ -40,9 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(generateOrganizationSchema()) }} />
       </head>
       <body className="font-sans antialiased">
-        <Header />
+        <InsightChrome insight={<InsightHeader />}><Header /></InsightChrome>
         <main className="min-h-screen">{children}</main>
-        <Footer />
+        <InsightChrome insight={<InsightFooter />}><Footer /></InsightChrome>
         {/* /_vercel/* only exists on Vercel; the Cloudflare Pages export would 404 */}
         {STUDIO_STATIC_EXPORT !== "true" && (
           <>
