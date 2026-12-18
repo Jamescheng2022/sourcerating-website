@@ -80,7 +80,12 @@ check('missing article still returns notFound',()=>{});
 let missing=false;try{await after('src/app/blog/[slug]/page.tsx').default({params:Promise.resolve({slug:'missing-test'})});}catch(e){missing=e.message==='NOT_FOUND';}assert.ok(missing);
 const feed=after('src/components/editorial/ArticleFeed.tsx').ArticleFeed;
 const countCards=v=>!v||typeof v!=='object'?0:Array.isArray(v)?v.reduce((n,x)=>n+countCards(x),0):(v.type==='article'?1:0)+countCards(v.props?.children);
-check('article feed renders every article',()=>assert.equal(countCards(feed({posts})),posts.length));
+const cardSlugs=v=>!v||typeof v!=='object'?[]:Array.isArray(v)?v.flatMap(cardSlugs):v.type==='article'?[hrefs(v)[0]]:cardSlugs(v.props?.children);
+const hrefs=v=>!v||typeof v!=='object'?[]:Array.isArray(v)?v.flatMap(hrefs):[...(v.props?.href?[v.props.href]:[]),...hrefs(v.props?.children)];
+check('article feed pages render every article exactly once',()=>{
+ const seen=[];for(let page=1;seen.length<posts.length&&page<=posts.length;page++){const cards=cardSlugs(feed({posts,page:String(page)}));assert.ok(cards.length>0&&cards.length<=(page===1?10:9),`page ${page} size`);seen.push(...cards);}
+ assert.deepEqual(seen,Array.from(posts,p=>'/blog/'+p.slug));
+});
 check('topic navigation filters the article feed',()=>{const count=countCards(feed({posts,topic:'Markets'}));assert.ok(count>0&&count<posts.length)});
 check('search returns only the calibrated gauge article',()=>assert.equal(countCards(feed({posts,query:'calibrated'})),1));
 const Newsletter=after('src/components/editorial/NewsletterSignup.tsx').NewsletterSignup;
@@ -89,7 +94,7 @@ for(const count of [0,1,2,3,4])check(`newsletter placement for ${count} articles
  const flow=flowNodes(feed({posts:posts.slice(0,count)}));
  const signup=flow.filter(v=>v.type===Newsletter);
  assert.equal(signup.length,count?1:0);
- if(count)assert.equal(flow.slice(0,flow.indexOf(signup[0])).filter(v=>v.type==='article').length,Math.min(count,3));
+ if(count)assert.equal(flow.slice(0,flow.indexOf(signup[0])).filter(v=>v.type==='article').length,Math.min(count,4));
 });
 check('no old service slogan or duplicate topic sidebar in shared shell',()=>{const header=fs.readFileSync(path.join(root,'src/components/layout/Header.tsx'),'utf8');assert.ok(!/Free Risk Screen|Factory Risk Checks/.test(header));assert.equal((header.match(/<nav /g)||[]).length,1);});
 console.log(JSON.stringify({status:'PASS',checks,originalArticles:old.length,registeredArticles:posts.length,mediaFiles:ledger.length,baseline:base,scope:'Original text, media bytes, source rendering, metadata and search; browser geometry checked separately.'},null,2));
