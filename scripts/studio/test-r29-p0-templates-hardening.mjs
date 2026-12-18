@@ -16,6 +16,7 @@ import { CONTACT_COPY, EXAMPLE_EMAIL } from "../../src/lib/studio/demo-contact-i
 import { SITE_CHROME } from "../../src/lib/studio/site-integrations-i18n.ts";
 import { splitTechnical } from "../../src/lib/studio/bidi.ts";
 import { FEED_ORDER } from "../../src/lib/studio/catalog.ts";
+import { ZH_TAGLINE_PHRASES, taglinePhrases } from "../../src/lib/studio/tagline-breaks.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const demo = read("src/components/studio/DemoSite.tsx");
@@ -176,4 +177,64 @@ test("R29-13: one menu with Contact, and no service list shown twice", () => {
   assert.match(demo, /\[dict\.dContact, `\$\{base\}\/contact`, "contact"\]/);
   assert.doesNotMatch(listPage(), /content\.services/, "the listing is the only list of services");
   assert.match(demo, /href=\{`\$\{base\}\/contact`\} className="mx-glass-cta">\{dict\.dGetQuote\}/);
+});
+
+// ---- Batch 2: text over photos, short last lines, compliant sample images --------------
+
+const lum = ([r, g, b]) => {
+  const c = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+};
+const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+// A backing colour of the given opacity over a pure white photo: the worst case for light text.
+const overWhite = (rgb, alpha) => rgb.map((v) => v * alpha + 255 * (1 - alpha));
+
+test("R29-14: every hero text backing stays readable over a pure white photo", () => {
+  const white = [255, 255, 255];
+  const euro = css.match(/\.mx-euro-title\{background:#0a2239([0-9a-f]{2})\}/);
+  assert.ok(euro, "trading hero backing");
+  assert.ok(contrast(white, overWhite([10, 34, 57], parseInt(euro[1], 16) / 255)) >= 4.5);
+  const heavy = [...css.matchAll(/\.mx-heavy-title\{[^}]*rgb\(0 0 0\/(\.\d+)\)/g)];
+  assert.equal(heavy.length, 2, "steel hero backing, wide and phone");
+  for (const [, a] of heavy) {
+    assert.ok(contrast(white, overWhite([0, 0, 0], +a)) >= 4.5);
+    assert.ok(contrast([245, 179, 1], overWhite([0, 0, 0], +a)) >= 4.5);
+  }
+  const swiss = css.match(/\.mx-swiss-title\{[^}]*rgb\(10 10 10\/(\.\d+)\)/);
+  assert.ok(swiss && contrast(white, overWhite([10, 10, 10], +swiss[1])) >= 4.5, "testing hero backing");
+  // The orange label is small text, so it sits on a solid chip and not on the photo.
+  assert.match(css, /\.mx-swiss-title \.mx-kick\{display:inline-block;background:#141414;/);
+  assert.ok(contrast([255, 77, 0], [20, 20, 20]) >= 4.5);
+  const hud = css.match(/\.mx-obs-title\{[^}]*rgb\(5 7 10\/(\.\d+)\)/);
+  assert.ok(hud, "equipment hero backing");
+  for (const ink of [[56, 189, 248], [159, 180, 196]]) assert.ok(contrast(ink, overWhite([5, 7, 10], +hud[1])) >= 4.5);
+});
+
+test("R29-15: sample headings and notices are balanced, so no line ends on a stray character", () => {
+  assert.match(css, /\.mx :is\(h1,h2,h3,\.mx-kick,\.mx-upd-line\)\{text-wrap:balance\}/);
+  assert.match(demo, /textWrap: "balance" \}\}>\{dict\.dContactBody\}/, "contact intro is balanced");
+});
+
+test("R29-16: no sample page image is AI-generated, and every one exists", () => {
+  const core = read("src/lib/studio/core.ts");
+  const fromDemo = [...demo.matchAll(/[\x60"](\$\{P\}|\/images)(\/[\w./-]+\.(?:jpg|png|webp))[\x60"]/g)].map(([, root, rest]) => (root === "/images" ? "/images" : "/assets/photography") + rest);
+  const fromCore = [...core.matchAll(/image: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(fromCore.length, 6);
+  const all = [...new Set([...fromDemo, ...fromCore])];
+  assert.ok(all.length >= 20, "found " + all.length + " sample images");
+  for (const src of all) {
+    const bytes = readFileSync(new URL("../../public" + src, import.meta.url)).toString("latin1");
+    assert.doesNotMatch(bytes, /trainedAlgorithmicMedia|c2pa/i, src + " carries an AI or content-credential manifest");
+  }
+});
+
+test("R29-17: each Chinese tagline wraps between phrases and still reads the same", () => {
+  for (const slug of FEED_ORDER) {
+    const text = getDemoContent("zh", slug).tagline;
+    assert.equal(ZH_TAGLINE_PHRASES[slug].join(""), text, slug);
+    assert.ok(taglinePhrases("zh", slug, text).length > 1, slug);
+    assert.deepEqual(taglinePhrases("en", slug, "x"), ["x"]);
+  }
+  assert.equal([...demo.matchAll(/>\{tagline\}<\/h1>/g)].length, 6);
+  assert.match(css, /\.mx h1:has\(>wbr\)\{word-break:keep-all\}/);
 });

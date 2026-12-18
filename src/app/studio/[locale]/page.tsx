@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       url: studioAbsoluteUrl(`/studio/${locale}`),
       siteName: siteConfig.name,
       type: "website",
-      images: [{ url: "/images/hero-factory-audit.png", width: 1200, height: 630, alt: dict.metaTitle }],
+      images: [{ url: "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", width: 1200, height: 800, alt: dict.metaTitle }],
     },
   };
 }

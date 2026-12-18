@@ -107,8 +107,8 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
     demoServices: ["Export consolidation", "Pre-shipment checks", "Document packs"],
     demoAboutEn: "Products, projects and services presented the way buyers evaluate them - clear specifications, documented quality and direct contact.",
     demoAboutEs: "Productos, proyectos y servicios presentados como los evalúan los compradores: especificaciones claras, calidad documentada y contacto directo.",
-    image: "/images/blog/seller-invoice-port-desktop.jpg",
-    imageCredit: "AgainErick, CC BY-SA 4.0",
+    image: "/assets/photography/plywood-crate-solid-wood-skids-ispm15-cover.jpg",
+    imageCredit: "VCCmatt, CC BY-SA 4.0",
     accent: "#1d4ed8",
   },
   {
@@ -137,8 +137,8 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
     demoServices: ["Precast production", "QC documentation", "Project delivery"],
     demoAboutEn: "Products, projects and services presented the way buyers evaluate them - clear specifications, documented quality and direct contact.",
     demoAboutEs: "Productos, proyectos y servicios presentados como los evalúan los compradores: especificaciones claras, calidad documentada y contacto directo.",
-    image: "/images/precast-inspection.png",
-    imageCredit: "SourceRating own asset",
+    image: "/assets/photography/71696178.jpg",
+    imageCredit: "Federal Highway Administration, public domain",
     accent: "#7c2d12",
   },
   {

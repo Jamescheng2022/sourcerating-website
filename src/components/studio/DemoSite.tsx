@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, ArrowUpRight, House, Mail, Package, Wrench } from "lucide-react";
 import type { StudioTemplate, TemplateSlug } from "@/lib/studio/core";
@@ -9,6 +10,7 @@ import { getGrowth } from "@/lib/studio/growth-i18n";
 import { getDemoSpecs } from "@/lib/studio/demo-specs";
 import { EXAMPLE_EMAIL, EXAMPLE_PHONE, getContactCopy } from "@/lib/studio/demo-contact-i18n";
 import { TOOL_KEY, industryLabel as labelFor } from "@/lib/studio/catalog";
+import { taglinePhrases } from "@/lib/studio/tagline-breaks";
 import { DemoCompany } from "./DemoCompany";
 import { DemoTool } from "./DemoTool";
 import { DemoContactForm } from "./DemoContactForm";
@@ -47,9 +49,9 @@ const P = "/assets/photography";
 const ITEM_IMAGES: Record<TemplateSlug, string[]> = {
   "engineering-testing": [`${P}/86382741.jpg`, `${P}/42140609.jpg`, `${P}/calibration-sticker-measurement-tolerance-cover.jpg`],
   "industrial-equipment": [`${P}/51872404.jpg`, "/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/25685217.jpg`],
-  trading: ["/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
-  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/hero-factory-audit.png"],
-  "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", "/images/hero-factory-audit.png"],
+  trading: ["/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-body0.jpg`],
+  "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", "/images/blog/structural-bolts-assembly-joint-desktop.jpg"],
+  "building-materials-precast": [`${P}/155223623.jpg`, `${P}/71695794.jpg`, `${P}/71696178.jpg`],
   "professional-services": [`${P}/154183182.jpg`, "/images/blog/seller-invoice-records-desktop.jpg", `${P}/185090384.jpg`],
 };
 const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
@@ -57,7 +59,7 @@ const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
   "industrial-equipment": ["/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/3521780.jpg`, "/images/blog/seller-invoice-factory-desktop.jpg"],
   trading: ["/images/blog/coc-mill-sheet-port-inspection-desktop.jpg", "/images/blog/seller-invoice-records-desktop.jpg", `${P}/packing-list-weight-container-vgm-cover.jpg`],
   "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
-  "building-materials-precast": [`${P}/71696178.jpg`, "/images/precast-inspection.png", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
+  "building-materials-precast": [`${P}/71695794.jpg`, `${P}/154183182.jpg`, `${P}/155223623.jpg`],
   "professional-services": [`${P}/80266869.jpg`, `${P}/154183182.jpg`, `${P}/185090384.jpg`],
 };
 const HERO_OVERRIDE: Partial<Record<TemplateSlug, string>> = {
@@ -81,6 +83,9 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
   const company = tpl.demoCompany.replace(" (demo)", "");
   const items = section === "services" ? content.services : content.products;
   const heroSrc = HERO_OVERRIDE[tpl.slug] || tpl.image;
+  const tagline = taglinePhrases(locale, tpl.slug, content.tagline).map((part, i) => (
+    <Fragment key={part}>{i > 0 && <wbr />}{part}</Fragment>
+  ));
   const svcImgFor = (i: number) => SERVICE_IMAGES[tpl.slug][i % SERVICE_IMAGES[tpl.slug].length];
   const imgFor = (i: number) => (section === "services" ? svcImgFor(i) : ITEM_IMAGES[tpl.slug][i % ITEM_IMAGES[tpl.slug].length]);
   const dark = mode === "obsidian" || mode === "heavy";
@@ -266,7 +271,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
             <div className="mx-swiss-title">
               <p className="mx-kick" style={{ color: "#ff4d00" }}>{brand}</p>
-              <h1 className="mx-huge">{content.tagline}</h1>
+              <h1 className="mx-huge">{tagline}</h1>
             </div>
           </div>
           <div className="mx-wrap">
@@ -293,7 +298,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority style={{ width: "100%", height: "min(430px,58vw)", objectFit: "cover", borderRadius: 10 }} />
             <div className="mx-obs-title">
               <p className="mx-kick">{industryLabel}</p>
-              <h1 className="mx-huge">{content.tagline}</h1>
+              <h1 className="mx-huge">{tagline}</h1>
             </div>
           </div>
           <div className="mx-hud">
@@ -317,7 +322,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority style={{ width: "100%", height: "min(440px,60vw)", objectFit: "cover" }} />
             <div className="mx-euro-title">
               <p className="mx-kick">{industryLabel}</p>
-              <h1 className="mx-huge">{content.tagline}</h1>
+              <h1 className="mx-huge">{tagline}</h1>
               <a href={`${base}/products`} className="mx-cta" style={{ background: "#d92323", color: "#fff", borderRadius: 4 }}>{dict.dViewProducts} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
           </div>
@@ -349,7 +354,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           <div className="mx-nippon-hero">
             <div className="mx-nippon-rule">
               <p className="mx-kick" style={{ color: "#1c5c46" }}>{industryLabel}</p>
-              <h1 className="mx-huge">{content.tagline}</h1>
+              <h1 className="mx-huge">{tagline}</h1>
               <p className="mx-sans" style={{ lineHeight: 1.65, color: "#4c5752" }}>{content.about}</p>
               <a href={`${base}/services`} className="mx-cta mx-sans" style={{ background: "#1c5c46", color: "#fff" }}>{dict.dOurServices} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
@@ -375,7 +380,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           <div className="mx-heavy-hero">
             <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority style={{ width: "100%", height: "min(460px,62vw)", objectFit: "cover", filter: "grayscale(1) contrast(1.08)" }} />
             <div className="mx-heavy-title">
-              <h1 className="mx-huge">{content.tagline}</h1>
+              <h1 className="mx-huge">{tagline}</h1>
             </div>
           </div>
           <div className="mx-wrap" style={{ padding: 0 }}>
@@ -404,7 +409,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           <div className="mx-sheet">
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
               <p className="mx-kick" style={{ color: "#2563eb", textAlign: "center" }}>{brand}</p>
-              <h1 style={{ fontSize: "clamp(26px,5vw,40px)", fontWeight: 800, textAlign: "center", margin: "8px 0" }}>{content.tagline}</h1>
+              <h1 style={{ fontSize: "clamp(26px,5vw,40px)", fontWeight: 800, textAlign: "center", margin: "8px 0" }}>{tagline}</h1>
               <p style={{ textAlign: "center", color: "#5a6b7a", lineHeight: 1.6 }}>{content.about}</p>
               <div style={{ marginTop: 18 }}>
                 {content.products.map((p, i) => (
@@ -462,7 +467,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           <div style={mode === "glass" ? { maxWidth: 760, margin: "0 auto" } : undefined}>
             <p className="mx-kick" style={{ color: accent }}>{brand}</p>
             <h1 className="mx-page-h1" style={{ fontSize: "clamp(28px,4.6vw,46px)", fontWeight: 900, margin: "8px 0" }}>{dict.dContact}</h1>
-            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620 }}>{dict.dContactBody}</p>
+            <p style={{ opacity: 0.82, lineHeight: 1.65, maxWidth: 620, textWrap: "balance" }}>{dict.dContactBody}</p>
             <div className="cf-layout">
               <DemoContactForm
                 copy={contact}

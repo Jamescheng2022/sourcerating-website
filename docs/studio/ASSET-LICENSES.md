@@ -6,11 +6,11 @@ the pages that show them.
 
 | File | Used for | Author / source | License |
 |---|---|---|---|
-| `/images/hero-factory-audit.png` | Studio hero (existing site asset) | SourceRating own asset | Own |
-| `/images/precast-inspection.png` | building-materials-precast demo | SourceRating own asset | Own |
+| `/images/hero-factory-audit.png` | Not used by the Studio samples or Studio metadata since 2026-12-18 | AI-generated (the file's C2PA manifest names OpenAI, `trainedAlgorithmicMedia`) | Not a photograph |
+| `/images/precast-inspection.png` | Not used by the Studio samples since 2026-12-18 | AI-generated (the file's C2PA manifest names OpenAI, `trainedAlgorithmicMedia`) | Not a photograph |
 | `/images/blog/coc-mill-sheet-xrf-analyzer-desktop.jpg` | engineering-testing demo | IAEA Imagebank (Dean Calma / IAEA), Wikimedia Commons | CC BY 2.0 |
 | `/images/blog/seller-invoice-factory-desktop.jpg` | industrial-equipment demo | Shixart1985 / Nenad Stojkovic, Wikimedia Commons | CC BY 2.0 |
-| `/images/blog/seller-invoice-port-desktop.jpg` | trading demo | AgainErick, Wikimedia Commons | CC BY-SA 4.0 |
+| `/images/blog/seller-invoice-port-desktop.jpg` | Not used by the samples since 2026-12-18 (large third-party logo) | AgainErick, Wikimedia Commons | CC BY-SA 4.0 |
 | `/images/blog/coc-mill-sheet-steel-coils-desktop.jpg` | construction-steel demo | Antonio Carlos Rosset (Arosset), Wikimedia Commons | CC BY-SA 4.0 |
 | `/images/blog/seller-invoice-records-desktop.jpg` | professional-services demo | Watty62, Wikimedia Commons | CC BY-SA 4.0 |
 
@@ -36,6 +36,10 @@ All from Wikimedia Commons / public-domain sources already recorded in
 | `/assets/photography/3521780.jpg` | Fabric filter elements | Tetris L | Public domain |
 | `/images/blog/machinery-fat-automated-packing-station-desktop.jpg` | Automated packing station | Work With Sounds | CC BY-SA 4.0 |
 | `/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg` | Bridge bolted splice | Thermos | CC BY-SA 3.0 |
+| `/assets/photography/71695794.jpg` | Sleeper slab reinforcement assembly | Federal Highway Administration | Public domain |
+| `/assets/photography/155223623.jpg` | Crane handling a precast column | Bernardobenzecry | CC BY-SA 4.0 |
+| `/images/blog/structural-bolts-assembly-joint-desktop.jpg` | Structural bolt assemblies | Ildar Sagdejev | CC BY-SA 3.0 |
+| `/assets/photography/plywood-crate-solid-wood-skids-ispm15-body0.jpg` | Single plywood export case | VCCmatt | CC BY-SA 4.0 |
 | `/assets/photography/6730428.jpg` | Steel plate heat-number markings | (Wikimedia Commons) | Public domain |
 | `/assets/photography/plywood-crate-solid-wood-skids-ispm15-cover.jpg` | Plywood shipping cases | VCCmatt | CC BY-SA 4.0 |
 | `/assets/photography/packing-list-weight-container-vgm-cover.jpg` | Forklift container loading, Thailand | Goterrestrial | CC BY 4.0 |
