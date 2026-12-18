@@ -226,6 +226,22 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
     </>
   );
 
+  const assistant = (
+v2 && (
+        <SiteAssistantSlot
+          config={assistantConfig}
+          title={growth.tSupport}
+          open={assistantScript.open}
+          close={growth.swClose}
+          hello={assistantScript.hello}
+          preview={assistantScript.preview}
+          note={assistantScript.note}
+          questions={assistantScript.questions}
+          tone={dark ? "dark" : "light"}
+        />
+      )
+  );
+
   return (
     <div className={`ws-page mx mx-${mode} has-ab${v2 ? " has-dock" : ""}`} dir={localeDir(locale)} lang={locale}>
       <div className="dc-exit">
@@ -244,7 +260,9 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           <div className="mx-pill">
             <a href={base} className="mx-brand">{brand}<small>{industryLabel}</small></a>
             <span style={{ flex: 1 }} />
-            <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
+
+          <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
+          {assistant}
             <details className="mx-menu" style={{ color: "#16202b" }}>
               <summary>{dict.dMenu}</summary>
               <nav aria-label={ext.aMain}>{links}</nav>
@@ -258,6 +276,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
             <small>{industryLabel}</small>
           </a>
           <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
+          {assistant}
           <details className="mx-menu">
             <summary>{dict.dMenu}</summary>
             <nav aria-label={ext.aMain}>{links}</nav>
@@ -544,19 +563,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           tone={dark ? "dark" : "light"}
         />
       )}
-      {v2 && (
-        <SiteAssistantSlot
-          config={assistantConfig}
-          title={growth.tSupport}
-          open={assistantScript.open}
-          close={growth.swClose}
-          hello={assistantScript.hello}
-          preview={assistantScript.preview}
-          note={assistantScript.note}
-          questions={assistantScript.questions}
-          tone={dark ? "dark" : "light"}
-        />
-      )}
+
     </div>
   );
 }

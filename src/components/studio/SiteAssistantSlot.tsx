@@ -123,8 +123,8 @@ export function SiteAssistantSlot({
         </div>
       )}
       <button ref={buttonRef} type="button" className="sa-fab" onClick={() => setIsOpen((v) => !v)} aria-label={openLabel} aria-expanded={isOpen} aria-haspopup="dialog" data-assistant-button="">
-        <MessageCircle size={24} aria-hidden="true" />
-        <span className="sa-badge" aria-hidden="true">AI</span>
+        <MessageCircle size={16} aria-hidden="true" />
+        <span>AI</span>
       </button>
     </div>
   );

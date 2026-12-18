@@ -28,7 +28,7 @@ export interface ExtDict {
 
 const EXT: Record<LocaleCode, ExtDict> = {
   en: {
-    feedTitle: "Pick a look. Open it. Click around.", fStyle: "Style", fIndustry: "Industry", fAll: "All",
+    feedTitle: "Choose your company a website.", fStyle: "Style", fIndustry: "Industry", fAll: "All",
     companyLabel: "Company name", companyPh: "Type your company name", noMatch: "No template matches both filters.",
     cardMobile: "Mobile", cardTool: "Interactive",
     sLight: "Light", sDark: "Dark", sMinimal: "Minimal", sBold: "Bold", sEditorial: "Editorial", sApp: "App-like",

@@ -205,7 +205,7 @@ test("R28-7: DemoSite renders the Updates section and the assistant slot once, w
   assert.equal(demo.match(/<SiteUpdates\b/g)?.length, 1);
   assert.equal(demo.match(/<SiteAssistantSlot\b/g)?.length, 1);
   assert.equal(demo.match(/<V2SampleDock\b/g)?.length, 1, "still one dock");
-  assert.match(demo, /\{v2 && \(\s*<SiteAssistantSlot/, "the assistant belongs to the v2 sample experience");
+  assert.match(demo, /v2 && \(\s*<SiteAssistantSlot/, "the assistant belongs to the v2 sample experience");
   assert.match(demo, /resolveUpdatesConfig\(tpl\.slug\)/);
   assert.match(demo, /resolveAssistantConfig\(DEFAULT_SITE_ASSISTANT_CONFIG\)/);
   assert.doesNotMatch(demo, /■/, "the stray square next to the product count is gone");
