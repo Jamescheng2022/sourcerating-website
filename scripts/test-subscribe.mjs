@@ -141,6 +141,23 @@ test("traffic over a limit writes nothing", async () => {
   assert.equal(writes(), before);
 });
 
+test("concurrent attempts at a limit are admitted once, and the refused ones change nothing", async () => {
+  const db = database();
+  const env = { SUBSCRIBERS_DB: db };
+  const counts = () => Object.fromEntries(db.query("SELECT client = '*' AS everyone, count FROM subscribe_attempts").map((r) => [r.everyone ? "all" : "one", r.count]));
+  for (let i = 0; i < CLIENT_LIMIT_PER_HOUR - 1; i++) await post(env, { email: `r${i}@example.com` });
+  const results = await Promise.all([1, 2, 3, 4].map((i) => post(env, { email: `c${i}@example.com` })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 429, 429, 429]);
+  assert.deepEqual(counts(), { one: CLIENT_LIMIT_PER_HOUR, all: CLIENT_LIMIT_PER_HOUR });
+
+  db.exec("UPDATE subscribe_attempts SET count = ? WHERE client = '*'", GLOBAL_LIMIT_PER_HOUR - 1);
+  const others = await Promise.all([1, 2, 3].map((i) => post(env, { email: `o${i}@example.com` }, { ip: `198.51.100.${i}` })));
+  assert.deepEqual(others.map((r) => r.status).sort(), [200, 429, 429]);
+  const buckets = db.query("SELECT client = '*' AS everyone, count FROM subscribe_attempts");
+  assert.equal(buckets.length, 3, "a visitor refused by the overall limit gets no bucket");
+  assert.equal(buckets.find((r) => r.everyone).count, GLOBAL_LIMIT_PER_HOUR);
+});
+
 test("GET answers 405 only when the database and its tables are there", async () => {
   const get = async (env) => (await post(env, null, { method: "GET" })).status;
   assert.equal(await get({ SUBSCRIBERS_DB: database() }), 405);
@@ -170,9 +187,13 @@ test("the relay sends only its own two messages, from its own settings", async (
 
   sent.length = 0;
   await sendSubscriptionMail({ ...env, MAIL_WELCOME: "on" }, subscriber);
-  assert.equal(sent[1].to, "a@b.co");
-  assert.match(sent[1].text, new RegExp(`${ORIGIN}/api/unsubscribe\\?token=a{48}`));
-  assert.match(sent[1].headers["List-Unsubscribe"], /^<https:/);
+  assert.deepEqual(sent.map((m) => [m.to, m.from, m.subject]), [
+    ["admin@example.org", "insight@example.org", "New SR Insight subscriber"],
+    ["a@b.co", "insight@example.org", "You are subscribed to SR Insight"],
+  ]);
+  const link = `${ORIGIN}/api/unsubscribe?token=${subscriber.token}`;
+  assert.ok(sent[1].text.includes(`Unsubscribe at any time: ${link}\n`));
+  assert.deepEqual(sent[1].headers, { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
 
   sent.length = 0;
   await sendSubscriptionMail(env, { ...subscriber, email: "a@b.co\r\nBcc: x@evil.example" });

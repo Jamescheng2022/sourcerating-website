@@ -85,31 +85,23 @@ export async function withinRateLimit(db: D1Like, ip: string, now = Date.now()):
   }
   const hour = Math.floor(now / 3_600_000);
   const client = await sha256(`${salt?.value}:${ip}`);
-  const used = async (who: string) => {
-    const row = await db
-      .prepare("SELECT count FROM subscribe_attempts WHERE client = ?1 AND hour = ?2")
-      .bind(who, hour)
-      .first<{ count: number }>();
-    return row?.count ?? 0;
-  };
-  // Traffic already over a limit is turned away by reads alone: it writes nothing.
-  if ((await used(client)) >= CLIENT_LIMIT_PER_HOUR || (await used("*")) >= GLOBAL_LIMIT_PER_HOUR) return false;
-  const count = async (who: string) => {
-    const row = await db
-      .prepare(
-        "INSERT INTO subscribe_attempts (client, hour, count) VALUES (?1, ?2, 1) " +
-          "ON CONFLICT (client, hour) DO UPDATE SET count = count + 1 RETURNING count",
-      )
-      .bind(who, hour)
-      .first<{ count: number }>();
-    return row?.count ?? 0;
-  };
-  // Stop at the visitor's own limit, so one source cannot use up everyone's.
-  if ((await count(client)) > CLIENT_LIMIT_PER_HOUR) return false;
-  const everyone = await count("*");
-  // Old buckets are cleared once an hour, by its first attempt.
-  if (everyone === 1) await db.prepare("DELETE FROM subscribe_attempts WHERE hour < ?1").bind(hour - 24).run();
-  return everyone <= GLOBAL_LIMIT_PER_HOUR;
+  // One statement, so concurrent requests cannot slip between the check and the
+  // count. It adds to this visitor's and everyone's bucket together or, at either
+  // limit, writes nothing: one source cannot use up everyone's allowance.
+  const counted = await db
+    .prepare(
+      "INSERT INTO subscribe_attempts (client, hour, count) " +
+        "SELECT who.column1, ?2, 1 FROM (VALUES (?1), ('*')) AS who " +
+        "WHERE COALESCE((SELECT count FROM subscribe_attempts WHERE client = ?1 AND hour = ?2), 0) < ?3 " +
+        "AND COALESCE((SELECT count FROM subscribe_attempts WHERE client = '*' AND hour = ?2), 0) < ?4 " +
+        "ON CONFLICT (client, hour) DO UPDATE SET count = count + 1",
+    )
+    .bind(client, hour, CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR)
+    .run();
+  if (counted.meta.changes === 0) return false;
+  // Only admitted attempts reach this, and it writes only when old buckets exist.
+  await db.prepare("DELETE FROM subscribe_attempts WHERE hour < ?1").bind(hour - 24).run();
+  return true;
 }
 
 export type Saved = { status: "subscribed"; token: string } | { status: "already" } | { status: "unsubscribed" };
