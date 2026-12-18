@@ -17,7 +17,7 @@ import { generatePageMetadata } from "@/lib/metadata";
 export const metadata = generatePageMetadata({
   title: "China Engineering Supplier Verification Playbook",
   description:
-    "Read Source Rating's online supplier verification playbook for overseas engineering buyers evaluating Chinese suppliers before deposit, production, or shipment release.",
+    "Read SourceRating's online supplier verification playbook for overseas engineering buyers evaluating Chinese suppliers before deposit, production, or shipment release.",
   keywords: [
     "China engineering supplier verification playbook",
     "China supplier audit guide",
@@ -124,7 +124,7 @@ const monitoringChecks = [
 const teamRoles = [
   ["1. Intake", "You submit the supplier link, material category, order stage, destination market, and the concern you want checked."],
   ["2. AI-assisted first pass", "The online screen highlights obvious risk signals, missing evidence, and useful supplier questions."],
-  ["3. Human review", "Source Rating reviews the context before recommending a desk check, factory visit, inspection, or no paid action."],
+  ["3. Human review", "SourceRating reviews the context before recommending a desk check, factory visit, inspection, or no paid action."],
   ["4. Supplier evidence request", "A focused document and question list is prepared so the supplier must prove capability, not only reassure you."],
   ["5. Next decision", "The outcome is practical: proceed, proceed with controls, verify on site, request corrections, or hold."],
 ];
@@ -398,7 +398,7 @@ export default function PlaybookPage() {
                 <div>
                   <h3 className="text-2xl font-bold text-gray-950">Want a quick opinion before ordering an audit?</h3>
                   <p className="mt-3 max-w-[72ch] text-sm leading-6 text-gray-600">
-                    During launch, submit one supplier link, product category, target country, and main concern. Source Rating can provide a free first-pass risk screen for suitable construction material, equipment, or project-component inquiries.
+                    During launch, submit one supplier link, product category, target country, and main concern. SourceRating can provide a free first-pass risk screen for suitable construction material, equipment, or project-component inquiries.
                   </p>
                 </div>
                 <Link href="/risk-screen" className="inline-flex items-center justify-center gap-2 bg-brand-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-800">

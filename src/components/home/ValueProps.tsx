@@ -27,7 +27,7 @@ export function ValueProps() {
     <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          label="Why Source Rating"
+          label="Why SourceRating"
           title="Engineering buyers need supplier evidence that matches project reality."
           description="A factory can look capable on a website and still fail on drawings, tolerances, documentation, packaging, or schedule control. The service is designed to test those assumptions before commitment."
         />

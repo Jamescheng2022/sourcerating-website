@@ -21,7 +21,7 @@ function load(file) {
     const base='src/'+id.slice(2);
     return load(base.endsWith('.json')?base:fs.existsSync(base+'.ts')?base+'.ts':base+'.tsx');
   };
-  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireLocal,URL,Date},{filename:file,timeout:5000});
+  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireLocal,URL,Date,process:{env:{}}},{filename:file,timeout:5000});
   return mod.exports;
 }
 const {normalizeArticleFeedParams}=load('src/lib/article-feed-params.ts');
@@ -108,8 +108,20 @@ test('real React SSR feed accepts repeated q and topic without a TypeError',()=>
   const html=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,query:['calibrated','steel']}));
   assert.equal((html.match(/class="editorial-card"/g)||[]).length,1);
 });
+test('home is the brand page: three featured articles, both entries, labelled example, email request',()=>{
+  const html=renderToStaticMarkup(React.createElement(home.default));
+  assert.match(html,/<h1[^>]*>Business conversations you can follow through\.<\/h1>/);
+  assert.equal((html.match(/href="\/blog\/[^"]+"/g)||[]).length,3);
+  assert.match(html,/href="\/studio\/en\/v2"/);
+  assert.match(html,/href="\/blog"/);
+  assert.match(html,/Illustrative workflow/);
+  assert.match(html,/href="mailto:contact@sourcerating\.com\?subject=Early%20access%20request&amp;body=/);
+  assert.doesNotMatch(html,/role="search"|\/\?topic=|SR[\s_-]*Chat/i);
+});
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
-  for(const [page,pathname] of [[home,'/'],[blog,'/blog']]){
+  assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');
+  assert.equal(home.metadata.robots.index,true);
+  for(const [page,pathname] of [[blog,'/blog']]){
     for(const [params,index] of [[{},true],[{q:['calibrated','steel']},false],[{topic:['Markets','All']},false],[{q:['','steel'],topic:'unknown'},true]]){
       const meta=await page.generateMetadata({searchParams:Promise.resolve(params)});
       assert.equal(meta.alternates.canonical,'https://www.sourcerating.com'+pathname);
@@ -126,7 +138,11 @@ const origin=process.argv.find(a=>a.startsWith('--origin='))?.slice(9);
 if(origin){
   assert.equal(new URL(origin).hostname,'127.0.0.1','Only task-owned localhost is permitted');
   test('actual Next SSR handles duplicate/empty/unknown params and emits correct head metadata',async()=>{
-    for(const route of ['/?q=calibration&q=steel','/blog?q=calibration&q=steel','/?topic=Markets&topic=All','/blog?topic=Markets&topic=All','/?q=&q=steel&topic=unknown','/blog?q=&topic=','/?q=calibrated','/','/about']){
+    for(const route of ['/?q=calibrated','/?topic=Markets']){
+      const res=await fetch(origin+route,{redirect:'manual'});assert.equal(res.status,307,route);
+      assert.equal(res.headers.get('location'),'/blog'+route.slice(1),route);
+    }
+    for(const route of ['/blog?q=calibration&q=steel','/blog?topic=Markets&topic=All','/blog?q=&topic=','/blog?q=calibrated','/','/about']){
       const res=await fetch(origin+route,{headers:{'User-Agent':'Googlebot'}});assert.equal(res.status,200,route);
       const html=await res.text(),head=html.match(/<head>([\s\S]*?)<\/head>/)?.[1];assert.ok(head,route);
       const pathname=route.startsWith('/blog')?'/blog':route==='/about'?'/about':'/';
@@ -139,7 +155,7 @@ if(origin){
       assert.equal(new URL(renderedCanonical).href,new URL(canonical).href,route+' canonical');
       assert.equal(new URL(renderedOgUrl).href,new URL(canonical).href,route+' og:url');
       if(route.includes('q=calib')||route.includes('topic=Markets'))assert.match(head,/<meta name="robots" content="noindex, follow"/);
-      if(route==='/about'){assert.match(head,/<title>About James Cheng \| Source Rating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
+      if(route==='/about'){assert.match(head,/<title>About James Cheng \| SourceRating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
       console.log('SSR 200 + canonical/OG/robots verified: '+route);
     }
   });

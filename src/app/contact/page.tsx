@@ -6,7 +6,7 @@ import { generatePageMetadata } from "@/lib/metadata";
 
 export const metadata = generatePageMetadata({
   title: "Contact",
-  description: "Contact James Cheng / Source Rating for engineering supplier verification, factory visits, pre-shipment inspection, or buyer-side procurement support across China, Vietnam, and Southeast Asia.",
+  description: "Contact James Cheng / SourceRating for engineering supplier verification, factory visits, pre-shipment inspection, or buyer-side procurement support across China, Vietnam, and Southeast Asia.",
   keywords: ["contact China factory inspector", "engineering supplier verification China", "Vietnam supplier verification", "engineering procurement advisor"],
   path: "/contact",
 });
@@ -53,7 +53,7 @@ export default function ContactPage() {
                     <div className="flex items-start gap-3">
                       <Mail className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
                       <div>
-                        <p className="text-sm font-medium text-gray-900">James Cheng / Source Rating</p>
+                        <p className="text-sm font-medium text-gray-900">James Cheng / SourceRating</p>
                         <a href={`mailto:${siteConfig.contact.email}`} className="text-sm text-brand-700 hover:text-brand-800">{siteConfig.contact.email}</a>
                       </div>
                     </div>

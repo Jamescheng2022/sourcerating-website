@@ -49,7 +49,7 @@ export default function RiskScreenPage() {
               Free supplier risk screen.
             </h1>
             <p className="mt-6 max-w-[68ch] text-lg leading-8 text-gray-200">
-              Submit one Chinese supplier and your main concern. Get an immediate preliminary risk view, then Source Rating can follow up with a human review if the case is a good fit.
+              Submit one Chinese supplier and your main concern. Get an immediate preliminary risk view, then SourceRating can follow up with a human review if the case is a good fit.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <a href="#screen-form" className="inline-flex items-center justify-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-brand-950 transition hover:-translate-y-0.5 hover:bg-gray-100">

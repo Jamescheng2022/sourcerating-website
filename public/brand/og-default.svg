@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#12211f"/>
+  <g transform="translate(96 88)">
+    <rect width="72" height="72" rx="12" fill="#ffffff"/>
+    <g transform="scale(0.642857)">
+      <path d="M29 31h49.4c12.1 0 19.1 6.2 19.1 16.4 0 7-3.4 12.3-9.9 14.9l12.6 27.7H82L71.7 65.8H49.5V90H29V31Zm20.5 15.4v11.9h27c4 0 6.4-2.2 6.4-6.1 0-3.6-2.4-5.8-6.4-5.8h-27Z" fill="#12211f"/>
+    </g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="190" y="140" font-size="44" fill="#ffffff">SourceRating</text>
+    <text font-size="76" fill="#ffffff" letter-spacing="-2"><tspan x="96" y="360">Business conversations</tspan><tspan x="96" y="450">you can follow through.</tspan></text>
+  </g>
+  <rect x="96" y="520" width="120" height="8" fill="#61978f"/>
+</svg>

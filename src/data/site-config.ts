@@ -1,10 +1,10 @@
 export const siteConfig = {
-  name: "Source Rating",
-  tagline: "Procurement Reporting & Field Notes",
+  name: "SourceRating",
+  tagline: "Business conversations you can follow through",
   domain: "www.sourcerating.com",
   url: "https://www.sourcerating.com",
   description:
-    "Independent articles on industrial suppliers, production, quality, logistics, customs and cross-border procurement, by James Cheng.",
+    "Work with customers, suppliers and partners in one place. Keep decisions, documents and confirmations tied to the conversation.",
   author: "James Cheng",
   operatorNotice:
     "SourceRating is owned and operated by AnThai Ventures LLC, a limited liability company registered in Wyoming, United States, and operates from Thailand.",

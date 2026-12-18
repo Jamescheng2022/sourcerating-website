@@ -34,7 +34,7 @@ function loadRegistry({baseline=false,raw=false}={}) {
    assert.ok(id.startsWith('@/'),`Unexpected import ${id}`);
    const name='src/'+id.slice(2);return load(name.endsWith('.json')?name:fs.existsSync(path.join(root,name+'.ts'))?name+'.ts':name+'.tsx');
   }
-  vm.runInNewContext(out.outputText,{module:m,exports:m.exports,require:requireLocal,URL,Date},{filename:file,timeout:5000});return m.exports;
+  vm.runInNewContext(out.outputText,{module:m,exports:m.exports,require:requireLocal,URL,Date,process:{env:{}}},{filename:file,timeout:5000});return m.exports;
  }
  return load;
 }
