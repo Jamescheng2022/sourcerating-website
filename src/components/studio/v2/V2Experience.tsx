@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, Calculator, ChevronLeft, ChevronRight, Mail, Newspaper, Sparkles, Tag, X } from "lucide-react";
 import { EMPTY_CART, type CartState } from "@/lib/studio/cart";
-import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany, withCompany } from "@/lib/studio/company";
+import { cleanCompanyInput, COMPANY_KEY, sanitizeCompany, withCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
 import { STUDIO_HAS_SITE } from "@/lib/studio/preview-mode";
 import { cardFromHash, hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
@@ -50,7 +50,7 @@ function readStored(): string {
 }
 
 // An independent, app-style way into the Studio templates. One full-height
-// stage: the visitor's company name and a swipeable deck of template cards. Each
+// stage: a swipeable deck of template cards. Each
 // card opens its full sample site directly; its calculator opens in a compact
 // panel; the arrows and dots only move the deck. There is no menu: Smart site, the
 // priced entry ("from $890"), the language and the free preview are the four
@@ -232,11 +232,6 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
       <main className="v2-main">
         <h1 className="v2-h1">{copy.heading}</h1>
 
-        <label className="v2-company v2-stage-company">
-          <span className="v2-sr">{copy.companyLabel}</span>
-          <input type="text" value={company} onChange={(e) => updateCompany(e.target.value)} placeholder={copy.companyPh} autoComplete="organization" maxLength={COMPANY_MAX} dir="auto" />
-        </label>
-
         <div className="v2-stage">
           <ul className="v2-deck" ref={deckRef} tabIndex={0} aria-label={copy.deck} onKeyDown={onKeyDown}>
             {cards.map((c, i) => (
@@ -257,10 +252,6 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
                       <source media={V2_TALL_IMAGE_MEDIA} srcSet={c.imgMobile} width={390} height={550} />
                       <img src={c.imgDesktop} alt="" width={960} height={427} loading={i < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
                     </picture>
-                    <span className="v2-pills">
-                      <span className="v2-pill" dir="auto">{name || c.company}</span>
-                      {c.sample && <span className="v2-pill v2-pill-quiet">{c.sample}</span>}
-                    </span>
                   </a>
                   <div className="v2-meta">
                     <div className="v2-meta-text">
@@ -332,7 +323,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           <li>
             <button type="button" onClick={() => show({ kind: "pricing" })} aria-haspopup="dialog">
               <Tag size={21} aria-hidden="true" />
-              <span>{copy.fromBar}</span>
+              <span>{locale === "en" ? "$890+" : copy.fromBar}</span>
             </button>
           </li>
           <li>

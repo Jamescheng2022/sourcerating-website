@@ -46,7 +46,7 @@ export function NewsletterSignup() {
       {/* method="post" keeps the address out of the page URL if JavaScript has not loaded. */}
       <form method="post" action="/api/subscribe" onSubmit={submit}>
         <label htmlFor={id} className="sr-only">Email address for new SR Insight articles</label>
-        <input id={id} type="email" name="email" required maxLength={254} autoComplete="email" placeholder="Email for new articles" />
+        <input id={id} type="email" name="email" required maxLength={254} autoComplete="email" placeholder="Email address" />
         <input type="text" name="company_fax" className="sr-subscribe-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <button type="submit" disabled={state.tone === "busy"}>Subscribe</button>
       </form>

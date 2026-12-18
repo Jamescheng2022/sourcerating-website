@@ -164,8 +164,7 @@ test("R25-9: only the price view asks for a written quote; the free preview entr
 // ---- 4. Preview picture -----------------------------------------------------------
 
 test("R25-10: the company name pill no longer sits on top of the picture's own captions", () => {
-  assert.doesNotMatch(rule(".v2-pills"), /position:absolute/, "a row under the picture, not an overlay");
-  assert.match(rule(".v2-pills"), /display:flex/);
+  assert.doesNotMatch(exp, /v2-pills|v2-stage-company/, "the deck has no company input or echoed name");
 });
 
 // ---- 5. Domain lookup stays read-only and honest ------------------------------------

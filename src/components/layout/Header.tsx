@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SrStudioMark } from "@/components/studio/v2/SrStudioMark";
 import { usePathname } from "next/navigation";
 
 export function Header() {
@@ -8,8 +9,7 @@ export function Header() {
     <header className="editorial-header">
       <div className="site-bar">
         <Link href="/" className="editorial-logo" aria-label="SourceRating home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/source-rating-mark.svg" alt="" width={40} height={40} />
+          <SrStudioMark size={40} />
           SourceRating
         </Link>
         <nav aria-label="Main" className="site-nav">

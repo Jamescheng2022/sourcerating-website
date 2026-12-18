@@ -123,7 +123,8 @@ test("V2-7: each card opens its sample directly and its calculator in a panel; a
   assert.equal(withCompany("/studio/en/demo/trading", "Acme & Co"), "/studio/en/demo/trading?company=Acme%20%26%20Co");
   assert.equal(withCompany("/x#tool", "A"), "/x?company=A#tool");
   assert.equal(withCompany("/x", ""), "/x");
-  assert.match(exp, /maxLength=\{COMPANY_MAX\}/);
+  assert.doesNotMatch(exp, /v2-stage-company/);
+  assert.match(readFileSync(new URL("../../src/components/studio/v2/V2Enquiry.tsx", import.meta.url), "utf8"), /maxLength=\{COMPANY_MAX\}/);
   assert.equal(COMPANY_MAX, 60);
 });
 

@@ -75,9 +75,6 @@ html.v2-on{background:#f6f4ef}
 .v2-media img{display:block;width:100%;height:auto;object-fit:cover;object-position:top}
 .v2-media img{aspect-ratio:390/450}
 /* The company name and the sample tag sit in a quiet row under the picture, never on top of its own captions. */
-.v2-pills{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--v2-fill);pointer-events:none}
-.v2-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 12px;border-radius:99px;background:#fff;color:var(--v2-fg);font-size:12px;font-weight:600;line-height:1.4}
-.v2-pill-quiet{color:var(--v2-mute);font-weight:500}
 .v2-meta{flex:1;display:flex;flex-wrap:wrap;align-content:space-between;align-items:center;gap:12px;padding:14px 14px 16px}
 .v2-meta-text{flex:1 1 220px;min-width:0;display:grid;gap:4px}
 .v2-title{font-family:var(--v2-font-head);font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.015em;overflow-wrap:anywhere}
@@ -88,7 +85,6 @@ html.v2-on{background:#f6f4ef}
 .v2-card-actions{flex:1 1 100%;display:flex;gap:8px;min-width:0}
 .v2-card-actions .v2-btn{flex:1 1 0;min-width:0;padding:4px 10px;font-size:14px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .v2-card-actions .v2-btn svg{flex:none}
-.v2-stage-company{display:block;width:min(100% - 40px,340px);margin:0 auto}
 .v2-nav{display:none}
 /* Above the stage: the deck's padding overlaps the dots (negative margin), and a positioned stage would otherwise swallow taps on them. */
 .v2-dots{position:relative;z-index:1;display:flex;justify-content:center;gap:2px}
@@ -399,3 +395,6 @@ html.v2-lock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .v2 *,.v2-sheet,.v2-sheet::backdrop{animation:none!important;transition:none!important}
 }
+
+
+@media(max-width:699px){.v2-card-actions{flex-wrap:wrap}.v2-card-actions .v2-btn{flex:1 1 100%;white-space:nowrap;overflow-wrap:normal}}

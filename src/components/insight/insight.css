@@ -230,3 +230,8 @@
 @media(prefers-reduced-motion:reduce){
   .ins-shot img{transition:none}
 }
+
+@media(max-width:699px){.ins-top .ins-btn{display:none}.ins-bar ul{max-width:230px}}
+@media(min-width:700px){.ins-top .ins-switch a[href="/"]{display:none}}
+
+@media(max-width:699px){.ins-foot-in{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.ins-share{gap:6px;font-size:12px}.ins-share :is(button,a){padding-inline:10px;gap:5px}}

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
 import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
-import { StudioBanner } from "@/components/insight/StudioBanner";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -306,7 +305,6 @@ export default async function BlogPostPage({ params }: PageProps) {
       <div className="ins-col">
         <NewsletterSignup />
       </div>
-      <StudioBanner />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
-import { StudioBanner } from "@/components/insight/StudioBanner";
 import type { FeedPost } from "@/lib/feed-post";
 import { articleTopics } from "@/lib/topics";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type QueryValue } from "@/lib/article-feed-params";
@@ -67,7 +66,6 @@ export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts:
           </nav>
         )}
       </section>
-      <StudioBanner />
     </div>
   );
 }

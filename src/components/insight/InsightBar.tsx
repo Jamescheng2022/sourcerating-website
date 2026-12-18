@@ -1,7 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useEffect } from "react";
-import { ArrowUpRight, Newspaper, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 
 const SEARCH_ID = "site-search";
 
@@ -13,7 +12,6 @@ export function InsightBar() {
   return (
     <nav className="ins-bar" aria-label="SR Insight shortcuts">
       <ul>
-        <li><Link href="/blog"><Newspaper size={21} aria-hidden="true" /><span>Insight</span></Link></li>
         <li>
           <a
             href={`/blog#${SEARCH_ID}`}
