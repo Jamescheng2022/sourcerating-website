@@ -74,11 +74,11 @@ function Num({ id, value, set, min, max, step = 1, integer = false }: { id: stri
   );
 }
 
-function Result({ items, wide = false }: { items: [string, ReactNode][]; wide?: boolean }) {
+function Result({ items, wide = false }: { items: [ReactNode, ReactNode][]; wide?: boolean }) {
   return (
     <dl className={wide ? "dt-result dt-result-wide" : "dt-result"} aria-live="polite">
-      {items.map(([k, v]) => (
-        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      {items.map(([k, v], i) => (
+        <div key={i}><dt>{k}</dt><dd>{v}</dd></div>
       ))}
     </dl>
   );
@@ -164,8 +164,8 @@ function ContainerLoad({ ext, cargo }: { ext: ExtDict; cargo: string[] }) {
       <Field label={ext.wTonnes}>{(id) => <Num id={id} value={tonnes} set={setTonnes} min={1} max={5000} />}</Field>
       <Result
         items={[
-          [`${ext.wContainers} · 20'GP`, <L key="a">{Math.ceil(tonnes / lim.gp20)} × 20&apos;GP</L>],
-          [`${ext.wContainers} · 40'HC`, <L key="b">{Math.ceil(tonnes / lim.hc40)} × 40&apos;HC</L>],
+          [<>{ext.wContainers} · <L>20&apos;GP</L></>, <L key="a">{Math.ceil(tonnes / lim.gp20)} × 20&apos;GP</L>],
+          [<>{ext.wContainers} · <L>40&apos;HC</L></>, <L key="b">{Math.ceil(tonnes / lim.hc40)} × 40&apos;HC</L>],
         ]}
       />
     </>

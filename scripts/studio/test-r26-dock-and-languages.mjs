@@ -79,7 +79,7 @@ test("R26-3: the English mail says what is included and names the page language"
 // ---- 2. Sample page: clean four-item menu + floating dock ------------------------------
 
 test("R26-4: the v2 sample's phone bar keeps only Home / Products / Services / Contact", () => {
-  const bar = demo.slice(demo.indexOf("const barItems"), demo.indexOf("// The specifications are English sample data"));
+  const bar = demo.slice(demo.indexOf("const barItems"), demo.indexOf("// Specifications and standards:"));
   for (const key of ['key: ""', 'key: "products"', 'key: "services"', 'key: "contact"']) assert.ok(bar.includes(key), key);
   assert.doesNotMatch(bar, /key: "enquire"|V2SampleEnquire|dict\.dEnquire/, "no Enquire in the template menu");
   // Studio only stays in the bar of the classic demo (not v2).

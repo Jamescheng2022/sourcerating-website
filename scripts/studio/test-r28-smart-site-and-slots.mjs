@@ -256,7 +256,9 @@ test("R28-10: the Studio|Enquire pill is slim, top-end, level with the DEMO stri
   assert.doesNotMatch(base, /bottom:/);
   const height = Number(base.match(/height:(\d+)px/)?.[1]);
   assert.ok(height >= 32 && height <= 34, `pill height ${height}px`);
-  assert.match(studioCss, /\.has-dock \.dc-exit\{[^}]*padding-inline-end:178px/, "the DEMO strip leaves room so text never runs under the pill");
+  // The widest localized pill is about 190px (Russian, Urdu) plus its 10px inset, so the reserve must exceed 200px.
+  const reserve = Number(studioCss.match(/\.has-dock \.dc-exit\{[^}]*padding-inline-end:(\d+)px/)?.[1]);
+  assert.ok(reserve >= 204, `the DEMO strip leaves room (${reserve}px) so text never runs under the pill`);
   assert.match(dock, /withCompany\(v2ReturnHref\(locale, slug, SLUGS\), company\)/);
   assert.match(dock, /withCompany\(enquireHref, company\)/);
   assert.match(dock, /readCompany/);

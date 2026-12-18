@@ -120,7 +120,10 @@ test("StudioLanding contains no case-study section or removed company links", ()
 
 test("demo CTAs keep the selected template in the request URL", () => {
   const source = read("src/components/studio/DemoSite.tsx");
-  assert.ok((source.match(/href=\{enquireHref\}/g) ?? []).length >= 2, "both request CTAs use the shared enquiry link");
+  // Since R29 a sample company's own pages carry no Studio sales button: the shared enquiry link is used by
+  // the classic exit strip and passed to the v2 dock.
+  assert.ok((source.match(/href=\{enquireHref\}/g) ?? []).length >= 1, "the classic request link uses the shared enquiry link");
+  assert.match(source, /enquireHref=\{enquireHref\}/, "the v2 dock uses the shared enquiry link");
   assert.match(source, /`\$\{prefix\}\/request\?template=\$\{tpl\.slug\}`/, "the classic link carries the template");
   assert.match(source, /hashFor\(\{ kind: "enquiry", slug: tpl\.slug \}\)/, "the v2 link carries the template");
 });

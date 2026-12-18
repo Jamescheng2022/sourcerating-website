@@ -122,7 +122,7 @@
 .v2-dock a.v2-dock-enquire:hover{background:#174eb5}
 .v2-dock a.v2-dock-back:hover{background:rgba(127,142,163,.2)}
 /* The DEMO strip keeps clear of the pill: same height as the pill's row, and room reserved on the end side. */
-.has-dock .dc-exit{min-height:42px;padding-block:6px;padding-inline-end:178px}
+.has-dock .dc-exit{min-height:42px;padding-block:6px;padding-inline-end:210px}
 .has-dock>footer{padding-bottom:92px}
 /* AI assistant button (SiteAssistantSlot): bottom-end corner, above the four-item bar on phones and tablets. */
 .sa-slot{position:fixed;inset-inline-end:20px;bottom:20px;z-index:75;font-family:Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:14px;line-height:1.4;color:#18202a;text-transform:none;letter-spacing:0}
@@ -225,11 +225,16 @@
 .mx-menu nav{display:flex;flex-direction:column;padding:6px 0 12px}
 .mx-menu nav a{padding:13px 14px;font-weight:600;border-top:1px solid #8884;min-height:44px;display:inline-flex;align-items:center}
 .mx-foot{padding:30px 22px 40px;max-width:1240px;margin:auto;font-size:13px;line-height:1.7}
+.mx-page-h1{letter-spacing:-.01em}
 .mx-huge{font-size:clamp(38px,7.2vw,84px);line-height:.98;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;margin:12px 0 14px}
 .mx-cta{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;font-weight:800;min-height:48px;margin-top:16px}
 .mx-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-.mx-spec{border-top:1px solid #8886}
+.mx-specs{margin:26px 0 8px}
+.mx-spec-h{font-size:clamp(18px,2.2vw,22px);font-weight:900;margin:0 0 10px}
+.mx-spec{border-top:1px solid #8886;margin:0}
 .mx-spec div{display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid #8883;font-size:14px}
+.mx-spec dt{font-weight:700}
+.mx-spec dd{margin:0;text-align:end}
 .mx-listrow{display:flex;align-items:center;gap:16px;padding:16px 2px;border-bottom:1px solid #8885;min-height:64px}
 .mx-listrow img{width:92px;height:58px;object-fit:cover;flex-shrink:0}
 .mx-thumb{width:100%;height:150px;object-fit:cover;display:block}
@@ -290,6 +295,7 @@
 .mx-nippon .mx-head{border-bottom:1px solid #1c24202a}
 .mx-nippon .mx-nav a{font-family:Arial,sans-serif}
 .mx-nippon .mx-brand{font-family:Arial,sans-serif}
+.mx-nippon .mx-sans{font-family:Arial,sans-serif}
 .mx-nippon-hero{display:grid;grid-template-columns:.9fr 1.1fr;gap:34px;padding:40px 0;align-items:start}
 .mx-nippon-hero .mx-huge{font-family:Arial,sans-serif;font-weight:700;text-transform:none;letter-spacing:-.03em}
 .mx-nippon-rule{border-inline-start:3px solid #1c5c46;padding-inline-start:18px}
@@ -306,7 +312,7 @@
 .mx-heavy .mx-nav a[aria-current="page"]{color:#f5b301;text-decoration:none}
 .mx-heavy-hero{position:relative}
 .mx-heavy-hero img{width:100%;height:min(460px,62vw);object-fit:cover;display:block;filter:grayscale(1) contrast(1.08)}
-.mx-heavy-title{position:absolute;inset-inline-start:22px;top:34px;color:#fff}
+.mx-heavy-title{position:absolute;inset-inline-start:22px;inset-inline-end:16px;top:34px;color:#fff}
 .mx-heavy-title .mx-huge span:last-child{color:#f5b301}
 @media(max-width:700px){.mx-heavy-title .mx-huge{font-size:clamp(29px,8.6vw,54px)}}
 .mx-heavy-strip{border:1px solid #f5b301;color:#fff;font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.08em;padding:11px 14px;text-align:center;margin:-14px 22px 0;position:relative;background:#101010e8}
@@ -322,12 +328,9 @@
 .mx-glass{background:#dfe9f2;color:#16202b;font-family:-apple-system,'Segoe UI',Arial,sans-serif}
 .mx-glass-hero{position:relative}
 .mx-glass-hero img{width:100%;height:min(430px,66vw);object-fit:cover;display:block}
-.mx-pill{position:absolute;top:16px;inset-inline:14px;display:flex;align-items:center;gap:10px;background:#ffffffd9;backdrop-filter:blur(10px);border-radius:99px;padding:10px 14px;box-shadow:0 10px 30px #1c3a5526;z-index:5}
+.mx-pill{position:relative;margin:12px 14px;display:flex;align-items:center;gap:10px;background:#ffffffd9;backdrop-filter:blur(10px);border-radius:99px;padding:10px 14px;box-shadow:0 10px 30px #1c3a5526;z-index:5}
 .mx-pill .mx-brand{font-size:16px}
 .mx-sheet{background:#eef3f8;border-radius:26px 26px 0 0;margin-top:-26px;position:relative;padding:22px 16px 30px;box-shadow:0 -12px 34px #33506d26}
-.mx-seg{display:flex;background:#dde6ee;border-radius:99px;padding:4px;max-width:560px;margin:0 auto 18px}
-.mx-seg a{flex:1;text-align:center;padding:10px 8px;border-radius:99px;font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-.mx-seg a[aria-current="page"]{background:#fff;box-shadow:0 2px 10px #33506d22}
 .mx-glass-card{background:#fffffff2;border-radius:18px;padding:16px;display:flex;gap:16px;align-items:flex-start;box-shadow:0 6px 20px #33506d14;margin-bottom:12px}
 .mx-glass-card img{width:104px;height:104px;object-fit:cover;border-radius:12px;flex-shrink:0}
 .mx-glass-card h3{font-size:17px;font-weight:800;margin:4px 0 4px}
@@ -541,6 +544,49 @@ section[id]{scroll-margin-top:68px}
 /* Letter-spacing breaks Arabic-script joining: reset it for RTL locales. */
 .ws-page[dir="rtl"] :is(.mx-kick,.st-kicker,.mx-hud-num,.mx-swiss-num,.mx-euro-num,.st-facts dt,.mx-heavy-strip,.mx-brand small,.dc-exit){letter-spacing:0}
 
+/* ---- Sample enquiry form (Contact page), themed by the demo mode ---- */
+.cf-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:22px;align-items:start}
+@media(min-width:860px){.mx:not(.mx-glass) .cf-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.cf{background:var(--dt-bg);color:var(--dt-fg);border:1px solid var(--dt-line);border-radius:14px;padding:20px;min-width:0}
+.cf h2{font-size:20px;font-weight:900;margin:0 0 14px}
+.cf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cf-wide{grid-column:1/-1}
+.cf-field{display:grid;gap:6px;min-width:0;align-content:start}
+.cf-field>span{font-size:13px;font-weight:800;opacity:.85}
+.cf-field :is(input,select,textarea){width:100%;min-width:0;height:46px;border:1px solid var(--dt-line);border-radius:10px;padding:0 12px;font-size:16px;background:transparent;color:inherit}
+.cf-field textarea{height:auto;min-height:112px;padding:10px 12px;line-height:1.5;resize:vertical}
+.cf-field [aria-invalid="true"]{border:2px solid #e5484d}
+.cf-field em{font-style:normal;font-size:12px;font-weight:700;color:#b4232a}
+.mx-obsidian .cf-field em,.mx-heavy .cf-field em{color:#ff9a9a}
+.mx-obsidian .cf select :is(option,optgroup),.mx-heavy .cf select :is(option,optgroup){color:#111}
+.cf-submit{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;margin-top:16px;border:0;border-radius:10px;background:var(--dt-accent);color:var(--dt-on);font-size:15px;font-weight:800;cursor:pointer}
+.cf-note{margin-top:10px;font-size:12px;opacity:.72}
+.cf-done h2{margin:10px 0 8px;outline:none}
+.cf-done p{line-height:1.65}
+.cf-aside{border-top:3px solid var(--dt-accent);padding:12px 2px 0;min-width:0}
+.cf-aside h2{font-size:15px;font-weight:900;margin:0 0 10px}
+.cf-aside dl{display:grid;gap:10px;margin:0}
+.cf-aside dt{font-size:12px;font-weight:800;opacity:.72}
+.cf-aside dd{margin:2px 0 0;overflow-wrap:anywhere}
+.mx-swiss .cf{border-width:2px}
+.mx-swiss :is(.cf,.cf input,.cf select,.cf textarea,.cf-submit){border-radius:0}
+.mx-euro :is(.cf,.cf input,.cf select,.cf textarea,.cf-submit){border-radius:5px}
+.mx-nippon :is(.cf,.cf input,.cf select,.cf textarea,.cf-submit){border-radius:4px}
+.mx-heavy :is(.cf,.cf input,.cf select,.cf textarea,.cf-submit){border-radius:2px}
+.mx-glass .cf{border-radius:18px}
+@media(max-width:560px){.cf{padding:16px}.cf-grid{grid-template-columns:minmax(0,1fr)}.cf-submit{width:100%}}
+
+/* ---- Right-to-left samples (ar, fa, ur) ---- */
+/* Arrows point along the reading direction. */
+.ws-page[dir="rtl"] .mx-arrow{transform:scaleX(-1)}
+/* One joined sans stack for every text element: monospace and fallback serif faces break or thin
+   Arabic-script letters. Specificity is above the per-template font rules on purpose. */
+.ws-page[dir="rtl"].mx,
+.ws-page[dir="rtl"].mx :is(h1,h2,h3,h4,p,a,span,small,strong,label,input,select,textarea,button,figcaption,summary,dt,dd,em,li,.mx-kick,.mx-huge,.mx-hud-num,.mx-heavy-strip){font-family:'IBM Plex Sans Arabic','Noto Kufi Arabic','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;letter-spacing:0}
+/* Room for descenders and dots; the gradient title paints only inside its own box. */
+.ws-page[dir="rtl"] .mx-huge{line-height:1.3}
+.ws-page[dir="rtl"] .mx-obs-title .mx-huge{line-height:1.4;padding-bottom:.18em}
+
 /* ---- Phone fixes (R13 B1, tighter hero) ---- */
 
 /* Phones: "From first message to launch" becomes a vertical rail where every
@@ -679,7 +725,7 @@ section[id]{scroll-margin-top:68px}
   .has-ab>footer{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   .has-ab .mx-foot{padding-bottom:12px}
   .has-ab .st-nav .st-lang{display:none}
-  .has-ab .mx-menu,.has-ab.mx-glass .mx-seg{display:none}
+  .has-ab .mx-menu{display:none}
   .mx-glass .ab{background:transparent;border-top:0;padding-inline:12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));pointer-events:none}
   .mx-glass .ab>ul{pointer-events:auto;background:var(--ab-bg);border:1px solid var(--ab-line);border-radius:22px;box-shadow:0 10px 30px #1c3a554d}
   .mx-nippon .ab{box-shadow:0 -6px 18px #1c24201a}
@@ -706,7 +752,7 @@ section[id]{scroll-margin-top:68px}
   .mx-grid4.mx-swiss-grid{grid-template-columns:minmax(0,1fr)}
   .mx-swiss-cell{min-height:0;padding:14px;border-inline-end:0}
   .mx-spec div{flex-direction:column;gap:2px;align-items:flex-start}
-  .mx-spec div span:last-child{text-align:start!important}
+  .mx-spec dd{text-align:start}
   .mx-euro-band{padding:20px 16px}
   .dt-title{margin-bottom:10px}
   .dt-seg{gap:6px}
