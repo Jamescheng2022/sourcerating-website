@@ -9,7 +9,6 @@ export const metadata = generatePageMetadata({
   description:
     "China supplier verification, factory audits, pre-shipment inspection, production monitoring, sourcing support, and visit coordination for engineering buyers.",
   path: "/services",
-  ogImage: "/images/hero-factory-audit.png",
 });
 
 export default function ServicesPage() {

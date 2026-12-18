@@ -16,7 +16,9 @@
     "studio:build": "node scripts/studio/build-worker.mjs",
     "studio:build:launch": "node scripts/studio/build-worker.mjs --manual-intake",
     "studio:deploy": "node scripts/studio/deploy-worker.mjs",
-    "studio:deploy:pages": "node scripts/studio/deploy-pages.mjs"
+    "studio:deploy:pages": "node scripts/studio/deploy-pages.mjs",
+    "site:build": "node scripts/studio/build-worker.mjs --site",
+    "site:deploy": "node scripts/site/deploy-preview.mjs"
   },
   "dependencies": {
     "@next/third-parties": "16.3.3",

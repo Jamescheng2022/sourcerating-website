@@ -14,6 +14,8 @@ const eslintConfig = [
       // scripts/studio/build-worker.mjs; never hand-edited.
       "cloudflare/staging/out/**",
       "cloudflare/staging/.wrangler/**",
+      "cloudflare/site-preview/out/**",
+      "cloudflare/site-preview/.wrangler/**",
       "next-env.d.ts",
     ],
   },

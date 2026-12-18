@@ -30,7 +30,7 @@ export function WhyChooseMe() {
         <SectionHeading
           label="Operator credibility"
           title="A specialist engineering background is the core advantage."
-          description="General sourcing agents often miss engineering risk. Source Rating is positioned for buyers who care about project execution, not just supplier discovery."
+          description="General sourcing agents often miss engineering risk. SourceRating is positioned for buyers who care about project execution, not just supplier discovery."
         />
         <div className="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-10">
           {differentiators.map((item) => (

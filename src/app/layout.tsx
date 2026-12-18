@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: siteConfig.author }],
   robots: { index: true, follow: true },
-  openGraph: { type: "website", locale: siteConfig.locale, url: siteConfig.url, siteName: siteConfig.name, title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: [{ url: "/images/hero-factory-audit.png", width: 1600, height: 900, alt: siteConfig.name }] },
-  twitter: { card: "summary_large_image", title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: ["/images/hero-factory-audit.png"] },
+  openGraph: { type: "website", locale: siteConfig.locale, url: siteConfig.url, siteName: siteConfig.name, title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: [{ url: "/brand/og-default.png", width: 1200, height: 630, alt: siteConfig.name }] },
+  twitter: { card: "summary_large_image", title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: ["/brand/og-default.png"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

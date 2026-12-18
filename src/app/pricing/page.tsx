@@ -36,7 +36,7 @@ export default function PricingPage() {
               Start small. Scale only when the procurement gets real.
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-gray-600">
-              Source Rating is designed to reduce the buyer&apos;s risk before a large purchase commitment. Start with a focused supplier check or factory visit, then move into deeper procurement support only when the project justifies it.
+              SourceRating is designed to reduce the buyer&apos;s risk before a large purchase commitment. Start with a focused supplier check or factory visit, then move into deeper procurement support only when the project justifies it.
             </p>
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function PricingPage() {
             </div>
             <div className="mt-6 border border-brand-100 bg-brand-50 p-5">
               <p className="text-sm leading-6 text-brand-950">
-                <strong>Buyer-side conflict rule:</strong> when Source Rating is engaged and paid by the buyer, there is no undisclosed supplier commission. If James has a commercial relationship with a candidate supplier, that relationship is disclosed before the supplier is evaluated or recommended.
+                <strong>Buyer-side conflict rule:</strong> when SourceRating is engaged and paid by the buyer, there is no undisclosed supplier commission. If James has a commercial relationship with a candidate supplier, that relationship is disclosed before the supplier is evaluated or recommended.
               </p>
             </div>
           </div>

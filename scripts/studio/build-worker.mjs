@@ -6,7 +6,7 @@
 // assets in cloudflare/staging/out/build-meta.json, which
 // deploy-worker.mjs verifies before and after deploying.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPreviewIsolation, auditPreviewIsolation } from "./preview-isolation.mjs";
@@ -14,7 +14,10 @@ import { applyPreviewIsolation, auditPreviewIsolation } from "./preview-isolatio
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
 const exportDir = join(repoRoot, "out");
-const targetDir = join(repoRoot, "cloudflare", "staging", "out");
+// --site keeps "/" and "/blog" in the export (the whole-site Cloudflare preview).
+// It writes to its own folder so the Studio deploy scripts never pick it up.
+const site = process.argv.includes("--site");
+const targetDir = join(repoRoot, "cloudflare", site ? "site-preview" : "staging", "out");
 const metaPath = join(targetDir, "build-meta.json");
 
 function arg(name) {
@@ -35,7 +38,7 @@ const allowDirty = process.argv.includes("--allow-dirty");
 // Launch candidate: public marketing build that takes enquiries by email
 // instead of the staging form. Baked at build time, so the flag is part of the
 // recorded build metadata.
-const manualIntake = process.argv.includes("--manual-intake");
+const manualIntake = site || process.argv.includes("--manual-intake");
 const requestedSha = arg("sha") || process.env.STUDIO_BUILD_SHA;
 const headSha = git(["rev-parse", "HEAD"]);
 const sha = (requestedSha || headSha).toLowerCase();
@@ -61,8 +64,7 @@ if (existsSync(exportDir)) rmSync(exportDir, { recursive: true, force: true });
 // folders (`_name` is not routed by the App Router). Every move is reverted.
 const parked = [
   ["src/app/api", "src/app/_api"],
-  ["src/app/page.tsx", "src/app/_page.tsx"],
-  ["src/app/blog", "src/app/_blog"],
+  ...(site ? [] : [["src/app/page.tsx", "src/app/_page.tsx"], ["src/app/blog", "src/app/_blog"]]),
 ];
 for (const [from, to] of parked) {
   const absFrom = join(repoRoot, from);
@@ -86,6 +88,8 @@ try {
       // becomes a hand-over to its v2 view (src/lib/studio/preview-mode.ts).
       NEXT_PUBLIC_STUDIO_V2_ONLY: "1",
       ...(manualIntake ? { NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: "1" } : {}),
+      // No /api/contact or /api/risk-screen on the static preview.
+      ...(site ? { NEXT_PUBLIC_STATIC_PREVIEW: "1" } : {}),
     },
   });
   status = build.status;
@@ -103,6 +107,12 @@ for (const sample of ["trading.html", join("trading", "products.html"), join("co
   if (!existsSync(join(exportDir, "studio", "en", "v2", "sample", sample))) fail(`next build is missing the v2 sample page (out/studio/en/v2/sample/${sample})`);
 }
 
+if (site) {
+  for (const page of ["index.html", "blog.html"]) {
+    if (!existsSync(join(exportDir, page))) fail(`--site build is missing out/${page}`);
+  }
+}
+
 // The enquiry is a view of the v2 page and a server-rendered part of it, so the
 // intake mode is baked into the HTML. Assert the requested mode actually reached
 // the export instead of trusting the environment variable.
@@ -118,6 +128,31 @@ rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(exportDir, targetDir, { recursive: true });
 
+if (site) {
+  // Next on Windows writes its route-prefetch files as folders
+  // (__next.blog/__PAGE__.txt) but the browser asks for __next.blog.__PAGE__.txt.
+  const flatten = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = join(dir, entry.name);
+      if (!entry.name.startsWith("__next.")) {
+        flatten(full);
+        continue;
+      }
+      const move = (from, name) => {
+        for (const child of readdirSync(from, { withFileTypes: true })) {
+          if (child.isDirectory()) move(join(from, child.name), `${name}.${child.name}`);
+          else renameSync(join(from, child.name), join(dir, `${name}.${child.name}`));
+        }
+      };
+      move(full, entry.name);
+      rmSync(full, { recursive: true, force: true });
+    }
+  };
+  flatten(targetDir);
+  writeFileSync(join(targetDir, "_redirects"), "/favicon.ico /brand/source-rating-mark.svg 302\n", "utf8");
+}
+
 // The export contains the whole marketing site. Keep every copy of it out of
 // search engines and drop the production-only crawler files, then prove it.
 applyPreviewIsolation(targetDir);
@@ -131,13 +166,16 @@ const meta = {
   dirty: Boolean(dirty),
   manualIntake,
   v2Only: true,
+  site,
   subject: git(["show", "-s", "--format=%s", "HEAD"]),
 };
 writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
 
 console.log(`build-worker: wrote ${metaPath}`);
 console.log(
-  manualIntake
+  site
+    ? "build-worker: next step -> node scripts/site/deploy-preview.mjs"
+    : manualIntake
     ? "build-worker: next step -> node scripts/studio/deploy-pages.mjs (public launch candidate)"
     : `build-worker: next step -> node scripts/studio/deploy-worker.mjs --sha ${sha}`,
 );

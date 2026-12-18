@@ -33,7 +33,7 @@ export const pricingItems: PricingItem[] = [
   {
     service: "Procurement Project Setup",
     price: "USD 800–1,500",
-    description: "A defined project setup for buyers who want Source Rating to help structure the RFQ, shortlist suppliers, compare offers, and prepare the negotiation path.",
+    description: "A defined project setup for buyers who want SourceRating to help structure the RFQ, shortlist suppliers, compare offers, and prepare the negotiation path.",
     deliverables: ["RFQ and requirement structuring", "Supplier shortlist and comparison framework", "Initial technical/commercial coordination"],
   },
   {

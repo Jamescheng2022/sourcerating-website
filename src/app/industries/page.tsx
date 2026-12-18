@@ -21,7 +21,7 @@ export default function IndustriesPage() {
               Broad enough for construction projects. Focused enough to avoid consumer-goods sourcing.
             </h1>
             <p className="mt-4 text-lg text-gray-600 leading-relaxed">
-              Source Rating covers the materials, equipment, and project components that construction buyers source from China: structural systems, finishes, MEP packages, civil materials, site equipment, and custom made-to-spec items.
+              SourceRating covers the materials, equipment, and project components that construction buyers source from China: structural systems, finishes, MEP packages, civil materials, site equipment, and custom made-to-spec items.
             </p>
           </div>
         </div>

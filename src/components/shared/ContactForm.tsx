@@ -3,6 +3,7 @@
 import { useState, FormEvent } from "react";
 import { Send } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { PreviewFormNotice, STATIC_PREVIEW } from "@/components/shared/PreviewFormNotice";
 
 type FormState = "idle" | "loading" | "success" | "error";
 
@@ -140,9 +141,11 @@ export function ContactForm() {
           The form could not send right now. Please email contact@sourcerating.com directly.
         </div>
       )}
-      <button type="submit" disabled={state === "loading"} className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-brand-700 rounded-md hover:bg-brand-800 transition-colors disabled:opacity-50">
-        {state === "loading" ? "Sending..." : <><Send className="h-4 w-4" /> Send engineering inquiry</>}
-      </button>
+      {STATIC_PREVIEW ? <PreviewFormNotice /> : (
+        <button type="submit" disabled={state === "loading"} className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-brand-700 rounded-md hover:bg-brand-800 transition-colors disabled:opacity-50">
+          {state === "loading" ? "Sending..." : <><Send className="h-4 w-4" /> Send engineering inquiry</>}
+        </button>
+      )}
     </form>
   );
 }

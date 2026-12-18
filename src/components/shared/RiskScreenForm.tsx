@@ -3,6 +3,7 @@
 import { FormEvent, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileSearch, Mail, Send, ShieldCheck } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { PreviewFormNotice, STATIC_PREVIEW } from "@/components/shared/PreviewFormNotice";
 
 type FormState = "idle" | "loading" | "success" | "error";
 
@@ -200,9 +201,11 @@ export function RiskScreenForm() {
           </div>
         )}
 
-        <button type="submit" disabled={state === "loading"} className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-50">
-          {state === "loading" ? "Screening..." : <><Send className="h-4 w-4" /> Run preliminary screen</>}
-        </button>
+        {STATIC_PREVIEW ? <PreviewFormNotice /> : (
+          <button type="submit" disabled={state === "loading"} className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-50">
+            {state === "loading" ? "Screening..." : <><Send className="h-4 w-4" /> Run preliminary screen</>}
+          </button>
+        )}
       </form>
 
       <aside className="border border-gray-200 bg-[#f7f8f5] p-6">

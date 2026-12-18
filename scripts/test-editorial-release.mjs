@@ -21,10 +21,10 @@ function load(file) {
     const base='src/'+id.slice(2);
     return load(base.endsWith('.json')?base:fs.existsSync(base+'.ts')?base+'.ts':base+'.tsx');
   };
-  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireLocal,URL,Date},{filename:file,timeout:5000});
+  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireLocal,URL,Date,process:{env:{}}},{filename:file,timeout:5000});
   return mod.exports;
 }
-const {normalizeArticleFeedParams}=load('src/lib/article-feed-params.ts');
+const {normalizeArticleFeedParams,normalizeFeedPage,feedPageCount,feedHref}=load('src/lib/article-feed-params.ts');
 const {ArticleFeed}=load('src/components/editorial/ArticleFeed.tsx');
 const {blogPosts}=load('src/data/blog.ts');
 const home=load('src/app/page.tsx'), blog=load('src/app/blog/page.tsx'), about=load('src/app/about/page.tsx');
@@ -108,8 +108,56 @@ test('real React SSR feed accepts repeated q and topic without a TypeError',()=>
   const html=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,query:['calibrated','steel']}));
   assert.equal((html.match(/class="editorial-card"/g)||[]).length,1);
 });
+const cards=html=>[...html.matchAll(/<article class="editorial-card"[^>]*>[\s\S]*?<h2>([\s\S]*?)<\/h2>/g)].map(m=>m[1]);
+const renderFeed=props=>renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,...props}));
+test('library pages: one lead and nine cards, then nine per page, each article exactly once',()=>{
+  const pages=feedPageCount(blogPosts.length);
+  const seen=[];
+  for(let page=1;page<=pages;page++){
+    const html=renderFeed({page:String(page)});
+    assert.equal((html.match(/data-lead="true"/g)||[]).length,page===1?1:0);
+    const count=cards(html).length;
+    assert.ok(page===pages?count>=1&&count<=10:count===(page===1?10:9),`page ${page}: ${count}`);
+    assert.ok(html.includes(`Page ${page} of ${pages}`));
+    seen.push(...cards(html));
+  }
+  assert.equal(seen.length,blogPosts.length);
+  assert.equal(new Set(seen).size,blogPosts.length);
+});
+test('search and topics cover the whole library, not the current page',()=>{
+  const oldest=blogPosts.at(-1);
+  const found=renderFeed({query:oldest.title});
+  assert.ok(found.includes(`href="/blog/${oldest.slug}"`));
+  assert.match(renderFeed({topic:'Supplier & Factory'}),/href="\/blog\?topic=Supplier%20%26%20Factory&amp;page=2"/);
+});
+test('page numbers are bounded and links keep the filter',()=>{
+  for(const [value,expected] of [[undefined,1],['',1],['0',1],['-2',1],['2.5',1],['abc',1],['2',2],[['3','9'],3],['999',7]])assert.equal(normalizeFeedPage(value,7),expected,String(value));
+  assert.equal(feedPageCount(0),1);assert.equal(feedPageCount(10),1);assert.equal(feedPageCount(11),2);assert.equal(feedPageCount(19),2);assert.equal(feedPageCount(20),3);
+  assert.equal(feedHref({}),'/blog');
+  assert.equal(feedHref({topic:'Markets',query:'a b',page:2}),'/blog?q=a%20b&topic=Markets&page=2');
+});
+test('unfiltered pages are their own canonical; filtered pages stay noindex on /blog',async()=>{
+  const meta=params=>blog.generateMetadata({searchParams:Promise.resolve(params)});
+  assert.equal((await meta({page:'2'})).alternates.canonical,'https://www.sourcerating.com/blog?page=2');
+  assert.equal((await meta({page:'2'})).robots.index,true);
+  assert.equal((await meta({page:'1'})).alternates.canonical,'https://www.sourcerating.com/blog');
+  const filtered=await meta({topic:'Markets',page:'2'});
+  assert.equal(filtered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(filtered.robots.index,false);
+});
+test('home is the brand page: three featured articles, both entries, labelled example, email request',()=>{
+  const html=renderToStaticMarkup(React.createElement(home.default));
+  assert.match(html,/<h1[^>]*>Business conversations you can follow through\.<\/h1>/);
+  assert.equal((html.match(/href="\/blog\/[^"]+"/g)||[]).length,3);
+  assert.match(html,/href="\/studio\/en\/v2"/);
+  assert.match(html,/href="\/blog"/);
+  assert.match(html,/Illustrative workflow/);
+  assert.match(html,/href="mailto:contact@sourcerating\.com\?subject=Early%20access%20request&amp;body=/);
+  assert.doesNotMatch(html,/role="search"|\/\?topic=|SR[\s_-]*Chat/i);
+});
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
-  for(const [page,pathname] of [[home,'/'],[blog,'/blog']]){
+  assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');
+  assert.equal(home.metadata.robots.index,true);
+  for(const [page,pathname] of [[blog,'/blog']]){
     for(const [params,index] of [[{},true],[{q:['calibrated','steel']},false],[{topic:['Markets','All']},false],[{q:['','steel'],topic:'unknown'},true]]){
       const meta=await page.generateMetadata({searchParams:Promise.resolve(params)});
       assert.equal(meta.alternates.canonical,'https://www.sourcerating.com'+pathname);
@@ -126,11 +174,15 @@ const origin=process.argv.find(a=>a.startsWith('--origin='))?.slice(9);
 if(origin){
   assert.equal(new URL(origin).hostname,'127.0.0.1','Only task-owned localhost is permitted');
   test('actual Next SSR handles duplicate/empty/unknown params and emits correct head metadata',async()=>{
-    for(const route of ['/?q=calibration&q=steel','/blog?q=calibration&q=steel','/?topic=Markets&topic=All','/blog?topic=Markets&topic=All','/?q=&q=steel&topic=unknown','/blog?q=&topic=','/?q=calibrated','/','/about']){
+    for(const route of ['/?q=calibrated','/?topic=Markets']){
+      const res=await fetch(origin+route,{redirect:'manual'});assert.equal(res.status,307,route);
+      assert.equal(res.headers.get('location'),'/blog'+route.slice(1),route);
+    }
+    for(const route of ['/blog?q=calibration&q=steel','/blog?topic=Markets&topic=All','/blog?q=&topic=','/blog?q=calibrated','/blog?page=2','/','/about']){
       const res=await fetch(origin+route,{headers:{'User-Agent':'Googlebot'}});assert.equal(res.status,200,route);
       const html=await res.text(),head=html.match(/<head>([\s\S]*?)<\/head>/)?.[1];assert.ok(head,route);
       const pathname=route.startsWith('/blog')?'/blog':route==='/about'?'/about':'/';
-      const canonical='https://www.sourcerating.com'+pathname;
+      const canonical='https://www.sourcerating.com'+(route==='/blog?page=2'?route:pathname);
       // Next serializes the root URL without its optional trailing slash.
       // Compare absolute URL identities while still requiring real SSR head tags.
       const renderedCanonical=head.match(/rel="canonical" href="([^"]+)"/)?.[1];
@@ -139,7 +191,7 @@ if(origin){
       assert.equal(new URL(renderedCanonical).href,new URL(canonical).href,route+' canonical');
       assert.equal(new URL(renderedOgUrl).href,new URL(canonical).href,route+' og:url');
       if(route.includes('q=calib')||route.includes('topic=Markets'))assert.match(head,/<meta name="robots" content="noindex, follow"/);
-      if(route==='/about'){assert.match(head,/<title>About James Cheng \| Source Rating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
+      if(route==='/about'){assert.match(head,/<title>About James Cheng \| SourceRating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
       console.log('SSR 200 + canonical/OG/robots verified: '+route);
     }
   });

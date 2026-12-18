@@ -15,7 +15,7 @@ export function generatePageMetadata({
   title,
   description,
   path,
-  ogImage = "/images/hero-factory-audit.png",
+  ogImage = "/brand/og-default.png",
   noIndex = false,
   keywords,
 }: PageMetadata): Metadata {
@@ -84,7 +84,7 @@ export function generateOrganizationSchema() {
         name: siteConfig.name,
         url: siteConfig.url,
         parentOrganization: { "@id": organizationId },
-        image: `${siteConfig.url}/images/hero-factory-audit.png`,
+        image: `${siteConfig.url}/brand/og-default.png`,
         description: siteConfig.description,
         areaServed: ["China", "Vietnam", "Southeast Asia"],
         serviceType: [

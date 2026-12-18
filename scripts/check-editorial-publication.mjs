@@ -417,9 +417,15 @@ async function verifyLive(post, origin) {
   const [indexResponse, sitemapResponse] = await Promise.all([
     getUrl(origin + "/blog"), getUrl(origin + "/sitemap.xml")
   ]);
-  assert(indexResponse.status === 200 &&
-    (await indexResponse.text()).includes(articlePath),
-    "public blog index lists the new article");
+  // The library is paginated: an article that has left page 1 must still be found by its title.
+  // Match the rendered link: the page data can name the article without showing it.
+  const link = `href="${articlePath}"`;
+  let listed = indexResponse.status === 200 && (await indexResponse.text()).includes(link);
+  if (!listed) {
+    const search = await getUrl(origin + "/blog?q=" + encodeURIComponent(post.title));
+    listed = search.status === 200 && (await search.text()).includes(link);
+  }
+  assert(listed, "public blog index or title search lists the article");
   assert(sitemapResponse.status === 200 &&
     (await sitemapResponse.text()).includes(articlePath),
     "public sitemap includes the article");

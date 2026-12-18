@@ -1,16 +1,36 @@
+import { Suspense } from "react";
 import { blogPosts } from "@/data/blog";
 import { ArticleFeed } from "@/components/editorial/ArticleFeed";
+import { BlogLibrary, BlogLibraryFromUrl } from "@/components/editorial/BlogLibrary";
+import { InsightToolbar } from "@/components/blog/InsightToolbar";
 import { generatePageMetadata } from "@/lib/metadata";
-import { normalizeArticleFeedParams, type FeedSearchParams } from "@/lib/article-feed-params";
+import { toFeedPost } from "@/lib/feed-post";
+import { feedHref, feedPageCount, normalizeArticleFeedParams, normalizeFeedPage, type FeedSearchParams } from "@/lib/article-feed-params";
+
 type Props = { searchParams: Promise<FeedSearchParams> };
+
+// The static export (Cloudflare Pages) must not touch searchParams on the server.
+const STATIC_EXPORT = process.env.STUDIO_STATIC_EXPORT === "true";
+const readParams = async (searchParams: Props["searchParams"]): Promise<FeedSearchParams> => (STATIC_EXPORT ? {} : await searchParams);
+
 export async function generateMetadata({ searchParams }: Props) {
-  const filter = normalizeArticleFeedParams(await searchParams);
+  const params = await readParams(searchParams);
+  const filter = normalizeArticleFeedParams(params);
+  const library = !filter.query && filter.topic === "All";
+  // Each unfiltered page is its own canonical; search and topic views point at /blog.
+  const page = library ? normalizeFeedPage(params.page, feedPageCount(blogPosts.length)) : 1;
   return {
-    ...generatePageMetadata({title:"Procurement articles",description:"Independent reporting and practical perspectives on industrial sourcing, quality, logistics and global procurement.",path:"/blog"}),
-    robots: { index: !filter.query && filter.topic === "All", follow: true },
+    ...generatePageMetadata({title:"SR Insight: procurement articles",description:"Independent reporting and practical perspectives on industrial sourcing, quality, logistics and global procurement.",path:feedHref({ page })}),
+    robots: { index: library, follow: true },
   };
 }
+
 export default async function BlogPage({ searchParams }: Props) {
-  const filter = normalizeArticleFeedParams(await searchParams);
-  return <ArticleFeed posts={blogPosts} {...filter} />;
+  if (STATIC_EXPORT) {
+    const posts = blogPosts.map(toFeedPost);
+    return <Suspense fallback={<BlogLibrary posts={posts} topic="All" query="" />}><BlogLibraryFromUrl posts={posts} /></Suspense>;
+  }
+  const params = await readParams(searchParams);
+  const filter = normalizeArticleFeedParams(params);
+  return <><InsightToolbar {...filter} /><ArticleFeed posts={blogPosts} {...filter} page={params.page} /></>;
 }

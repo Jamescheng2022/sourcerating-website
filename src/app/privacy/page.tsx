@@ -3,7 +3,7 @@ import { generatePageMetadata } from "@/lib/metadata";
 
 export const metadata = generatePageMetadata({
   title: "Privacy Policy",
-  description: "Privacy policy for Source Rating inquiries and website communications.",
+  description: "Privacy policy for SourceRating inquiries and website communications.",
   path: "/privacy",
 });
 
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <h1 className="text-4xl font-bold text-gray-950">Privacy Policy</h1>
         <p className="mt-4 text-gray-600 leading-relaxed">
-          Source Rating collects only the information needed to respond to inquiries, send requested newsletter updates, and provide sourcing, inspection, and advisory services.
+          SourceRating collects only the information needed to respond to inquiries, send requested newsletter updates, and provide sourcing, inspection, and advisory services.
         </p>
         <div className="mt-10 space-y-8 text-gray-700 leading-relaxed">
           <div>

@@ -3,7 +3,7 @@ import { generatePageMetadata } from "@/lib/metadata";
 
 export const metadata = generatePageMetadata({
   title: "Terms of Service",
-  description: "Terms of service for Source Rating inspection, sourcing, and advisory inquiries.",
+  description: "Terms of service for SourceRating inspection, sourcing, and advisory inquiries.",
   path: "/terms",
 });
 
