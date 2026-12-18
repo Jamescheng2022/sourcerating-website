@@ -48,7 +48,7 @@ const CART: Record<LocaleCode, CartDict> = {
     careName: "Yearly care", careNote: "Small text and photo updates, backups and renewal reminders. Optional, billed yearly.",
     aiName: "AI smart support", aiTag: "Coming soon", aiNotify: "Tell me first when it opens",
     sumT: "Your estimate", oneTime: "One-time estimate", yearly: "Optional yearly care", firstYear: "Including first-year care", perYear: "/ year", domLine: "Web address", domUndecided: "Not decided yet",
-    ask: "Request written quote",
+    ask: "Request quote",
     fine: "A clear starting estimate in US dollars (USD). Final scope and fee are confirmed in writing before work starts. Fully original layouts or complex system connections are quoted separately.",
     termsT: "Project notes and what is separate",
     t1: "Web address and mailbox yearly fees are paid at cost, directly to their providers.",

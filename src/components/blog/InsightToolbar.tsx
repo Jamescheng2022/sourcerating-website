@@ -23,7 +23,7 @@ export function InsightToolbar({ query, topic }: { query: string; topic: string 
           ))}
 
         </nav>
-          <details className="ins-more-menu"><summary>More ?</summary><div>{topics.slice(3).map((t) => <Link key={t} href={`/blog?topic=${encodeURIComponent(t)}`}>{t}</Link>)}</div></details>
+          <details className="ins-more-menu"><summary>More</summary><div>{topics.slice(3).map((t) => <Link key={t} href={`/blog?topic=${encodeURIComponent(t)}`}>{t}</Link>)}</div></details>
         <form action="/blog" role="search" className="ins-search">
           <button type="submit" aria-label="Search articles"><Search size={17} aria-hidden="true" /></button>
           <label htmlFor="site-search" className="sr-only">Search articles</label>

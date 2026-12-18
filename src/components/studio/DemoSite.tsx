@@ -262,7 +262,6 @@ v2 && (
             <span style={{ flex: 1 }} />
 
           <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
-          {assistant}
             <details className="mx-menu" style={{ color: "#16202b" }}>
               <summary>{dict.dMenu}</summary>
               <nav aria-label={ext.aMain}>{links}</nav>
@@ -276,7 +275,6 @@ v2 && (
             <small>{industryLabel}</small>
           </a>
           <nav className="mx-nav" aria-label={ext.aMain}>{links}</nav>
-          {assistant}
           <details className="mx-menu">
             <summary>{dict.dMenu}</summary>
             <nav aria-label={ext.aMain}>{links}</nav>
@@ -551,6 +549,7 @@ v2 && (
         </div>
       </footer>
       <AppBar items={barItems} label={ext.aSections} />
+      {assistant}
       {v2 && (
         <V2SampleDock
           locale={locale}

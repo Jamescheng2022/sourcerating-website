@@ -158,7 +158,7 @@ test("R25-9: only the price view asks for a written quote; the free preview entr
   assert.equal(cartHasChoices(cart({ domain: { mode: "later", typed: "ignored.com", picked: "" } })), false);
   assert.match(exp, /\{quoting \? cartCopy\.ask : copy\.enquiry\.title\}/);
   assert.match(read("src/components/studio/v2/V2Enquiry.tsx"), /\{manualIntake && quote && \(\s*<div className="v2-enq-cart">/, "the estimate is read back on the quote request only");
-  assert.equal(getCart("en").ask, "Request written quote");
+  assert.equal(getCart("en").ask, "Request quote");
 });
 
 // ---- 4. Preview picture -----------------------------------------------------------

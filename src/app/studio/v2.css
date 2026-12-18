@@ -402,3 +402,5 @@ html.v2-lock{overflow:hidden}
 .v2-subheading{text-align:center;margin:0 20px 12px;color:#646e7a;font-size:16px}
 
 .v2-bar ul{background:rgba(253,252,249,.97)}
+
+@media(max-width:699px){.v2-bar::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,transparent,#f6f4ef 30%);pointer-events:none}}

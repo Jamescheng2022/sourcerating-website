@@ -200,7 +200,7 @@ test("R24-8: one cart serves the pricing view and the enquiry; the quote button 
   assert.match(enquiry, /enquiryMailto\(\{[\s\S]*?cart: quote \? cart : null,/, "only the written-quote request carries the estimate");
   assert.match(enquiry, /\{dict\.editSel\}/, "a button to change the choices");
   assert.match(cartUi, /\{dict\.ask\}/);
-  assert.equal(getCart("en").ask, "Request written quote");
+  assert.equal(getCart("en").ask, "Request quote");
   assert.equal(getCart("zh").ask, "索取书面报价");
   assert.match(cartUi, /aria-live="polite"/, "the total is announced when it changes");
 });
