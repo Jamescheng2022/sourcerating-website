@@ -2,9 +2,11 @@
 // Deploy the whole-site static export to a branch alias of the isolated
 // `sr-studio-preview` Pages project: https://<branch>.sr-studio-preview.pages.dev
 //
-// That project's production branch is `preview` (the Studio review URL), so this
-// script only accepts `sr-home-*` branches and can never replace it. No DNS,
-// custom domain, secret or project setting is touched.
+// That project's production branch is `preview` (the Studio review URL). This
+// script only accepts `sr-home-*` branches. Wrangler cannot show the project's
+// production-branch setting without the API token, so the script checks the
+// deployment history before the upload and the new deployment's environment
+// after it. No DNS, custom domain, secret or project setting is touched.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -36,6 +38,10 @@ const meta = JSON.parse(readFileSync(metaPath, "utf8"));
 if (!meta.site) fail("assets are not a --site build");
 if (meta.buildSha !== sha) fail(`assets were built from ${meta.buildSha}, but HEAD is ${sha}; rebuild`);
 if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from a clean commit");
+// Wrangler bundles functions/ from the checkout at upload time, not from the build.
+if (execFileSync("git", ["status", "--porcelain"], { cwd: repoRoot, encoding: "utf8" }).trim()) {
+  fail("working tree changed since the build; commit or remove the changes and rebuild");
+}
 const problems = auditPreviewIsolation(outDir, { v2Only: true });
 if (problems.length) fail(`assets are not isolated from search engines:\n  - ${problems.join("\n  - ")}`);
 
@@ -44,15 +50,30 @@ const studioBuild = async () => (await (await fetch(`${STUDIO_URL}/build-meta.js
 const studioBefore = await studioBuild();
 
 // Wrangler picks up functions/ from its working directory, hence cwd = siteDir.
+// CI=1 stops it from offering to create a project.
 const wrangler = join(repoRoot, "node_modules", "wrangler", "bin", "wrangler.js");
+const wranglerEnv = { ...process.env, WRANGLER_HIDE_BANNER: "true", CI: "1" };
+/** Newest first. */
+function deployments() {
+  const out = execFileSync(process.execPath, [wrangler, "pages", "deployment", "list", "--project-name", PROJECT, "--json"], { cwd: siteDir, encoding: "utf8", env: wranglerEnv });
+  return JSON.parse(out);
+}
+const production = deployments().find((d) => d.Environment === "Production");
+if (production?.Branch !== "preview") {
+  fail(`the latest production deployment of ${PROJECT} is from "${production?.Branch}", not "preview"; check the project's production branch`);
+}
 const deploy = spawnSync(process.execPath, [
   wrangler, "pages", "deploy", "out",
   "--project-name", PROJECT,
   "--branch", branch,
   "--commit-hash", sha,
   "--commit-message", `Site preview ${sha.slice(0, 7)}`,
-], { cwd: siteDir, stdio: "inherit", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } });
+], { cwd: siteDir, stdio: "inherit", env: wranglerEnv });
 if (deploy.status !== 0) fail("wrangler pages deploy failed");
+const mine = deployments().find((d) => d.Branch === branch && sha.startsWith(d.Source));
+if (mine?.Environment !== "Preview") {
+  fail(`the upload is not listed as a Preview deployment (${mine?.Environment ?? "not found"}); check ${STUDIO_URL} now`);
+}
 
 const url = `https://${branch}.${PROJECT}.pages.dev`;
 async function get(path) {
@@ -71,14 +92,18 @@ async function get(path) {
 }
 const live = await (await get("/build-meta.json")).json();
 if (live.buildSha !== sha) fail(`${url} serves ${live.buildSha}, expected ${sha}`);
-for (const path of ["/", "/blog", "/studio/en/v2", "/api/domains/search?q=acme"]) {
+for (const path of ["/", "/blog", "/studio/en/v2", "/api/domains/search?q=acme", "/api/domains/check?domains=example.com"]) {
   const res = await get(path);
   if (res.status !== 200) fail(`${path} returned ${res.status}`);
   if (!/noindex/i.test(res.headers.get("x-robots-tag") || "")) fail(`${path} has no X-Robots-Tag: noindex`);
-  if (path.startsWith("/api/") && !Array.isArray((await res.json()).domains)) fail(`${path} returned no domains list`);
+  if (path.startsWith("/api/")) {
+    // An unconfigured lookup also answers 200, with configured: false.
+    const body = await res.json();
+    if (body.configured !== true || !Array.isArray(body.domains)) fail(`${path}: domain lookup is not configured`);
+  }
   console.log(`deploy-preview: 200 noindex ${url}${path}`);
 }
 const old = await get("/?q=calibrated");
 if (old.status !== 307 || !(old.headers.get("location") || "").endsWith("/blog?q=calibrated")) fail("/?q= does not redirect to /blog");
-if ((await studioBuild()) !== studioBefore) console.warn("deploy-preview: WARNING the Studio review URL changed during this run (another deploy?)");
+if ((await studioBuild()) !== studioBefore) fail(`the Studio review URL changed during this run; check ${STUDIO_URL} (another deploy?)`);
 console.log(`deploy-preview: verified ${url} (Studio review URL still ${studioBefore.slice(0, 7)})`);

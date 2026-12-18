@@ -418,10 +418,12 @@ async function verifyLive(post, origin) {
     getUrl(origin + "/blog"), getUrl(origin + "/sitemap.xml")
   ]);
   // The library is paginated: an article that has left page 1 must still be found by its title.
-  let listed = indexResponse.status === 200 && (await indexResponse.text()).includes(articlePath);
+  // Match the rendered link: the page data can name the article without showing it.
+  const link = `href="${articlePath}"`;
+  let listed = indexResponse.status === 200 && (await indexResponse.text()).includes(link);
   if (!listed) {
     const search = await getUrl(origin + "/blog?q=" + encodeURIComponent(post.title));
-    listed = search.status === 200 && (await search.text()).includes(articlePath);
+    listed = search.status === 200 && (await search.text()).includes(link);
   }
   assert(listed, "public blog index or title search lists the article");
   assert(sitemapResponse.status === 200 &&

@@ -88,6 +88,8 @@ try {
       // becomes a hand-over to its v2 view (src/lib/studio/preview-mode.ts).
       NEXT_PUBLIC_STUDIO_V2_ONLY: "1",
       ...(manualIntake ? { NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: "1" } : {}),
+      // No /api/contact or /api/risk-screen on the static preview.
+      ...(site ? { NEXT_PUBLIC_STATIC_PREVIEW: "1" } : {}),
     },
   });
   status = build.status;
