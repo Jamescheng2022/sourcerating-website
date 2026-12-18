@@ -20,10 +20,10 @@ export function InsightHeader() {
         <nav aria-label="Channels" className="ins-switch">
           <Link href="/blog" aria-current="page">SR Insight</Link>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/studio/en/v2">SR Studio</a>
+          <a href="/">SR Studio</a>
         </nav>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="ins-btn" href="/studio/en/v2">SR Studio <span aria-hidden="true">↗</span></a>
+        <a className="ins-btn" href="/">SR Studio <span aria-hidden="true">↗</span></a>
       </div>
     </header>
   );

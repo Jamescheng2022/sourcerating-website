@@ -12,6 +12,8 @@ on:
       - 'scripts/test-cdp-harness-static.mjs'
       - 'scripts/test-cdp-overflow-browser.mjs'
       - 'scripts/test-newsletter-browser.mjs'
+      - 'scripts/test-subscribe.mjs'
+      - 'cloudflare/site-preview/**'
       - 'scripts/test-editorial-release.mjs'
       - 'scripts/validate-ci-bundle.mjs'
       - 'src/content/blog/**'
@@ -144,6 +146,9 @@ jobs:
       - name: Regression-test stale publication detection
         id: test_pub
         run: npm run test:publication
+
+      - name: Run subscribe function tests
+        run: node --experimental-sqlite --experimental-strip-types --test scripts/test-subscribe.mjs
 
       - name: Preserve original prose, real media, metadata and search regressions
         id: legacy_cover
@@ -299,7 +304,7 @@ jobs:
             exit 1
           fi
 
-          # Test real React/navigation with a local mock; never contact Kit or submit email.
+          # Test real React/navigation; /api/subscribe is answered by a local mock, so no email is submitted.
           node scripts/test-newsletter-browser.mjs --origin=http://127.0.0.1:3000
           node scripts/test-editorial-release.mjs --origin=http://127.0.0.1:3000
 

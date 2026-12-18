@@ -28,6 +28,11 @@ export const metadata: Metadata = {
     "engineering procurement advisor",
   ],
   authors: [{ name: siteConfig.author }],
+  // One tab icon for the whole site: the SR mark (same artwork as the top bars).
+  icons: {
+    icon: [{ url: "/brand/sr-studio-mark.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/brand/sr-apple-touch-icon.png", sizes: "180x180" }],
+  },
   robots: { index: true, follow: true },
   openGraph: { type: "website", locale: siteConfig.locale, url: siteConfig.url, siteName: siteConfig.name, title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: [{ url: "/brand/og-default.png", width: 1200, height: 630, alt: siteConfig.name }] },
   twitter: { card: "summary_large_image", title: `${siteConfig.tagline} | ${siteConfig.name}`, description: siteConfig.description, images: ["/brand/og-default.png"] },
@@ -38,8 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <meta name="google-adsense-account" content="ca-pub-4813203643604350" />
-        {/* The Studio preview export takes its tab icon from the Studio layout (SR Studio mark). */}
-        {STUDIO_STATIC_EXPORT !== "true" && <link rel="icon" href="/brand/source-rating-mark.svg" type="image/svg+xml" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(generateOrganizationSchema()) }} />
       </head>
       <body className="font-sans antialiased">

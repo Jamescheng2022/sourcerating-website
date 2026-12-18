@@ -9,6 +9,8 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 const nativeRequire=createRequire(import.meta.url), cache=new Map();
+// "/" is composed of the Studio layout and page, which have their own suites (test:studio).
+const homeStubs={'./studio/layout':function StudioLayout(){return null;},'./studio/[locale]/v2/page':function StudioV2Page(){return null;}};
 function load(file) {
   if(cache.has(file))return cache.get(file).exports;
   if(file.endsWith('.json'))return JSON.parse(fs.readFileSync(file,'utf8'));
@@ -16,6 +18,7 @@ function load(file) {
   const code=ts.transpileModule(source,{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
   const mod={exports:{}};cache.set(file,mod);
   const requireLocal=id=>{
+    if(id in homeStubs)return {__esModule:true,default:homeStubs[id]};
     if(id==='next/link')return {__esModule:true,default:({children,...props})=>React.createElement('a',props,children)};
     if(!id.startsWith('@/'))return nativeRequire(id);
     const base='src/'+id.slice(2);
@@ -153,15 +156,11 @@ test('unfiltered pages are their own canonical; filtered pages stay noindex on /
   const filtered=await meta({topic:'Markets',page:'2'});
   assert.equal(filtered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(filtered.robots.index,false);
 });
-test('home is the brand page: three featured articles, both entries, labelled example, email request',()=>{
-  const html=renderToStaticMarkup(React.createElement(home.default));
-  assert.match(html,/<h1[^>]*>Business conversations you can follow through\.<\/h1>/);
-  assert.equal((html.match(/href="\/blog\/[^"]+"/g)||[]).length,3);
-  assert.match(html,/href="\/studio\/en\/v2"/);
-  assert.match(html,/href="\/blog"/);
-  assert.match(html,/Illustrative workflow/);
-  assert.match(html,/href="mailto:contact@sourcerating\.com\?subject=Early%20access%20request&amp;body=/);
-  assert.doesNotMatch(html,/role="search"|\/\?topic=|SR[\s_-]*Chat/i);
+test('home is SR Studio: the English v2 page inside the Studio chrome',async()=>{
+  const tree=home.default();
+  assert.equal(tree.type,homeStubs['./studio/layout']);
+  assert.equal(tree.props.children.type,homeStubs['./studio/[locale]/v2/page']);
+  assert.equal((await tree.props.children.props.params).locale,'en');
 });
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
   assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');
@@ -199,6 +198,7 @@ if(origin){
       assert.ok(renderedCanonical && renderedOgUrl,route+' missing canonical/OG URL');
       assert.equal(new URL(renderedCanonical).href,new URL(canonical).href,route+' canonical');
       assert.equal(new URL(renderedOgUrl).href,new URL(canonical).href,route+' og:url');
+      if(route==='/'){assert.match(html,/class="v2-logo"/);assert.match(html,/href="\/blog"/);assert.doesNotMatch(html,/class="editorial-header"/);}
       if(route.includes('q=calib')||route.includes('topic=Markets'))assert.match(head,/<meta name="robots" content="noindex, follow"/);
       if(route==='/about'){assert.match(head,/<title>About James Cheng \| SourceRating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
       console.log('SSR 200 + canonical/OG/robots verified: '+route);

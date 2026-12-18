@@ -63,7 +63,7 @@ test("N-2: hash <-> view mapping keeps working with history", () => {
 });
 
 test("N-3: the logo and every way out of v2 keep the v2 context", () => {
-  assert.match(exp, /<Link href=\{v2Path\(locale\)\} prefetch=\{false\} className="v2-logo"/);
+  assert.match(exp, /<Link href=\{home\} prefetch=\{false\} className="v2-logo"/);
   assert.doesNotMatch(exp, /<Link href=\{prefix\} className="v2-logo"/);
   // Top bar, phone bar and sheet footer: enquiry for the focused card, demo for the focused card, both with context.
   // Enquiry opens as a v2 sheet from the top bar, the phone bar and the detail footer; the sample is a v2 sub-route.

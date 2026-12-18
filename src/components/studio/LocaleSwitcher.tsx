@@ -7,6 +7,8 @@ import { LOCALES, RTL_LOCALES, localeDir, type LocaleCode } from "@/lib/studio/i
 
 export function localePath(pathname: string, target: LocaleCode): string {
   const parts = pathname.split("/").filter(Boolean);
+  // "/" is SR Studio's English home; its other languages are the v2 pages.
+  if (!parts.length) return target === "en" ? "/" : `/studio/${target}/v2`;
   // parts[0] === 'studio'
   if (parts.length >= 2 && (LOCALES.some((l) => l.code === parts[1]))) {
     parts[1] = target;

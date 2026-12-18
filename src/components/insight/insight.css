@@ -18,7 +18,8 @@
 .ins-logo-word{display:inline-flex;align-items:baseline;gap:6px;font-size:17px;line-height:1}
 .ins-logo-sr{font-family:var(--ins-head,"Plus Jakarta Sans",sans-serif);font-weight:800;letter-spacing:-.02em;color:#18202a}
 .ins-logo-name{font-weight:500;letter-spacing:-.005em;color:#646e7a}
-.ins-switch{display:flex;gap:4px;padding:3px;border-radius:99px;background:rgba(24,32,42,.05)}
+.ins-top .ins-logo{min-width:128px}
+.ins-switch{display:flex;gap:4px;padding:3px;margin-inline:12px auto;border-radius:99px;background:rgba(24,32,42,.05)}
 .ins-switch a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:600;color:var(--ins-mute);white-space:nowrap}
 .ins-switch a[aria-current="page"]{background:#fff;color:var(--ins-fg);box-shadow:0 1px 3px rgba(24,32,42,.1)}
 .ins-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:99px;background:#1d5fd6;color:#fff;font-weight:600;font-size:15px;line-height:1;white-space:nowrap;transition:background-color .2s}
@@ -55,6 +56,8 @@
 .editorial-card h2{font-family:var(--ins-head);font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-.015em;overflow-wrap:anywhere}
 /* One link per card, stretched over the whole card. */
 .editorial-card h2 a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+/* Long titles stop at three lines in the card grids; the stretched link is not clipped (its containing block is the card). */
+:is(.ins-half,.ins-third) .editorial-card h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .ins-lib .editorial-card h2 a:focus-visible{outline:0}
 .editorial-card h2 a:focus-visible::after{outline:2px solid var(--ins-blue);outline-offset:-3px}
 .ins-date{font-size:13px;color:var(--ins-mute)}

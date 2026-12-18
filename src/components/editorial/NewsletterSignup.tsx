@@ -1,87 +1,55 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 
-const FORM_UID = "43bff6853a";
-const FORM_SCRIPT = `https://sourcerating.kit.com/${FORM_UID}/index.js`;
-const LOAD_TIMEOUT_MS = 20_000;
+type State = { tone: "idle" | "busy" | "done" | "error"; message: string };
 
-/** The provider owns submission and confirmation. This component never sends an email address. */
+const FAILED = "Could not subscribe. Please try again.";
+
+/** One line: email and button. The address goes only to this site's /api/subscribe. */
 export function NewsletterSignup() {
-  const headingId = useId();
-  const hostRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const id = useId();
+  const [state, setState] = useState<State>({ tone: "idle", message: "" });
 
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    let active = true;
-    // Each effect owns a fresh mount. Cleanup detaches only this local DOM.
-    // An old script may still execute; Kit-wide effects or global UID lookup
-    // require real-provider navigation testing before this patch is released.
-    const mount = document.createElement("div");
-    host.appendChild(mount);
-    setStatus("loading");
-
-    const script = document.createElement("script");
-    script.async = true;
-    script.dataset.uid = FORM_UID;
-    script.src = FORM_SCRIPT;
-
-    const timeout = window.setTimeout(() => {
-      if (active) setStatus("error");
-    }, LOAD_TIMEOUT_MS);
-
-    // A loaded script is not evidence that the actual provider form rendered.
-    const checkForForm = () => {
-      if (active && mount.querySelector("form")) {
-        window.clearTimeout(timeout);
-        setStatus("ready");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setState({ tone: "busy", message: "Subscribing…" });
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.get("email"), path: window.location.pathname, company_fax: data.get("company_fax") }),
+        signal: AbortSignal.timeout?.(15_000),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        setState({ tone: "error", message: body?.error || FAILED });
+        return;
       }
-    };
-    const observer = new MutationObserver(checkForForm);
-    observer.observe(mount, { childList: true, subtree: true });
-    script.addEventListener("load", checkForForm);
-    const handleError = () => {
-      if (!active) return;
-      window.clearTimeout(timeout);
-      setStatus("error");
-    };
-    script.addEventListener("error", handleError);
-    // StrictMode immediately replays effects in development. Defer insertion so
-    // cleanup can cancel that first mount before it starts a provider request.
-    const insertion = window.setTimeout(() => {
-      if (active) mount.appendChild(script);
-    }, 0);
-
-    return () => {
-      active = false;
-      window.clearTimeout(insertion);
-      window.clearTimeout(timeout);
-      observer.disconnect();
-      script.removeEventListener("load", checkForForm);
-      script.removeEventListener("error", handleError);
-      mount.remove();
-    };
-  }, []);
+      form.reset();
+      setState({ tone: "done", message: body.status === "already" ? "You are already subscribed." : "Subscribed. Thank you." });
+    } catch {
+      setState({ tone: "error", message: FAILED });
+    }
+  }
 
   return (
-    <section className="editorial-newsletter" aria-labelledby={headingId}>
-      <h2 id={headingId}>SourceRating newsletter</h2>
-      <p className="editorial-newsletter-intro">Get new articles on industrial sourcing and procurement by email.</p>
-      <div className="editorial-newsletter-embed" ref={hostRef} />
-      {(status === "loading" || status === "error") && (
-        <p className="editorial-newsletter-status" role="status">
-          {status === "loading"
-            ? "Loading the signup form…"
-            : "The signup form could not load. Please refresh this page to try again."}
-        </p>
-      )}
-      <noscript><p>Enable JavaScript to use the Kit signup form.</p></noscript>
-      <p className="editorial-newsletter-privacy">
-        This form loads automatically from Kit and connects your browser to Kit before you subscribe. Subscribe only if you want SourceRating emails. You can unsubscribe from each newsletter. <a href="/privacy">Privacy policy</a>.
+    <section className="sr-subscribe" aria-label="Newsletter">
+      {/* method="post" keeps the address out of the page URL if JavaScript has not loaded. */}
+      <form method="post" action="/api/subscribe" onSubmit={submit}>
+        <label htmlFor={id} className="sr-only">Email address for new SR Insight articles</label>
+        <input id={id} type="email" name="email" required maxLength={254} autoComplete="email" placeholder="Email for new articles" />
+        <input type="text" name="company_fax" className="sr-subscribe-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <button type="submit" disabled={state.tone === "busy"}>Subscribe</button>
+      </form>
+      <p className="sr-subscribe-note">
+        <span role="status" data-tone={state.tone}>{state.message || "Unsubscribe anytime"}</span>
+        {" · "}
+        <a href="/privacy">Privacy</a>
       </p>
+      <noscript><p className="sr-subscribe-note">Enable JavaScript to subscribe.</p></noscript>
     </section>
   );
 }

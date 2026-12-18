@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, Calculator, ChevronLeft, ChevronRight, Mail, Sparkles, Tag, X } from "lucide-react";
+import { ArrowUpRight, Calculator, ChevronLeft, ChevronRight, Mail, Newspaper, Sparkles, Tag, X } from "lucide-react";
 import { EMPTY_CART, type CartState } from "@/lib/studio/cart";
 import { cleanCompanyInput, COMPANY_KEY, COMPANY_MAX, sanitizeCompany, withCompany } from "@/lib/studio/company";
 import { localeDir } from "@/lib/studio/i18n";
+import { STUDIO_HAS_SITE } from "@/lib/studio/preview-mode";
 import { cardFromHash, hashFor, isV2Hash, parseV2Hash, stepIndex, v2Path, V2_TALL_IMAGE_MEDIA, type V2Target } from "@/lib/studio/v2";
 import { DemoTool } from "../DemoTool";
 import { LocaleSwitcher } from "../LocaleSwitcher";
@@ -27,6 +28,10 @@ type Sheet = V2Target | null;
 
 // Marks the history entry that opening a sheet pushed, so closing knows to undo it.
 const V2_SHEET_STATE = "v2Sheet";
+
+// Channel names are brand names: the same in every language.
+const INSIGHT = { channel: "SR Insight", short: "Insight" };
+const STUDIO = "SR Studio";
 
 const noop = () => () => {};
 // The company name the visitor typed: kept in the session, and also carried in `?company=`
@@ -67,6 +72,8 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
   const [typed, setTyped] = useState<string | null>(null);
   const company = typed ?? stored;
   const name = company.trim();
+  // SR Studio's home is "/" for English; other languages keep their own address.
+  const home = STUDIO_HAS_SITE && locale === "en" ? "/" : v2Path(locale);
 
   function updateCompany(value: string) {
     const clean = cleanCompanyInput(value);
@@ -190,13 +197,21 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
     <div className="ws-page v2" dir={localeDir(locale)} lang={locale}>
       <header className="v2-top">
         <div className="v2-top-in">
-          <Link href={v2Path(locale)} prefetch={false} className="v2-logo" aria-label="SourceRating Studio">
+          <Link href={home} prefetch={false} className="v2-logo" aria-label="SourceRating Studio">
             <SrStudioMark size={34} className="v2-logo-mark" />
             <span className="v2-logo-word" aria-hidden="true">
               <span className="v2-logo-sr">SR</span>
               <span className="v2-logo-studio">Studio</span>
             </span>
           </Link>
+          {STUDIO_HAS_SITE && (
+            <nav aria-label={`${INSIGHT.channel} · ${STUDIO}`} className="v2-switch">
+              {/* Full page loads, so Studio's document styles never carry over to SR Insight. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href="/blog">{INSIGHT.channel}</a>
+              <a href={home} aria-current="page">{STUDIO}</a>
+            </nav>
+          )}
           <div className="v2-top-actions">
             <button type="button" className="v2-btn" onClick={openAi} aria-haspopup="dialog">
               <Sparkles size={17} aria-hidden="true" />
@@ -299,6 +314,15 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
 
       <nav className="v2-bar" aria-label={copy.barLabel}>
         <ul>
+          {STUDIO_HAS_SITE && (
+            <li className="v2-bar-insight">
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href="/blog">
+                <Newspaper size={21} aria-hidden="true" />
+                <span>{INSIGHT.short}</span>
+              </a>
+            </li>
+          )}
           <li>
             <button type="button" onClick={openAi} aria-haspopup="dialog">
               <Sparkles size={21} aria-hidden="true" />

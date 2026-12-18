@@ -43,7 +43,7 @@ if (meta.dirty) fail("assets were built from a dirty working tree; rebuild from 
 const stage = mkdtempSync(join(tmpdir(), "sr-site-preview-"));
 process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
 const git = (args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
-const sources = ["cloudflare/site-preview/functions", "functions", "src/lib/studio"];
+const sources = ["cloudflare/site-preview/functions", "cloudflare/site-preview/wrangler.toml", "functions", "src/lib/studio"];
 for (const file of git(["ls-tree", "-r", "--name-only", "-z", sha, "--", ...sources]).split("\0").filter(Boolean)) {
   mkdirSync(dirname(join(stage, file)), { recursive: true });
   writeFileSync(join(stage, file), git(["show", `${sha}:${file}`]), "utf8");
@@ -103,6 +103,9 @@ for (const path of ["/", "/blog", "/studio/en/v2", "/api/domains/search?q=acme",
   }
   console.log(`deploy-preview: 200 noindex ${url}${path}`);
 }
+// The subscribe Function is deployed (a GET is refused; nothing is written).
+const form = await get("/api/subscribe");
+if (form.status !== 405 || !/noindex/i.test(form.headers.get("x-robots-tag") || "")) fail(`/api/subscribe returned ${form.status}, expected 405 noindex`);
 const old = await get("/?q=calibrated");
 if (old.status !== 307 || !(old.headers.get("location") || "").endsWith("/blog?q=calibrated")) fail("/?q= does not redirect to /blog");
 console.log(`deploy-preview: verified ${url}`);

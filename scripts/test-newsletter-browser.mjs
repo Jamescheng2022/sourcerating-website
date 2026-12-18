@@ -1,4 +1,4 @@
-/** Actual React + Chromium tests. Kit is always intercepted and mocked; no email is submitted. */
+/** Actual React + Chromium tests. /api/subscribe is always a local mock; no address leaves this machine. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,6 @@ import {resolveChromePath, buildGeometryScript} from './cdp-capture-harness.mjs'
 
 const require = createRequire(import.meta.url);
 const {webpack} = require('next/dist/compiled/webpack/webpack');
-const kitUrl = 'https://sourcerating.kit.com/43bff6853a/index.js';
 const originArg = process.argv.find(a => a.startsWith('--origin='))?.slice(9);
 const evidenceDir = process.argv.find(a => a.startsWith('--evidence-dir='))?.slice(15);
 if (originArg) assert.equal(new URL(originArg).hostname, '127.0.0.1', 'Only task-owned localhost may be tested');
@@ -38,7 +37,7 @@ window.fixture = {
 
 let chrome, socket, server, exited = false;
 const pending = new Map(); let sequence = 0;
-let mode = 'ready', held = [];
+let mode = 'subscribed';
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const id = ++sequence;
   const timer = setTimeout(() => { pending.delete(id); reject(Error('CDP timeout: ' + method)); }, 12000);
@@ -57,21 +56,17 @@ async function until(expression, label, timeout = 5000) {
   throw Error('Timed out: ' + label);
 }
 const probe = (name, details = {}) => { results.push({name,...details}); console.log('PASS ' + name); };
-const mockScript = delay => `(() => {
-  const mount = document.currentScript.parentElement;
-  window.mockExecutions = window.mockExecutions || [];
-  window.mockExecutions.push({connected:mount.isConnected, source:'LOCAL MOCK, NOT KIT'});
-  setTimeout(() => {
-    const form = document.createElement('form'); form.dataset.mockProvider = 'true';
-    form.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;width:100%;max-width:700px';
-    const input = document.createElement('input'); input.type = 'email'; input.placeholder = 'Mock email field — no submission';
-    input.setAttribute('aria-label','Mock email field'); input.style.cssText = 'flex:1 1 150px;min-width:0;max-width:100%';
-    const button = document.createElement('button'); button.type = 'submit'; button.textContent = 'Mock subscribe';
-    form.addEventListener('submit', e => {e.preventDefault();throw Error('Submission is forbidden in this test');});
-    form.append(input,button); mount.append(form);
-  }, ${delay});
-})();`;
-const fulfill = (id, body) => send('Fetch.fulfillRequest',{requestId:id,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/javascript'},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(body).toString('base64')});
+// What the mocked /api/subscribe answers. "offline" drops the connection.
+const ANSWERS = {
+  subscribed: [200, {ok:true, status:'subscribed', notification:'off'}],
+  already: [200, {ok:true, status:'already', notification:'off'}],
+  unavailable: [503, {ok:false, error:'Subscriptions are unavailable right now. Please try again later.'}],
+};
+const answer = (requestId) => {
+  if (mode === 'offline') return send('Fetch.failRequest',{requestId,errorReason:'ConnectionRefused'});
+  const [responseCode, body] = ANSWERS[mode];
+  return send('Fetch.fulfillRequest',{requestId,responseCode,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(body)).toString('base64')});
+};
 
 try {
   await new Promise((resolve,reject) => {
@@ -81,7 +76,7 @@ try {
   const css = fs.readFileSync('src/app/globals.css','utf8');
   server = http.createServer((req,res) => {
     if (req.url === '/bundle.js') { res.setHeader('Content-Type','application/javascript'); res.end(fs.readFileSync(path.join(scratch,'bundle.js'))); }
-    else { res.setHeader('Content-Type','text/html'); res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px}'+css+'</style><div id="root"></div><script src="/bundle.js"></script>'); }
+    else { res.setHeader('Content-Type','text/html'); res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px}'+css+'.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style><div id="root"></div><script src="/bundle.js"></script>'); }
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const fixtureOrigin = 'http://127.0.0.1:' + server.address().port;
@@ -108,12 +103,9 @@ try {
     if (message.method === 'Fetch.requestPaused') {
       const {requestId,request} = message.params;
       (async () => {
-        if (request.url === kitUrl) {
-          requests.push({mode,method:request.method,url:request.url});
-          assert.equal(request.method,'GET');
-          if(mode==='hold'){held.push(requestId);return;}
-          if(mode==='error')return send('Fetch.failRequest',{requestId,errorReason:'Failed'});
-          return fulfill(requestId, mockScript(mode==='late'?21000:0));
+        if (new URL(request.url).pathname === '/api/subscribe') {
+          requests.push({mode, method:request.method, url:request.url, body:JSON.parse(request.postData||'null')});
+          return answer(requestId);
         }
         const u = new URL(request.url);
         if(u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) return send('Fetch.continueRequest',{requestId});
@@ -129,62 +121,71 @@ try {
   await send('Page.navigate',{url:fixtureOrigin});
   await until('!!window.fixture','real React fixture');
   await evaluate('fixture.mount()');
-  await until('document.querySelectorAll("form").length===1 && !document.querySelector("[role=status]")','StrictMode ready');
-  await pause(200);
-  assert.equal(requests.length,1,'StrictMode must start just one provider request');
-  assert.deepEqual(await evaluate('(()=>{const s=document.querySelector("script[data-uid]");return {async:s.async,uid:s.dataset.uid,src:s.src}})()'),{async:true,uid:'43bff6853a',src:kitUrl});
-  probe('actual React StrictMode: one script request, one ready mock form, exact embed attributes');
+  const status = 'document.querySelector(".sr-subscribe [role=status]").textContent';
+  const submit = async (email) => {
+    await evaluate(`(()=>{const f=document.querySelector('.sr-subscribe form');f.querySelector('input[type=email]').value=${JSON.stringify(email)};f.querySelector('button').click()})()`);
+  };
+  assert.equal(await evaluate('document.querySelectorAll(".sr-subscribe form").length'),1);
+  assert.equal(await evaluate('document.scripts.length'),1,'only the fixture bundle: no provider script');
+  assert.equal(await evaluate(status),'Unsubscribe anytime');
+  assert.equal(await evaluate('!!document.querySelector(".sr-subscribe a[href=\\"/privacy\\"]")'),true);
+  probe('one line: email, button, short note and privacy link; nothing loaded from a provider');
+
+  await submit('not-an-address'); await pause(200);
+  assert.equal(requests.length,0);
+  probe('an invalid address is stopped by the browser before any request');
+
+  await submit('reader@example.com');
+  await until(status+'==="Subscribed. Thank you."','success');
+  assert.deepEqual(requests.at(-1).body,{email:'reader@example.com',path:'/',company_fax:''});
+  assert.equal(requests.at(-1).method,'POST');
+  assert.equal(await evaluate('document.querySelector(".sr-subscribe input[type=email]").value'),'');
+  probe('subscribes through /api/subscribe with the page path, then clears the field');
+
+  for (const [next, email, expected] of [
+    ['already','reader@example.com','You are already subscribed.'],
+    ['unavailable','later@example.com','Subscriptions are unavailable right now. Please try again later.'],
+    ['offline','later@example.com','Could not subscribe. Please try again.'],
+  ]) {
+    mode = next; await submit(email);
+    await until(status+'==='+JSON.stringify(expected), next);
+    if (next !== 'already') assert.equal(await evaluate('document.querySelector(".sr-subscribe input[type=email]").value'),email,'a failed address stays in the field');
+    assert.equal(await evaluate('document.querySelector(".sr-subscribe button").disabled'),false);
+    probe('answer "'+next+'" shows: '+expected);
+  }
+
+  mode = 'subscribed';
   await evaluate('fixture.mount(2)');
-  await until('document.querySelectorAll("form").length===2','two independent mounts');
-  assert.equal(await evaluate('new Set([...document.querySelectorAll(".editorial-newsletter")].map(x=>x.getAttribute("aria-labelledby"))).size'),2);
-  const metrics=await evaluate(buildGeometryScript());
-  assert.equal(metrics.scrollWidth,390);assert.equal(metrics.overflowingElementsCount,0);
-  probe('two mounted widgets have unique headings and isolated mock forms; 390px no overflow');
-  await evaluate('fixture.unmount()');
-  const before=requests.length;
-  await evaluate('fixture.mount(); fixture.unmount()'); await pause(150);
-  assert.equal(requests.length,before);
-  probe('immediate unmount cancels deferred script insertion');
-  mode='hold';await evaluate('fixture.mount()');
-  const holdStart=Date.now();while(!held.length && Date.now()-holdStart<5000)await pause(30);
-  assert.equal(held.length,1);
-  await evaluate('fixture.unmount()');mode='ready';await evaluate('fixture.mount()');
-  // Chromium may coalesce identical pending script URLs. Release the old request
-  // after remounting, then assert that stale execution cannot populate the new host.
-  for(const id of held.splice(0))await fulfill(id,mockScript(0));
-  await until('document.querySelectorAll("form").length===1','replacement mount');
-  await pause(200);assert.equal(await evaluate('document.querySelectorAll("form").length'),1);
-  probe('late response after unmount cannot add a mock form to the replacement mount');
-  mode='error';await evaluate('fixture.mount()');
-  await until('document.querySelector("[role=status]")?.textContent.includes("could not load")','script error state');
-  assert.equal(await evaluate('document.querySelectorAll("form").length'),0);
-  probe('blocked/failed provider script shows error, never subscription success');
-  mode='late';await evaluate('fixture.mount()');
-  await pause(200);assert.match(await evaluate('document.querySelector("[role=status]").textContent'),/Loading/);
-  await until('document.querySelector("[role=status]")?.textContent.includes("could not load")','real 20-second watchdog',22000);
-  probe('loaded script without a form remains loading, then real 20-second timeout shows error');
-  await until('document.querySelectorAll("form").length===1 && !document.querySelector("[role=status]")','late rendered form',3000);
-  probe('late rendered mock form recovers from timeout');
+  assert.equal(await evaluate('new Set([...document.querySelectorAll(".sr-subscribe input[type=email]")].map(x=>x.id)).size'),2);
+  for (const width of [390, 320]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+    const metrics=await evaluate(buildGeometryScript());
+    assert.equal(metrics.scrollWidth,width);assert.equal(metrics.overflowingElementsCount,0);
+  }
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  probe('two mounted bars have separate fields; no overflow at 390px or 320px');
   await evaluate('fixture.unmount()');
 
   if (originArg) {
-    mode='ready';
-    const ready='document.querySelectorAll(".editorial-newsletter form").length===1 && !document.querySelector(".editorial-newsletter [role=status]")';
-    await send('Page.navigate',{url:originArg+'/blog'});await until(ready,'library mock form',10000);
-    assert.equal(await evaluate('[...document.querySelectorAll("article.editorial-card")].filter(x=>x.compareDocumentPosition(document.querySelector(".editorial-newsletter"))&Node.DOCUMENT_POSITION_FOLLOWING).length'),6);
-    probe('actual Next library: single newsletter after the lead and the two picture rows');
+    const ready='document.querySelectorAll(".sr-subscribe form").length===1';
+    await send('Page.navigate',{url:originArg+'/blog'});await until(ready,'library bar',20000);
+    assert.equal(await evaluate('[...document.querySelectorAll("article.editorial-card")].filter(x=>x.compareDocumentPosition(document.querySelector(".sr-subscribe"))&Node.DOCUMENT_POSITION_FOLLOWING).length'),6);
+    probe('actual Next library: one bar after the lead and the two picture rows');
     const articlePath='/blog/calibration-sticker-measurement-tolerance';
     // It is past page 1 of the library, so search for it like a reader would.
-    await send('Page.navigate',{url:originArg+'/blog?q=gauge+is+calibrated'});await until(ready+` && !!document.querySelector('a[href="${articlePath}"]')`,'article found by search',10000);
+    await send('Page.navigate',{url:originArg+'/blog?q=gauge+is+calibrated'});await until(ready+` && !!document.querySelector('a[href="${articlePath}"]')`,'article found by search',20000);
     await evaluate(`document.querySelector('a[href="${articlePath}"]').click()`);
-    await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'client article navigation',10000);
-    assert.equal(await evaluate('!!(document.querySelector("article[data-publication-sha256]").compareDocumentPosition(document.querySelector(".editorial-newsletter"))===Node.DOCUMENT_POSITION_FOLLOWING)'),true);
-    await evaluate('history.back()');await until(`location.pathname==='/blog' && (${ready})`,'Back navigation',10000);
-    await evaluate('history.forward()');await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'Forward navigation',10000);
+    await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'client article navigation',20000);
+    assert.equal(await evaluate('!!(document.querySelector("article[data-publication-sha256]").compareDocumentPosition(document.querySelector(".sr-subscribe"))===Node.DOCUMENT_POSITION_FOLLOWING)'),true);
+    await evaluate('history.back()');await until(`location.pathname==='/blog' && (${ready})`,'Back navigation',20000);
+    await evaluate('history.forward()');await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'Forward navigation',20000);
     const articleMetrics=await evaluate(buildGeometryScript());assert.equal(articleMetrics.scrollWidth,390);assert.equal(articleMetrics.overflowingElementsCount,0);
-    probe('actual Next client navigation / Back / Forward: exactly one mock form; article placement and 390px geometry');
+    await pause(1000);await submit('reader@example.com');
+    await until(status+'==="Subscribed. Thank you."','article subscribe',10000);
+    assert.equal(requests.at(-1).body.path,articlePath);
+    probe('actual Next client navigation / Back / Forward: exactly one bar; placement, 390px geometry, submit records the article path');
     await send('Page.navigate',{url:originArg+'/blog/plywood-crate-solid-wood-skids-ispm15'});
-    await until(ready,'crate article mock form',10000);
+    await until(ready,'crate article bar',20000);
     for(const [index,suffix,caption] of [[1,'body0','support and forklift-entry geometry'],[2,'body1','photographed ISPM 15 mark']]) {
       await evaluate(`document.querySelectorAll('figure')[${index}].scrollIntoView({behavior:'instant',block:'center'})`);
       await until(`(()=>{const img=document.querySelectorAll('figure')[${index}].querySelector('img');return img?.complete && img.naturalWidth>0})()`,'crate image decode',10000);
@@ -195,18 +196,18 @@ try {
       if(evidenceDir){fs.mkdirSync(evidenceDir,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(evidenceDir,'crate-'+suffix+'-390px.png'),Buffer.from(shot.data,'base64'));}
       probe('actual 390px crate '+suffix+' source/caption and visible viewport verified',figure);
     }
-    await send('Page.navigate',{url:originArg+'/?q=calibrated'});await until(ready,'one-result feed',10000);
+    await send('Page.navigate',{url:originArg+'/blog?q=calibrated'});await until(ready,'one-result feed',20000);
     assert.equal(await evaluate('document.querySelectorAll("article.editorial-card").length'),1);
-    assert.equal(await evaluate('document.querySelector(".editorial-newsletter").previousElementSibling.matches("article.editorial-card")'),true);
-    probe('one-result actual feed ends with newsletter');
-    const countBefore=requests.length;
-    await send('Page.navigate',{url:originArg+'/?q=zzzz-no-article-result'});
-    await until('document.body.textContent.includes("No matching articles")','empty feed',10000);await pause(300);
-    assert.equal(await evaluate('document.querySelectorAll(".editorial-newsletter").length'),0);assert.equal(requests.length,countBefore);
-    probe('zero-result actual feed has no newsletter and starts no provider request');
+    assert.equal(await evaluate('document.querySelector(".sr-subscribe").previousElementSibling.matches("article.editorial-card")'),true);
+    probe('one-result actual feed ends with the bar');
+    await send('Page.navigate',{url:originArg+'/blog?q=zzzz-no-article-result'});
+    await until('document.body.textContent.includes("No matching articles")','empty feed',20000);await pause(300);
+    assert.equal(await evaluate('document.querySelectorAll(".sr-subscribe").length'),0);
+    probe('zero-result actual feed has no bar');
   }
+  assert.equal(blocked.filter(u=>/kit\.com/.test(u)).length,0,'nothing tried to reach Kit');
   assert.deepEqual(exceptions,[],'No unhandled page/test errors');
-  console.log(JSON.stringify({status:'PASS',provider:'LOCAL MOCK ONLY; real Kit not requested or verified',realEmailSubmissions:0,results,providerRequests:requests.length,blockedExternalRequests:blocked},null,2));
+  console.log(JSON.stringify({status:'PASS',api:'LOCAL MOCK ONLY',realEmailSubmissions:0,results,mockedRequests:requests.length,blockedExternalRequests:blocked},null,2));
 } finally {
   socket?.close();
   for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Test closing'));}pending.clear();

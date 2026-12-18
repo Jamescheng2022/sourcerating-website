@@ -294,7 +294,7 @@ test("R24-11: the main UI has no jargon and no three-tier remnants", () => {
 test("R24-12: four actions, no Menu button, and the phone language sheet is still outside the bar", () => {
   assert.doesNotMatch(exp, /<Menu\b|copy\.menu|openMenu|V2MenuBody|kind: "menu"/);
   const bar = exp.slice(exp.indexOf('<nav className="v2-bar"'), exp.indexOf("</nav>", exp.indexOf('<nav className="v2-bar"')));
-  assert.equal((bar.match(/<li\b/g) ?? []).length, 4, "Smart site, pricing, language, enquire");
+  assert.equal((bar.match(/<li\b/g) ?? []).length, 5, "SR Insight, Smart site, pricing, language, enquire");
   assert.equal((exp.match(/data-v2-focus=""/g) ?? []).length, 5);
   assert.match(switcher, /import \{ createPortal \} from "react-dom"/);
   assert.match(switcher, /open && \(variant === "bar" \? createPortal\(popup, document\.body\) : popup\)/);
@@ -303,7 +303,7 @@ test("R24-12: four actions, no Menu button, and the phone language sheet is stil
 });
 
 test("R24-12b: the logo link does not prefetch its own page (a static export has no prefetch files, so it would log a 404)", () => {
-  assert.match(exp, /<Link href=\{v2Path\(locale\)\} prefetch=\{false\} className="v2-logo"/);
+  assert.match(exp, /<Link href=\{home\} prefetch=\{false\} className="v2-logo"/);
   assert.doesNotMatch(exp, /<Link(?![^>]*prefetch=\{false\})/, "every Link in the v2 page opts out of prefetching");
 });
 

@@ -1,0 +1,23 @@
+# The sr-home-preview Pages project only holds noindex previews. This file is
+# the source of truth for its settings (scripts/site/deploy-preview.mjs).
+name = "sr-home-preview"
+pages_build_output_dir = "out"
+compatibility_date = "2026-12-01"
+
+# Preview-only subscriber database. Production gets its own when it moves here.
+# Schema: npx wrangler d1 migrations apply sr-home-preview-subscribers --remote
+[[d1_databases]]
+binding = "SUBSCRIBERS_DB"
+database_name = "sr-home-preview-subscribers"
+database_id = "1871e17c-c75e-4321-b0f9-f9729f9cbe7d"
+migrations_dir = "migrations"
+
+# Mail is off until a sending domain is onboarded and cloudflare/mail-relay is
+# deployed. Then add:
+# [[services]]
+# binding = "EMAIL"
+# service = "sr-mail-relay"
+# [vars]
+# MAIL_FROM = "insight@<onboarded domain>"
+# MAIL_ADMIN = "<verified destination address>"
+# MAIL_WELCOME = "on"   # needs Workers Paid

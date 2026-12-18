@@ -13,17 +13,16 @@
 }
 
 .editorial-header{background:#fff;border-bottom:1px solid #dfe6e0;color:#1b2824}.site-bar{max-width:1240px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:36px}.site-nav{display:flex;flex:1;gap:28px;font-size:14px;font-weight:650}.site-nav a{display:flex;align-items:center;min-height:44px;white-space:nowrap}.site-nav a:hover,.site-nav a[aria-current="page"]{color:#23684f;text-decoration:underline;text-underline-offset:8px}.site-cta{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#23684f;color:#fff;font-size:13px;font-weight:650;white-space:nowrap}.site-cta:hover{background:#1c5440}.editorial-header a:focus-visible{outline:2px solid #23684f;outline-offset:2px}.editorial-logo{display:flex;gap:4px;align-items:center;font-weight:800;font-size:22px;letter-spacing:-.8px;white-space:nowrap;margin-left:-8px}.editorial-footer{border-top:1px solid #dfe6e0;max-width:1240px;margin:0 auto;padding:25px 24px;color:#718075;font-size:12px;display:flex;justify-content:space-between;gap:20px}.editorial-footer>div{display:flex;gap:18px;flex-wrap:wrap}@media(min-width:601px){.editorial-footer>div:last-child{flex-shrink:0;align-self:flex-start}}@media(max-width:600px){.site-bar{padding:8px 16px;flex-wrap:wrap;justify-content:space-between;column-gap:8px;row-gap:0}.editorial-logo{font-size:19px}.site-nav{order:3;flex-basis:100%;gap:24px}.site-cta{padding:0 12px;font-size:12px}.editorial-footer{flex-direction:column;padding:22px 16px}}
-/* Newsletter placement stays in the visible article flow, not the mobile-hidden sidebar. */
-.editorial-newsletter { margin: 28px 0; padding: 24px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(24,32,42,.05), 0 8px 28px rgba(24,32,42,.08); min-width: 0; font-size: 16px; }
-.ins-article .editorial-newsletter { background: #f6f4ef; box-shadow: none; }
-.ins-lib .editorial-newsletter { max-width: 720px; margin: 28px auto; text-align: center; }
-.ins-lib .editorial-newsletter-embed form { margin-inline: auto; }
-.editorial-newsletter input:focus-visible, .editorial-newsletter button:focus-visible { outline: 2px solid #1d5fd6 !important; outline-offset: 2px !important; }
-.editorial-newsletter h2 { margin: 0; font: 800 20px/1.3 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.018em; color: #18202a; }
-.editorial-newsletter-intro { margin: 10px 0 18px; font-size: 14px; line-height: 1.7; color: #646e7a; }
-.editorial-newsletter-embed { width: 100%; min-width: 0; overflow-wrap: anywhere; }
-.editorial-newsletter-embed form { max-width: 100%; min-width: 0; }
-.editorial-newsletter-status { margin: 12px 0; font-size: 14px; line-height: 1.6; color: #646e7a; }
-.editorial-newsletter-privacy { margin: 16px 0 0; font-size: 12px; line-height: 1.7; color: #646e7a; }
-.editorial-newsletter-privacy a { color: #1d5fd6; text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 600px) { .editorial-newsletter { padding: 20px 16px; } .editorial-newsletter h2 { font-size: 19px; } }
+/* The one-line subscribe bar: same glass surface and cobalt pill as the thumb bars. */
+.sr-subscribe { max-width: 520px; margin: 28px auto; min-width: 0; text-align: center; }
+.sr-subscribe form { position: relative; display: flex; align-items: center; gap: 6px; padding: 5px; border: 1px solid rgba(24,32,42,.1); border-radius: 99px; background: rgba(253,252,249,.84); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 8px 28px rgba(24,32,42,.08); }
+.sr-subscribe input[type="email"] { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: #18202a; font-size: 16px; }
+.sr-subscribe button { flex: none; min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: #1d5fd6; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sr-subscribe button:hover { background: #174eb5; }
+.sr-subscribe button:disabled { opacity: .6; cursor: default; }
+.sr-subscribe input[type="email"]:focus-visible, .sr-subscribe button:focus-visible { outline: 2px solid #1d5fd6; outline-offset: 1px; }
+.sr-subscribe-trap { position: absolute; left: 50%; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; clip-path: inset(50%); pointer-events: none; }
+.sr-subscribe-note { margin: 8px 0 0; font-size: 12px; line-height: 1.7; color: #646e7a; overflow-wrap: anywhere; }
+.sr-subscribe-note a { color: #1d5fd6; text-decoration: underline; text-underline-offset: 2px; }
+.sr-subscribe-note [data-tone="done"] { color: #18202a; font-weight: 600; }
+.sr-subscribe-note [data-tone="error"] { color: #b42318; font-weight: 600; }

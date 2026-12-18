@@ -44,7 +44,7 @@ test("R27-1: the SR mark is pure vector in the five brand colours", () => {
 });
 
 test("R27-2: the top bar shows mark + 'SR' (heading font, graphite) + 'Studio' (text font, slate); the link does not prefetch", () => {
-  assert.match(exp, /<Link href=\{v2Path\(locale\)\} prefetch=\{false\} className="v2-logo" aria-label="SourceRating Studio">/);
+  assert.match(exp, /<Link href=\{home\} prefetch=\{false\} className="v2-logo" aria-label="SourceRating Studio">/);
   assert.match(exp, /<SrStudioMark size=\{34\} className="v2-logo-mark" \/>/);
   assert.match(exp, /<span className="v2-logo-sr">SR<\/span>/);
   assert.match(exp, /<span className="v2-logo-studio">Studio<\/span>/);
@@ -55,10 +55,13 @@ test("R27-2: the top bar shows mark + 'SR' (heading font, graphite) + 'Studio' (
   assert.match(css, /@media\(max-width:599px\)\{[^@]*\.v2-logo-mark\{width:30px;height:30px\}/, "narrow phones: slightly smaller mark");
 });
 
-test("R27-3: the favicon is the SR Studio mark on the Studio routes; the export drops the site icon so the two never compete", () => {
+test("R27-3: one tab icon for the whole site: the SR mark, set once on the root layout", () => {
   assert.ok(existsSync(new URL("public/brand/sr-studio-mark.svg", root)));
-  assert.match(layout, /icons:\s*\{\s*icon:\s*\[\{\s*url:\s*"\/brand\/sr-studio-mark\.svg",\s*type:\s*"image\/svg\+xml"/);
-  assert.match(rootLayout, /STUDIO_STATIC_EXPORT !== "true" && <link rel="icon" href="\/brand\/source-rating-mark\.svg"/);
+  assert.ok(existsSync(new URL("public/brand/sr-apple-touch-icon.png", root)));
+  assert.match(rootLayout, /icons:\s*\{\s*icon:\s*\[\{\s*url:\s*"\/brand\/sr-studio-mark\.svg",\s*type:\s*"image\/svg\+xml"/);
+  assert.match(rootLayout, /apple:\s*\[\{\s*url:\s*"\/brand\/sr-apple-touch-icon\.png"/);
+  assert.doesNotMatch(rootLayout, /source-rating-mark|rel="icon"/);
+  assert.doesNotMatch(layout, /icons:/, "Studio routes inherit it, Apple icon included");
   assert.match(markSvg, /<svg[^>]*viewBox="0 0 64 64"/);
 });
 

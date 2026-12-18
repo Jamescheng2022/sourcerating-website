@@ -150,7 +150,7 @@ if (site) {
     }
   };
   flatten(targetDir);
-  writeFileSync(join(targetDir, "_redirects"), "/favicon.ico /brand/source-rating-mark.svg 302\n", "utf8");
+  writeFileSync(join(targetDir, "_redirects"), "/favicon.ico /brand/sr-studio-mark.svg 302\n", "utf8");
 }
 
 // The export contains the whole marketing site. Keep every copy of it out of

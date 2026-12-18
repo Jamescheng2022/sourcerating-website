@@ -13,8 +13,6 @@ import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 // replaces it with a url-less object (N2); production builds keep the default.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  // The SR Studio mark (public/brand/sr-studio-mark.svg) is the tab icon of every Studio route.
-  icons: { icon: [{ url: "/brand/sr-studio-mark.svg", type: "image/svg+xml" }] },
   ...(STUDIO_PREVIEW_BUILD ? { openGraph: { siteName: siteConfig.name, type: "website" as const } } : {}),
 };
 
