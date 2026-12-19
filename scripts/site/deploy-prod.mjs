@@ -75,9 +75,7 @@ async function get(path, init = {}) {
   let last = "";
   for (let i = 0; i < 12; i++) {
     try {
-      const res = await fetch(`${URL}${path}`, { cache: "no-store", redirect: "manual", ...init });
-      if (res.status < 500 && res.status !== 404) return res;
-      last = `status ${res.status}`;
+      return await fetch(`${URL}${path}`, { cache: "no-store", redirect: "manual", ...init });
     } catch (error) {
       last = error.message;
     }
@@ -88,8 +86,9 @@ async function get(path, init = {}) {
 
 let live = null;
 for (let attempt = 0; attempt < 12; attempt++) {
-  live = await (await get("/build-meta.json")).json();
-  if (live.buildSha === sha) break;
+  const res = await get("/build-meta.json");
+  if (res.status === 200) live = await res.json().catch(() => null);
+  if (live?.buildSha === sha) break;
   await new Promise((resolve) => setTimeout(resolve, 5000));
 }
 if (live?.buildSha !== sha) fail(`${URL} serves ${live?.buildSha}, expected ${sha}`);
@@ -109,16 +108,17 @@ for (const path of ["/", "/blog", "/studio/en/v2", "/studio/en/v2/sample/trading
   let verified = false;
   for (let attempt = 0; attempt < 12 && !verified; attempt++) {
     const res = await get(path);
-    if (res.status !== 200) fail(`${path} returned ${res.status}`);
-    const html = await res.text();
-    const noindex = /noindex/i.test(res.headers.get("x-robots-tag") || "");
-    const htmlOk = path === "/studio/en/v2/sample/trading"
-      ? /content="noindex, nofollow"/.test(html)
-      : /content="index, follow"/.test(html);
-    if (noindex && htmlOk) {
-      verified = true;
-      console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);
-      break;
+    if (res.status === 200) {
+      const html = await res.text();
+      const noindex = /noindex/i.test(res.headers.get("x-robots-tag") || "");
+      const htmlOk = path === "/studio/en/v2/sample/trading"
+        ? /content="noindex, nofollow"/.test(html)
+        : /content="index, follow"/.test(html);
+      if (noindex && htmlOk) {
+        verified = true;
+        console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);
+        break;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
