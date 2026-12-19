@@ -208,6 +208,18 @@
 .ins-decision[data-decision="PROCEED"]{background:#ecf7ef;color:#14532d}
 .ins-decision[data-decision="HOLD"]{background:#fdf6e3;color:#5c3d0a}
 .ins-decision[data-decision="REJECT"]{background:#fcefee;color:#7f1d1d}
+/* ---- SR Studio soft-routing slots ---- */
+.ins-article .ins-slot-inline{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin-top:24px;padding:10px 14px;border-inline-start:2px solid var(--ins-blue);border-radius:0 10px 10px 0;background:rgba(246,244,239,.76);font-size:14px;line-height:1.5;color:var(--ins-mute)}
+.ins-slot-inline>span{min-width:0}
+.ins-slot-inline a{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ins-blue);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.ins-slot-inline a svg{flex:none}
+.ins-slot-aside{margin-top:44px;padding:22px 24px;border-radius:20px;background:var(--ins-bg);box-shadow:inset 0 0 0 1px var(--ins-hair);font-size:15px;line-height:1.65}
+.ins-article .ins-slot-aside .ins-kicker{margin-top:0}
+.ins-article .ins-slot-aside h2{margin-top:6px;font-size:21px;line-height:1.25}
+.ins-article .ins-slot-aside p{margin-top:8px;color:var(--ins-mute)}
+.ins-slot-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ins-slot-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-line);font-size:14px;font-weight:700;color:var(--ins-blue);white-space:nowrap}
+.ins-slot-action:hover{background:#f1eee7}
 .ins-cta{margin-top:56px;padding:28px 30px;border-radius:20px;background:var(--ins-fg);color:#fff;font-size:15px;line-height:1.65}
 .ins-article .ins-cta .ins-kicker{margin-top:0;color:rgba(255,255,255,.68)}
 .ins-article .ins-cta h2{margin-top:8px;color:#fff;font-size:26px;line-height:1.22}
@@ -254,6 +266,10 @@
   .ins-article .ins-block.ins-wide{padding:24px 20px;border-radius:0}
   .ins-table.ins-wide{border-radius:0}
   .ins-cards{grid-template-columns:minmax(0,1fr)}
+  .ins-article .ins-slot-inline{margin-top:22px;padding:10px 12px;font-size:13px}
+  .ins-slot-aside{margin-top:36px;padding:20px 18px}
+  .ins-article .ins-slot-aside h2{font-size:20px}
+  .ins-slot-action{white-space:normal}
   .ins-cta{padding:24px 20px}
   .ins-article .ins-cta h2{font-size:23px}
   .ins-cta-actions{align-items:stretch}

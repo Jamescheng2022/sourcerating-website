@@ -12,6 +12,8 @@ export type BlogPostBlock =
 export interface BlogPostInsightOverrides {
   topic?: string;
   tier?: "A" | "B" | "C";
+  kind?: "guide" | "news" | "tender";
+  archived?: boolean;
   format?: "buyer-guide" | "field-note" | "checklist" | "playbook" | "case-note";
   author?: string;
   cta?: {

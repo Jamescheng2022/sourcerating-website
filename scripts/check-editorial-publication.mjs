@@ -202,6 +202,8 @@ async function verifyPost(post, slugs) {
   assert(typeof post.topic === "string" && post.topic === post.category,
     label + ": canonical Insights topic is set");
   assert(["A", "B", "C"].includes(post.tier), label + ": editorial tier is set");
+  assert(["guide", "news", "tender"].includes(post.kind), label + ": Insights content kind is set");
+  assert(typeof post.archived === "boolean", label + ": archive flag is normalized");
   assert(typeof post.dateModified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(post.dateModified),
     label + ": normalized update date");
   assert(typeof post.readTime === "string" && /^[1-9]\d* min read$/.test(post.readTime),
@@ -218,6 +220,8 @@ async function verifyPost(post, slugs) {
   if (post.tier === "C") {
     assert(post.indexable === false && post.inFeed === false && post.inSitemap === false && !post.cta,
       label + ": C-tier article is noindex, unlisted and has no CTA");
+  } else if (post.archived) {
+    assert(!post.cta, label + ": archived article carries no strong CTA");
   } else {
     assert(post.indexable === true && post.inFeed === true && post.inSitemap === true,
       label + ": A/B article remains indexable and listed");
@@ -447,7 +451,15 @@ async function verifyLive(post, origin) {
     assert(html.includes(`data-insight-cta="${post.cta.type}"`), "production article renders its themed CTA");
     assert(html.includes(`href="${post.cta.href}"`), "production article CTA targets its local inquiry route");
   } else {
-    assert(!html.includes("data-insight-cta="), "C-tier article does not render a promotional CTA");
+    assert(!html.includes("data-insight-cta="), "C-tier or archived article does not render a promotional CTA");
+  }
+  const renderedSlots = [...html.matchAll(/data-insight-slot="(inline|aside|footer)"/g)].map((match) => match[1]);
+  if (post.tier === "C" || post.archived) {
+    assert(renderedSlots.length === 0, "archived/C-tier article renders no promotional slots");
+  } else {
+    assert(renderedSlots.length <= 3, "published article renders at most three CTA slots");
+    assert.equal(new Set(renderedSlots).size, renderedSlots.length, "each CTA placement appears at most once");
+    assert(!renderedSlots.includes("inline") || post.kind !== "tender", "tender articles never render an inline Studio link");
   }
   // Social platforms need an actual raster image. This is independent of the HTML body hero.
   const ogTag = html.match(/<meta\b[^>]*\bproperty=["']og:image["'][^>]*>/i)?.[0] || "";

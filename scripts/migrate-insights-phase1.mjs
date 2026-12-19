@@ -145,6 +145,7 @@ const C_SLUGS = new Set([
 const BASELINE_SLUGS = new Set(Object.values(TOPIC_GROUPS).flat());
 const OVERRIDES_PATH = path.join(ROOT, "src/content/blog/insights-overrides.json");
 const ALLOWED_FORMATS = ["buyer-guide", "field-note", "checklist", "playbook", "case-note"];
+const ALLOWED_KINDS = ["guide", "news", "tender"];
 const ALLOWED_TIERS = ["A", "B", "C"];
 
 const CATEGORY_TOPIC_MAP = {
@@ -381,8 +382,8 @@ function overrideFor(post, overrides) {
   return { ...(fileValue || {}), ...(inline || {}) };
 }
 
-function resolveCta(post, topic, tier, override) {
-  if (tier === "C") return null;
+function resolveCta(post, topic, tier, override, archived) {
+  if (tier === "C" || archived) return null;
   if (!BASELINE_SLUGS.has(post.slug) && override.cta !== undefined) {
     if (override.cta === null) fail(`${post.slug}: A/B articles require a structured CTA`);
     const cta = override.cta;
@@ -468,6 +469,22 @@ function tierFor(post, override = {}) {
   return tier;
 }
 
+function kindFor(post, override = {}) {
+  if (BASELINE_SLUGS.has(post.slug)) return "guide";
+  const kind = override.kind ?? "guide";
+  if (!ALLOWED_KINDS.includes(kind)) {
+    fail(`${post.slug}: invalid kind "${String(kind)}". Allowed kinds: ${ALLOWED_KINDS.join(", ")}`);
+  }
+  return kind;
+}
+
+function archivedFor(post, override = {}) {
+  if (BASELINE_SLUGS.has(post.slug)) return false;
+  const archived = override.archived ?? false;
+  if (typeof archived !== "boolean") fail(`${post.slug}: archived must be a boolean`);
+  return archived;
+}
+
 function authorFor(post, override = {}) {
   if (BASELINE_SLUGS.has(post.slug)) return "James Cheng";
   const author = override.author ?? "James Cheng";
@@ -538,9 +555,13 @@ export function buildBlueprint(posts, overrides = loadOverrides()) {
     const date = normalizeDate(post.date, post.slug);
     const dateModified = normalizeDate(post.dateModified ?? post.date, post.slug);
     const isIndexable = tier !== "C";
+    const kind = kindFor(post, isBaseline ? {} : override);
+    const archived = archivedFor(post, isBaseline ? {} : override);
     return {
       slug: post.slug,
       topic,
+      ...(kind !== "guide" ? { kind } : {}),
+      ...(archived ? { archived: true } : {}),
       format: formatFor(post, isBaseline ? {} : override),
       tier,
       originalCategory: post.category,
@@ -555,7 +576,7 @@ export function buildBlueprint(posts, overrides = loadOverrides()) {
       inFeed: isIndexable,
       inSitemap: isIndexable,
       mobileCover,
-      cta: resolveCta(post, topic, tier, isBaseline ? {} : override),
+      cta: resolveCta(post, topic, tier, isBaseline ? {} : override, archived),
     };
   });
 

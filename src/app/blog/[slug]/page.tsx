@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
-import { InsightCta } from "@/components/editorial/InsightCta";
+import { InsightCtaSlot } from "@/components/editorial/InsightCtaSlot";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
 import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
@@ -11,6 +11,7 @@ import { ArrowLeft, Check, ShieldAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { blogPosts, getBlogPost } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
+import { planInsightSlots } from "@/lib/insight-slots";
 import { generatePageMetadata } from "@/lib/metadata";
 
 interface PageProps { params: Promise<{ slug: string }>; }
@@ -93,11 +94,15 @@ export default async function BlogPostPage({ params }: PageProps) {
   const url = `${siteConfig.url}/blog/${post.slug}`;
   const cover = post.coverImage;
   const distinctMobileCover = Boolean(cover.mobileSrc && cover.mobileSrc !== cover.src);
+  const slotPlan = planInsightSlots(post);
+  const inlineSlot = slotPlan.slots.find((slot) => slot.placement === "inline");
+  const asideSlot = slotPlan.slots.find((slot) => slot.placement === "aside");
+  const footerSlot = slotPlan.slots.find((slot) => slot.placement === "footer");
 
   return (
     <div className="ins-page">
       <ReadingProgress target="insight-article" />
-      <article id="insight-article" data-publication-sha256={publicationSha256} data-insight-tier={post.tier} className="ins-article">
+      <article id="insight-article" data-publication-sha256={publicationSha256} data-insight-tier={post.tier} data-insight-kind={post.kind} className="ins-article">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
         {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
@@ -186,7 +191,15 @@ export default async function BlogPostPage({ params }: PageProps) {
             </section>
           ) : null}
 
-          {post.articleBody ? <ArticleBody blocks={post.articleBody} /> : null}
+          {post.articleBody ? (
+            <ArticleBody
+              blocks={post.articleBody}
+              inlineAfterIndex={slotPlan.inlineAfterBlock}
+              inlineSlot={inlineSlot ? <InsightCtaSlot {...inlineSlot} /> : null}
+            />
+          ) : null}
+
+          {asideSlot ? <InsightCtaSlot {...asideSlot} /> : null}
 
           {post.checklist ? (
             <section className="ins-part">
@@ -270,7 +283,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             </section>
           ) : null}
 
-          <InsightCta cta={post.cta} />
+          {footerSlot ? <InsightCtaSlot {...footerSlot} /> : null}
 
           <aside className="ins-author">
             <p className="ins-kicker">About the author</p>
@@ -287,7 +300,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
       </article>
       <div className="ins-col">
-        <NewsletterSignup />
+        <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>
       </div>
     </div>
   );

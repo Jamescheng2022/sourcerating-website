@@ -127,6 +127,7 @@ for (const article of insights.articles) {
   seenInsightSlugs.add(article.slug);
   if (!expectedTopics.includes(article.topic)) fail(`${article.slug} has an invalid Insights topic: ${article.topic}`);
   if (!["A", "B", "C"].includes(article.tier)) fail(`${article.slug} has an invalid Insights tier`);
+  if (!["guide", "news", "tender"].includes(article.kind ?? "guide")) fail(`${article.slug} has an invalid Insights kind`);
   if (!article.mobileCover?.src || article.canonicalPath !== `/blog/${article.slug}`) {
     fail(`${article.slug} is missing its canonical path or mobile cover fallback`);
   }
@@ -134,7 +135,7 @@ for (const article of insights.articles) {
     if (article.indexable || article.inFeed || article.inSitemap || article.cta) {
       fail(`${article.slug} is C-tier but not fully noindex/unlisted`);
     }
-  } else if (!article.indexable || !article.inFeed || !article.inSitemap || !article.cta) {
+  } else if (!article.indexable || !article.inFeed || !article.inSitemap || (!article.cta && !article.archived)) {
     fail(`${article.slug} is A/B but missing indexability or CTA`);
   }
   if (baselineSlugs.has(article.slug)) {
@@ -171,11 +172,22 @@ const sampleInsightC = insights.articles.find((article) => article.tier === "C")
 if (!sampleInsightA || !sampleInsightC) fail("Insights Phase 1 is missing A/C samples");
 const insightAHtml = readOut(`blog/${sampleInsightA.slug}.html`);
 const insightCHtml = readOut(`blog/${sampleInsightC.slug}.html`);
-if (!/content="index, follow"/.test(insightAHtml) || !insightAHtml.includes("data-insight-cta=")) {
-  fail(`${sampleInsightA.slug} must be indexable with its bottom CTA`);
+const insightASlots = [...insightAHtml.matchAll(/data-insight-slot="(inline|aside|footer)"/g)].map((match) => match[1]);
+if (
+  !/content="index, follow"/.test(insightAHtml) ||
+  !insightAHtml.includes("data-insight-cta=") ||
+  insightASlots.length !== 3 ||
+  new Set(insightASlots).size !== insightASlots.length ||
+  !insightAHtml.includes("/studio/en/v2?from=guide&amp;slot=footer&amp;topic=")
+) {
+  fail(`${sampleInsightA.slug} must be indexable with three source-tagged CTA slots`);
 }
-if (!/content="noindex, follow"/.test(insightCHtml) || insightCHtml.includes("data-insight-cta=")) {
-  fail(`${sampleInsightC.slug} must stay noindex without a promotional CTA`);
+if (
+  !/content="noindex, follow"/.test(insightCHtml) ||
+  insightCHtml.includes("data-insight-cta=") ||
+  /data-insight-slot="(inline|aside|footer)"/.test(insightCHtml)
+) {
+  fail(`${sampleInsightC.slug} must stay noindex without promotional slots`);
 }
 
 if (existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });

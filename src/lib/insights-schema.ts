@@ -13,6 +13,8 @@ export const INSIGHT_TOPICS = [
 ] as const;
 
 export type InsightTopic = (typeof INSIGHT_TOPICS)[number];
+export const INSIGHT_KINDS = ["guide", "news", "tender"] as const;
+export type InsightKind = (typeof INSIGHT_KINDS)[number];
 export type InsightFormat = "buyer-guide" | "field-note" | "checklist" | "playbook" | "case-note";
 export type InsightTier = "A" | "B" | "C";
 export type InsightCtaType = "factory-audit" | "inspection" | "risk-screen" | "quote";
@@ -41,6 +43,8 @@ export interface InsightCoverImage {
 export interface InsightPost extends Omit<RawBlogPost, "category" | "date" | "dateModified" | "readTime" | "coverImage" | "articleBody" | "photoSections" | "sections" | "ctaHeading" | "ctaBody" | "ctaLabel" | "insights"> {
   category: InsightTopic;
   topic: InsightTopic;
+  kind: InsightKind;
+  archived: boolean;
   format: InsightFormat;
   tier: InsightTier;
   originalCategory: string;
@@ -64,6 +68,8 @@ export interface InsightPost extends Omit<RawBlogPost, "category" | "date" | "da
 interface BlueprintArticle {
   slug: string;
   topic: InsightTopic;
+  kind?: InsightKind;
+  archived?: boolean;
   format: InsightFormat;
   tier: InsightTier;
   originalCategory: string;
@@ -132,12 +138,16 @@ export function applyInsightsSchema(post: RawBlogPost): InsightPost {
   if (!post.coverImage?.src) throw new Error(`insights-schema: ${post.slug} has no cover image`);
   if (!INSIGHT_TOPICS.includes(article.topic)) throw new Error(`insights-schema: invalid topic for ${post.slug}`);
   if (article.canonicalPath !== `/blog/${post.slug}`) throw new Error(`insights-schema: invalid canonical for ${post.slug}`);
+  const kind = article.kind ?? post.insights?.kind ?? "guide";
+  if (!INSIGHT_KINDS.includes(kind)) throw new Error(`insights-schema: invalid kind for ${post.slug}`);
+  const archived = article.archived === true || post.insights?.archived === true;
   if (article.tier === "C" && (article.indexable || article.inFeed || article.inSitemap || article.cta)) {
     throw new Error(`insights-schema: C-tier ${post.slug} must be noindex and unlisted`);
   }
-  if (article.tier !== "C" && (!article.indexable || !article.inFeed || !article.inSitemap || !article.cta)) {
+  if (article.tier !== "C" && !archived && (!article.indexable || !article.inFeed || !article.inSitemap || !article.cta)) {
     throw new Error(`insights-schema: ${post.slug} must be indexable with a CTA`);
   }
+  if (archived && article.cta) throw new Error(`insights-schema: archived ${post.slug} must not carry a strong CTA`);
   const normalizedSource = { ...post };
   delete normalizedSource.ctaHeading;
   delete normalizedSource.ctaBody;
@@ -148,6 +158,8 @@ export function applyInsightsSchema(post: RawBlogPost): InsightPost {
     ...normalizedSource,
     category: article.topic,
     topic: article.topic,
+    kind,
+    archived,
     format: article.format,
     tier: article.tier,
     originalCategory: article.originalCategory,

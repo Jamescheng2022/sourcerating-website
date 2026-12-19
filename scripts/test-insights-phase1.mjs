@@ -67,10 +67,22 @@ function load(file) {
 const { blogPosts, indexableBlogPosts, getBlogPost } = load("src/data/blog.ts");
 const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/insights-phase1.json"), "utf8"));
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
-const { InsightCta } = load("src/components/editorial/InsightCta.tsx");
+const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
+const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
 const sitemap = load("src/app/sitemap.ts").default;
 const { feedPageCount } = load("src/lib/article-feed-params.ts");
+
+function descendants(node, output = []) {
+  if (!node || typeof node !== "object") return output;
+  if (Array.isArray(node)) {
+    for (const item of node) descendants(item, output);
+    return output;
+  }
+  output.push(node);
+  for (const value of Object.values(node.props || {})) descendants(value, output);
+  return output;
+}
 
 const topics = [
   "Supplier & Factory",
@@ -114,6 +126,8 @@ test("every article has the unified Insights schema, normalized body and usable 
   for (const post of blogPosts) {
     assert.ok(topics.includes(post.topic));
     assert.equal(post.category, post.topic);
+    assert.ok(["guide", "news", "tender"].includes(post.kind), `${post.slug}: kind`);
+    assert.equal(typeof post.archived, "boolean", `${post.slug}: archived flag`);
     assert.equal(post.canonicalPath, `/blog/${post.slug}`);
     assert.match(post.dateModified, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(post.readTime, /^[1-9]\d* min read$/);
@@ -127,6 +141,8 @@ test("every article has the unified Insights schema, normalized body and usable 
       assert.equal(post.indexable, false);
       assert.equal(post.inFeed, false);
       assert.equal(post.inSitemap, false);
+      assert.equal(post.cta, undefined);
+    } else if (post.archived) {
       assert.equal(post.cta, undefined);
     } else {
       assert.equal(post.indexable, true);
@@ -186,14 +202,71 @@ test("the Insights sitemap keeps all indexable articles and excludes all non-ind
   }
 });
 
-test("the bottom CTA component renders the themed inquiry link and pricing secondary link", () => {
-  const post = blogPosts.find((item) => item.tier === "A");
-  const html = renderToStaticMarkup(React.createElement(InsightCta, { cta: post.cta }));
-  assert.match(html, /data-insight-cta="(factory-audit|inspection|risk-screen|quote)"/);
+test("InsightCtaSlot keeps published pages to at most three quiet, source-tagged Studio routes", () => {
+  assert.equal(MAX_INSIGHT_SLOTS, 3);
+  const post = blogPosts.find((item) => item.tier === "A" && item.kind === "guide");
+  assert.ok(post);
+  const plan = planInsightSlots(post);
+  assert.equal(plan.slots.length, 3);
+  assert.deepEqual([...plan.slots.map((slot) => slot.placement)], ["inline", "aside", "footer"]);
+  assert.equal(typeof plan.inlineAfterBlock, "number");
+  assert.equal(post.articleBody[plan.inlineAfterBlock].type, "paragraph");
+
+  const html = plan.slots.map((slot) => renderToStaticMarkup(React.createElement(InsightCtaSlot, slot))).join("");
+  assert.equal((html.match(/data-insight-slot="/g) || []).length, 3);
+  assert.match(html, /data-insight-slot="inline" data-slot-kind="guide"/);
+  assert.match(html, /data-insight-slot="aside" data-slot-kind="guide" data-slot-action="inquiry" data-insight-cta="inspection"/);
+  assert.match(html, /data-insight-slot="footer" data-slot-kind="guide"/);
+  assert.match(html, /href="\/studio\/en\/v2\?from=guide&amp;slot=inline&amp;topic=Quality%20%26%20Inspection"/);
+  assert.match(html, /href="\/studio\/en\/v2\?from=guide&amp;slot=footer&amp;topic=Quality%20%26%20Inspection"/);
   assert.ok(html.includes(`href="${post.cta.href}"`));
   assert.ok(html.includes('href="/pricing"'));
-  assert.ok(html.includes(post.cta.label));
-  assert.equal(renderToStaticMarkup(React.createElement(InsightCta, {})), "");
+  assert.ok(html.includes(post.cta.heading));
+  assert.equal(insightStudioHref("news", "footer", "Policy & Customs"), "/studio/en/v2?from=news&slot=footer&topic=Policy%20%26%20Customs");
+});
+
+test("GUIDE and NEWS get a light inline route; TENDER and archived content stay quiet", () => {
+  const base = blogPosts.find((item) => item.tier === "A" && item.kind === "guide");
+  assert.ok(base);
+  const guide = { ...base, kind: "guide" };
+  const news = { ...base, kind: "news" };
+  const tender = { ...base, kind: "tender" };
+  assert.deepEqual([...planInsightSlots(guide).slots.map((slot) => slot.placement)], ["inline", "aside", "footer"]);
+  assert.deepEqual([...planInsightSlots(news).slots.map((slot) => slot.placement)], ["inline", "aside", "footer"]);
+  assert.deepEqual([...planInsightSlots(tender).slots.map((slot) => slot.placement)], ["aside", "footer"]);
+  assert.equal(renderToStaticMarkup(React.createElement(InsightCtaSlot, { placement: "inline", kind: "tender", topic: base.topic })), "");
+
+  const archived = { ...tender, archived: true, cta: undefined };
+  assert.equal(planInsightSlots(archived).slots.length, 0);
+  for (const placement of ["inline", "aside", "footer"]) {
+    assert.equal(renderToStaticMarkup(React.createElement(InsightCtaSlot, { placement, kind: "tender", topic: base.topic, archived: true })), "");
+  }
+
+  const newsFallback = renderToStaticMarkup(React.createElement(InsightCtaSlot, { placement: "aside", kind: "news", topic: "Policy & Customs" }));
+  assert.match(newsFallback, /data-slot-action="risk-screen"/);
+  assert.ok(newsFallback.includes('href="/risk-screen"'));
+  const tenderFallback = renderToStaticMarkup(React.createElement(InsightCtaSlot, { placement: "aside", kind: "tender", topic: "Packaging & Logistics" }));
+  assert.match(tenderFallback, /data-slot-action="inquiry"/);
+  assert.ok(tenderFallback.includes('href="/contact"'));
+  const guideFallback = renderToStaticMarkup(React.createElement(InsightCtaSlot, { placement: "aside", kind: "guide", topic: "Markets" }));
+  assert.match(guideFallback, /data-slot-action="subscribe"/);
+  assert.ok(guideFallback.includes('href="#newsletter"'));
+});
+
+test("published article pages mount three slots in order; C-tier pages mount none", async () => {
+  const sampleA = blogPosts.find((post) => post.tier === "A" && post.kind === "guide");
+  const sampleC = blogPosts.find((post) => post.tier === "C");
+  assert.ok(sampleA && sampleC);
+
+  const treeA = await articlePage.default({ params: Promise.resolve({ slug: sampleA.slug }) });
+  const slotNodesA = descendants(treeA).filter((node) => node.type === InsightCtaSlot);
+  assert.equal(slotNodesA.length, 3);
+  assert.deepEqual([...slotNodesA.map((node) => node.props.placement)].sort(), ["aside", "footer", "inline"]);
+  const articleNode = descendants(treeA).find((node) => node.type === "article");
+  assert.equal(articleNode?.props["data-insight-kind"], "guide");
+
+  const treeC = await articlePage.default({ params: Promise.resolve({ slug: sampleC.slug }) });
+  assert.equal(descendants(treeC).filter((node) => node.type === InsightCtaSlot).length, 0);
 });
 
 test("incremental migration preserves baseline overrides and supports new default-B articles", () => {
@@ -250,6 +323,21 @@ test("incremental migration preserves baseline overrides and supports new defaul
   assert.equal(explicitEntry.author, "SourceRating Editorial");
   assert.equal(explicitEntry.cta.type, "risk-screen");
 
+  const news = buildBlueprint([...rawPosts, synthetic], {
+    [synthetic.slug]: { topic: "Policy & Customs", tier: "A", kind: "news" },
+  });
+  const newsEntry = news.articles.find((article) => article.slug === synthetic.slug);
+  assert.equal(newsEntry.kind, "news");
+  assert.equal(newsEntry.archived, undefined);
+
+  const archivedTender = buildBlueprint([...rawPosts, synthetic], {
+    [synthetic.slug]: { topic: "Packaging & Logistics", tier: "B", kind: "tender", archived: true },
+  });
+  const archivedTenderEntry = archivedTender.articles.find((article) => article.slug === synthetic.slug);
+  assert.equal(archivedTenderEntry.kind, "tender");
+  assert.equal(archivedTenderEntry.archived, true);
+  assert.equal(archivedTenderEntry.cta, null);
+
   const hidden = buildBlueprint([...rawPosts, synthetic], {
     [synthetic.slug]: { tier: "C" },
   });
@@ -269,6 +357,11 @@ test("incremental migration preserves baseline overrides and supports new defaul
   assert.equal(baselineAql.format, "field-note");
   assert.equal(baselineAql.indexable, true);
   assert.equal(baselineAql.cta.type, "inspection");
+
+  assert.throws(
+    () => buildBlueprint([...rawPosts, synthetic], { [synthetic.slug]: { kind: "sponsored" } }),
+    /Allowed kinds: guide, news, tender/,
+  );
 });
 
 test("incremental migration fails closed and lists all 8 topics when a new category is unrecognized", () => {
