@@ -29,15 +29,6 @@ export async function onRequest({ request, next }: MiddlewareContext): Promise<R
   const url = new URL(request.url);
   const productionHost = PRODUCTION_HOSTS.has(url.hostname.toLowerCase());
 
-  // Preserve the old "/" search and topic links without a second deployment.
-  if ((url.searchParams.has("q") || url.searchParams.has("topic")) && url.pathname === "/") {
-    const target = new URL(`/blog${url.search}`, url);
-    return new Response(null, {
-      status: 307,
-      headers: withBaseline(new Headers({ Location: target.href }), productionHost),
-    });
-  }
-
   if (url.pathname === "/robots.txt" && !productionHost) {
     return new Response("User-agent: *\nDisallow: /\n", {
       status: 200,
@@ -52,8 +43,8 @@ export async function onRequest({ request, next }: MiddlewareContext): Promise<R
   const headers = new Headers(response.headers);
   withBaseline(headers, productionHost);
 
-  // Static /blog is indexable; filter/search variants stay out of the index.
-  if (productionHost && url.pathname === "/blog") {
+  // Static / and /blog are indexable; filter/search variants stay out of the index.
+  if (productionHost && (url.pathname === "/" || url.pathname === "/blog")) {
     const q = url.searchParams.get("q")?.trim() ?? "";
     const topic = url.searchParams.get("topic")?.trim() ?? "";
     if (q || (topic && topic !== "All")) headers.set("X-Robots-Tag", "noindex, follow");

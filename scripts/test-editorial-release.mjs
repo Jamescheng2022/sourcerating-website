@@ -95,6 +95,7 @@ test('view labels preserve verified counts, distinguish missing/out-of-period da
 test('first repeated q/topic value wins, including empty values; whitespace trimmed and unknown topics reset',()=>{
   const cases=[
     [{q:['calibration','steel'],topic:['Markets','Quality & Inspection']},{query:'calibration',topic:'Markets'}],
+    [{topic:'Tenders'},{query:'',topic:'Tenders'}],
     [{q:['','steel'],topic:['','Markets']},{query:'',topic:'All'}],
     [{q:[],topic:[]},{query:'',topic:'All'}],
     [{q:'  calibrated ',topic:'unknown'},{query:'calibrated',topic:'All'}],
@@ -148,6 +149,7 @@ test('page numbers are bounded and links keep the filter',()=>{
   assert.equal(feedPageCount(0),1);assert.equal(feedPageCount(10),1);assert.equal(feedPageCount(11),2);assert.equal(feedPageCount(19),2);assert.equal(feedPageCount(20),3);
   assert.equal(feedHref({}),'/blog');
   assert.equal(feedHref({topic:'Markets',query:'a b',page:2}),'/blog?q=a%20b&topic=Markets&page=2');
+  assert.equal(feedHref({topic:'Tenders',page:2},'/'),'/?topic=Tenders&page=2');
 });
 test('unfiltered pages are their own canonical; filtered pages stay noindex on /blog',async()=>{
   const meta=params=>blog.generateMetadata({searchParams:Promise.resolve(params)});
@@ -157,25 +159,36 @@ test('unfiltered pages are their own canonical; filtered pages stay noindex on /
   const filtered=await meta({topic:'Markets',page:'2'});
   assert.equal(filtered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(filtered.robots.index,false);
 });
-test('home is SR Insight: practical guides lead, with SR Studio as a secondary channel',async()=>{
-  const tree=home.default();
+test('home reuses the SR Insight filter and article feed',async()=>{
+  const tree=await home.default({searchParams:Promise.resolve({})});
   assert.equal(tree.type,InsightsHome);
   const html=renderToStaticMarkup(React.createElement(InsightsHome));
   assert.match(html,/class="ins-home"/);
-  assert.match(html,/class="ins-home-topics"/);
-  assert.match(html,/class="ins-front"/);
-  assert.match(html,/class="ins-front-lead"/);
-  assert.equal((html.match(/class="ins-front-row"/g)||[]).length,5);
+  assert.match(html,/class="ins-home-masthead"/);
+  assert.match(html,/class="ins-filter"/);
+  assert.match(html,/class="editorial-card"/);
   assert.match(html,/href="\/blog\/[^"]+"/);
-  assert.match(html,/href="\/blog"/);
+  assert.match(html,/href="\/\?topic=Tenders"/);
+  assert.match(html,/href="\/\?page=2"/);
+  assert.match(html,/href="\/"/);
   assert.match(html,/href="\/contact"/);
   assert.match(html,/href="#newsletter"/);
   assert.match(html,/id="newsletter"/);
   assert.match(html,/href="\/studio\/en\/v2"/);
   assert.match(html,/Practical buyer guides for industrial sourcing, inspection and supplier risk\./);
-  assert.doesNotMatch(html,/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/);
-  assert.doesNotMatch(html,/class="editorial-card"|class="ins-filter"|class="editorial-pager"/);
+  assert.doesNotMatch(html,/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)|class="ins-front"|class="ins-home-topics"/);
   assert.doesNotMatch(html,/href="\/risk-screen"/);
+});
+test('Tenders filter maps to tender articles and renders a safe empty state',()=>{
+  const guides=blogPosts.filter((post)=>post.kind!=='tender');
+  const emptyHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:guides,topic:'Tenders'}));
+  assert.equal((emptyHtml.match(/class="editorial-card"/g)||[]).length,0);
+  assert.match(emptyHtml,/No tender notices published yet\./);
+  assert.ok(emptyHtml.includes('href="/blog"'));
+  const tender={...blogPosts[0],slug:'tender-empty-state-check',title:'Tender Notice Check',kind:'tender'};
+  const tenderHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:[tender],topic:'Tenders'}));
+  assert.equal((tenderHtml.match(/class="editorial-card"/g)||[]).length,1);
+  assert.match(tenderHtml,/Tender Notice Check/);
 });
 test('Insight masthead carries each channel name once and keeps both destinations',()=>{
   const {InsightHeader}=load('src/components/insight/InsightHeader.tsx');
@@ -198,8 +211,15 @@ test('channel chrome is unified while risk screen stays a small footer entry',()
   assert.match(header,/href="\/studio\/en\/v2">SR Studio<\/a>/);
 });
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
-  assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');
-  assert.equal(home.metadata.robots.index,true);
+  const homeMeta=params=>home.generateMetadata({searchParams:Promise.resolve(params)});
+  const homeDefault=await homeMeta({});
+  assert.equal(homeDefault.alternates.canonical,'https://www.sourcerating.com/');
+  assert.equal(homeDefault.robots.index,true);
+  assert.equal((await homeMeta({page:'2'})).alternates.canonical,'https://www.sourcerating.com/?page=2');
+  const homeFiltered=await homeMeta({topic:'Tenders'});
+  assert.equal(homeFiltered.alternates.canonical,'https://www.sourcerating.com/');
+  assert.equal(homeFiltered.robots.index,false);
+  assert.equal(homeFiltered.robots.follow,true);
   for(const [page,pathname] of [[blog,'/blog']]){
     for(const [params,index] of [[{},true],[{q:['calibrated','steel']},false],[{topic:['Markets','All']},false],[{q:['','steel'],topic:'unknown'},true]]){
       const meta=await page.generateMetadata({searchParams:Promise.resolve(params)});
@@ -217,11 +237,7 @@ const origin=process.argv.find(a=>a.startsWith('--origin='))?.slice(9);
 if(origin){
   assert.equal(new URL(origin).hostname,'127.0.0.1','Only task-owned localhost is permitted');
   test('actual Next SSR handles duplicate/empty/unknown params and emits correct head metadata',async()=>{
-    for(const route of ['/?q=calibrated','/?topic=Markets']){
-      const res=await fetch(origin+route,{redirect:'manual'});assert.equal(res.status,307,route);
-      assert.equal(res.headers.get('location'),'/blog'+route.slice(1),route);
-    }
-    for(const route of ['/blog?q=calibration&q=steel','/blog?topic=Markets&topic=All','/blog?q=&topic=','/blog?q=calibrated','/blog?page=2','/','/about']){
+    for(const route of ['/?q=calibrated','/?topic=Markets','/?topic=Tenders','/blog?q=calibration&q=steel','/blog?topic=Markets&topic=All','/blog?q=&topic=','/blog?q=calibrated','/blog?page=2','/','/about']){
       const res=await fetch(origin+route,{headers:{'User-Agent':'Googlebot'}});assert.equal(res.status,200,route);
       const html=await res.text(),head=html.match(/<head>([\s\S]*?)<\/head>/)?.[1];assert.ok(head,route);
       const pathname=route.startsWith('/blog')?'/blog':route==='/about'?'/about':'/';
@@ -233,7 +249,7 @@ if(origin){
       assert.ok(renderedCanonical && renderedOgUrl,route+' missing canonical/OG URL');
       assert.equal(new URL(renderedCanonical).href,new URL(canonical).href,route+' canonical');
       assert.equal(new URL(renderedOgUrl).href,new URL(canonical).href,route+' og:url');
-      if(route==='/'){assert.match(html,/class="ins-home"/);assert.match(html,/class="ins-top"/);assert.match(html,/href="\/studio\/en\/v2"/);assert.doesNotMatch(html,/class="v2-logo"/);}
+      if(route==='/'){assert.match(html,/class="ins-home"/);assert.match(html,/class="ins-filter"/);assert.match(html,/class="ins-top"/);assert.match(html,/href="\/studio\/en\/v2"/);assert.doesNotMatch(html,/class="v2-logo"/);}
       if(route.includes('q=calib')||route.includes('topic=Markets'))assert.match(head,/<meta name="robots" content="noindex, follow"/);
       if(route==='/about'){assert.match(head,/<title>About James Cheng \| SourceRating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
       console.log('SSR 200 + canonical/OG/robots verified: '+route);

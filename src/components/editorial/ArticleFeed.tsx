@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import type { FeedPost } from "@/lib/feed-post";
-import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type QueryValue } from "@/lib/article-feed-params";
+import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
+import { TENDERS_TOPIC } from "@/lib/topics";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -24,11 +25,28 @@ function card(p: FeedPost, lead = false) {
   );
 }
 
-export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts: FeedPost[]; topic?: QueryValue; query?: QueryValue; page?: QueryValue }) {
+export function ArticleFeed({
+  posts,
+  topic = "All",
+  query = "",
+  page,
+  basePath = "/blog",
+  hideHeading = false,
+  showNewsletter = true,
+}: {
+  posts: FeedPost[];
+  topic?: QueryValue;
+  query?: QueryValue;
+  page?: QueryValue;
+  basePath?: FeedBasePath;
+  hideHeading?: boolean;
+  showNewsletter?: boolean;
+}) {
   const filter = normalizeArticleFeedParams({ topic, q: query });
   // Search and topics always cover the whole library; pagination only splits the result.
+  const tenders = filter.topic === TENDERS_TOPIC;
   const matches = posts.filter((p) => p.inFeed !== false).filter((p) =>
-    (filter.topic === "All" || p.topic === filter.topic) &&
+    (filter.topic === "All" || (tenders ? p.kind === "tender" : p.topic === filter.topic)) &&
     `${p.title} ${p.excerpt} ${p.topic}`.toLowerCase().includes(filter.query.toLowerCase()));
   const pages = feedPageCount(matches.length);
   const current = normalizeFeedPage(page, pages);
@@ -43,25 +61,30 @@ export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts:
   return (
     <div className="ins-lib">
       <section aria-label="Articles" className="editorial-feed ins-wrap">
-        <h1 className="sr-only">{filter.topic === "All" ? "Procurement articles" : filter.topic}</h1>
+        {!hideHeading && <h1 className="sr-only">{filter.topic === "All" ? "Procurement articles" : filter.topic}</h1>}
         {filter.query && <p className="ins-results">{matches.length} results for “{filter.query}”</p>}
         {lead && card(lead, true)}
         {half.length > 0 && <div className="ins-tier ins-half">{half.map((p) => card(p))}</div>}
         {third.length > 0 && <div className="ins-tier ins-third">{third.map((p) => card(p))}</div>}
-        {shown.length > 0 && <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>}
+        {showNewsletter && shown.length > 0 && <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>}
         {archive.length > 0 && (
           <>
             <p className="ins-more">More from SR Insight</p>
             <div className="ins-archive">{archive.map((p) => card(p))}</div>
           </>
         )}
-        {!matches.length && <p className="ins-empty">No matching articles. <Link href="/blog">See all articles</Link></p>}
+        {!matches.length && (
+          <p className="ins-empty">
+            {tenders && !filter.query ? "No tender notices published yet." : "No matching articles."}{" "}
+            <Link href={basePath}>See all articles</Link>
+          </p>
+        )}
         {pages > 1 && (
           <nav aria-label="Article pages" className="editorial-pager">
             {/* Plain links: a full load starts the new page at the top, for keyboard users too. */}
-            {current > 1 && <a href={feedHref({ ...filter, page: current - 1 })} rel="prev">Previous</a>}
+            {current > 1 && <a href={feedHref({ ...filter, page: current - 1 }, basePath)} rel="prev">Previous</a>}
             <span>Page {current} of {pages}</span>
-            {current < pages && <a href={feedHref({ ...filter, page: current + 1 })} rel="next">Next</a>}
+            {current < pages && <a href={feedHref({ ...filter, page: current + 1 }, basePath)} rel="next">Next</a>}
           </nav>
         )}
       </section>

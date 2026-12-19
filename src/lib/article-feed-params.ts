@@ -1,7 +1,8 @@
-import { topics } from "@/lib/topics";
+import { filterTopics } from "@/lib/topics";
 
 export type QueryValue = string | string[] | undefined;
 export type FeedSearchParams = { q?: QueryValue; topic?: QueryValue; page?: QueryValue };
+export type FeedBasePath = "/" | "/blog";
 
 // Match URLSearchParams.get: the first value wins, including an empty first value.
 const first = (value: QueryValue) => (Array.isArray(value) ? value[0] : value) ?? "";
@@ -9,7 +10,7 @@ const first = (value: QueryValue) => (Array.isArray(value) ? value[0] : value) ?
 export function normalizeArticleFeedParams(params: FeedSearchParams) {
   const topic = first(params.topic);
   return {
-    topic: topics.includes(topic) ? topic : "All",
+    topic: filterTopics.includes(topic) ? topic : "All",
     query: first(params.q).trim(),
   };
 }
@@ -30,11 +31,11 @@ export function feedPageSlice<T>(items: T[], page: number): T[] {
   return items.slice(start, start + PAGE_SIZE);
 }
 
-export function feedHref({ topic = "All", query = "", page = 1 }: { topic?: string; query?: string; page?: number }): string {
+export function feedHref({ topic = "All", query = "", page = 1 }: { topic?: string; query?: string; page?: number }, basePath: FeedBasePath = "/blog"): string {
   const search = [
     query && `q=${encodeURIComponent(query)}`,
     topic !== "All" && `topic=${encodeURIComponent(topic)}`,
     page > 1 && `page=${page}`,
   ].filter(Boolean).join("&");
-  return search ? `/blog?${search}` : "/blog";
+  return search ? `${basePath}?${search}` : basePath;
 }

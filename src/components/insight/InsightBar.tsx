@@ -4,7 +4,7 @@ import { ArrowUpRight, Search } from "lucide-react";
 
 const SEARCH_ID = "site-search";
 
-/** Phone thumb bar. Search focuses the field on the library; from an article it opens the library first. */
+/** Phone thumb bar. Search focuses the field on the feed; from an article it opens the home library first. */
 export function InsightBar() {
   useEffect(() => {
     if (window.location.hash === `#${SEARCH_ID}`) document.getElementById(SEARCH_ID)?.focus({ preventScroll: true });
@@ -14,7 +14,7 @@ export function InsightBar() {
       <ul>
         <li>
           <a
-            href={`/blog#${SEARCH_ID}`}
+            href={`/#${SEARCH_ID}`}
             onClick={(event) => {
               const field = document.getElementById(SEARCH_ID);
               if (!field) return;

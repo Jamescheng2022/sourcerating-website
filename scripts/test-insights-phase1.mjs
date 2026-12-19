@@ -177,6 +177,17 @@ test("the public feed shows every indexable article across 8 working topics and 
   }
 });
 
+test("the Tenders filter maps to tender articles and shows a clear empty state", () => {
+  const guidesOnly = blogPosts.filter((post) => post.kind !== "tender");
+  const empty = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: guidesOnly, topic: "Tenders" }));
+  assert.equal((empty.match(/class="editorial-card"/g) || []).length, 0);
+  assert.match(empty, /No tender notices published yet\./);
+  const tender = { ...blogPosts[0], slug: "tender-filter-check", title: "Tender Filter Check", kind: "tender" };
+  const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: [tender], topic: "Tenders" }));
+  assert.equal((html.match(/class="editorial-card"/g) || []).length, 1);
+  assert.match(html, /Tender Filter Check/);
+});
+
 test("C-tier pages are noindex 200-ready while A/B pages stay indexable with preserved canonicals", async () => {
   const sampleA = blogPosts.find((post) => post.tier === "A");
   const sampleB = blogPosts.find((post) => post.tier === "B");

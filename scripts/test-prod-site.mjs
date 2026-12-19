@@ -42,16 +42,12 @@ test("production middleware keeps pages.dev noindex and production hosts indexab
   const apex = await middlewareCall(`${APEX}/`);
   assert.equal(apex.headers.get("x-robots-tag"), null);
 
-  for (const path of ["/blog", "/blog?topic=All", "/blog?page=2"]) {
+  for (const path of ["/", "/?topic=All", "/?page=2", "/blog", "/blog?topic=All", "/blog?page=2"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), null, path);
   }
-  for (const path of ["/blog?q=calibrated", "/blog?topic=Markets", "/blog?q=calibrated&topic=Markets"]) {
+  for (const path of ["/?q=calibrated", "/?topic=Markets", "/?topic=Tenders", "/?q=calibrated&topic=Markets", "/blog?q=calibrated", "/blog?topic=Markets", "/blog?q=calibrated&topic=Markets"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), "noindex, follow", path);
   }
-
-  const redirect = await middlewareCall(`${PROD}/?q=calibrated`, { redirect: "manual" });
-  assert.equal(redirect.status, 307);
-  assert.equal(redirect.headers.get("location"), `${PROD}/blog?q=calibrated`);
 
   const candidateRobots = await middlewareCall(`${CANDIDATE}/robots.txt`);
   assert.match(await candidateRobots.text(), /^Disallow:\s*\/\s*$/m);

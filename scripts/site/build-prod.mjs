@@ -83,8 +83,11 @@ if (!/content="index, follow"/.test(indexHtml)) fail("production / is not indexa
 if (!indexHtml.includes('class="ins-home"') || !indexHtml.includes('href="/studio/en/v2"')) {
   fail("production / must render the SR Insight home with its SR Studio entry");
 }
-if (!indexMain.includes('class="ins-front"') || /class="editorial-card"/.test(indexMain)) {
-  fail("production / must use the front-page story layout, not the /blog card library");
+if (!indexMain.includes('class="ins-filter"') || !indexMain.includes('class="editorial-card"')) {
+  fail("production / must reuse the SR Insight filter and article library");
+}
+if (!indexMain.includes('href="/?topic=Tenders"') || !indexMain.includes('href="/?page=2"')) {
+  fail("production / filter bar must expose Tenders and keep pagination on /");
 }
 if (!indexMain.includes('href="#newsletter"') || !indexMain.includes('href="/contact"')) {
   fail("production / home is missing its core front-page anchors");
@@ -100,7 +103,7 @@ for (const [route, html] of [["/", indexHtml], ["/blog", blogHtml], ["/risk-scre
   }
 }
 if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
-if (!blogHtml.includes('class="editorial-card"') || !blogHtml.includes("editorial-pager")) {
+if (!blogHtml.includes('class="ins-filter"') || !blogHtml.includes('class="editorial-card"') || !blogHtml.includes("editorial-pager")) {
   fail("production /blog must remain the paginated article library");
 }
 if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");
