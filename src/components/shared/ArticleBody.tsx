@@ -21,13 +21,23 @@ export function ArticleBody({ blocks }: { blocks: NonNullable<BlogPost["articleB
           const Tag = block.ordered ? "ol" : "ul";
           return <Tag key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}><InlineText text={item} /></li>)}</Tag>;
         }
+        if (block.type === "callout") {
+          const decision = block.tone === "warning" ? "HOLD" : block.tone === "positive" ? "PROCEED" : undefined;
+          return (
+            <div key={index} className="ins-decision" data-decision={decision} style={decision ? undefined : { background: "#f6f4ef" }}>
+              <p><strong><InlineText text={block.label} /></strong></p>
+              <p><InlineText text={block.text} /></p>
+            </div>
+          );
+        }
         if (block.type === "illustration") {
+          const hasMobile = Boolean(block.mobileSrc && block.mobileSrc !== block.src);
           return (
             <figure key={index} className={block.width > block.height && block.width >= 800 ? "ins-wide" : undefined}>
-              {block.mobileSrc ? (
+              {hasMobile && block.mobileSrc ? (
                 <Image src={block.mobileSrc} alt={block.alt} width={block.mobileWidth ?? 720} height={block.mobileHeight ?? 1180} sizes="(max-width: 1279px) 100vw, 0px" className="h-auto w-full xl:hidden" />
               ) : null}
-              <Image src={block.src} alt={block.alt} width={block.width} height={block.height} sizes="(max-width: 1028px) 100vw, 980px" className={block.mobileSrc ? "hidden h-auto w-full xl:block" : "h-auto w-full"} />
+              <Image src={block.src} alt={block.alt} width={block.width} height={block.height} sizes="(max-width: 1028px) 100vw, 980px" className={hasMobile ? "hidden h-auto w-full xl:block" : "h-auto w-full"} />
               <figcaption>{block.caption.includes("](") ? <InlineText text={block.caption} /> : block.caption}</figcaption>
             </figure>
           );

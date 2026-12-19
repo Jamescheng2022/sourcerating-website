@@ -31,6 +31,7 @@ function loadRegistry({baseline=false,raw=false}={}) {
    if(id==='next/navigation')return {notFound:()=>{throw Error('NOT_FOUND')}};
    if(id==='lucide-react')return new Proxy({},{get:(_,name)=>name});
    if(raw&&id==='@/lib/editorial-media')return {applyEditorialMedia:p=>p};
+   if(raw&&id==='@/lib/insights-schema')return {applyInsightsSchema:p=>p};
    assert.ok(id.startsWith('@/'),`Unexpected import ${id}`);
    const name='src/'+id.slice(2);return load(name.endsWith('.json')?name:fs.existsSync(path.join(root,name+'.ts'))?name+'.ts':name+'.tsx');
   }
@@ -42,6 +43,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 let checks=0;const check=(name,fn)=>{fn();checks++;console.log('PASS '+name)};
 const before=loadRegistry({baseline:true}),raw=loadRegistry({raw:true}),after=loadRegistry();
 const old=before('src/data/blog.ts').blogPosts,rawPosts=raw('src/data/blog.ts').blogPosts,posts=after('src/data/blog.ts').blogPosts;
+const feedPosts=posts.filter(p=>p.inFeed);
 // Owner-approved, additive editorial correction (2026-12-10, PR #71 / issue #70).
 // Pin the exact authorized additions independently of current article data.
 const approvedUpdateSlug='how-to-verify-mill-test-certificates-and-heat-number-traceability-before-steel-shipment';
@@ -70,8 +72,10 @@ const ledger=JSON.parse(fs.readFileSync(path.join(root,'docs/editorial-photo-pro
 check('curated media files are distinct and hash-verified',()=>{assert.equal(new Set(ledger.map(x=>x.sha256)).size,ledger.length);for(const x of ledger){assert.ok(x.source&&x.author&&x.license);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'public',x.src))).digest('hex'),x.sha256);}});
 for(const p of posts){
  assert.ok(p.coverImage,`Missing individual cover ${p.slug}`);
+ assert.ok(p.coverImage.mobileSrc,`Missing mobile cover fallback ${p.slug}`);
  const images=[p.coverImage,...(p.articleBody||[]).filter(b=>b.type==='illustration'),...(p.photoSections||[])];
  for(const im of images){const bytes=fs.readFileSync(path.join(root,'public',im.src));const info=await sharp(bytes).metadata();assert.ok(['jpeg','png','webp','avif'].includes(info.format),`Not raster: ${im.src}`);assert.equal(im.width,info.width);assert.equal(im.height,info.height);assert.ok(im.alt&&im.caption);await sharp(bytes).raw().toBuffer();}
+ if(p.coverImage.mobileSrc!==p.coverImage.src){const bytes=fs.readFileSync(path.join(root,'public',p.coverImage.mobileSrc));const info=await sharp(bytes).metadata();assert.equal(p.coverImage.mobileWidth,info.width,`${p.slug}: mobile cover width`);assert.equal(p.coverImage.mobileHeight,info.height,`${p.slug}: mobile cover height`);}
  const page=after('src/app/blog/[slug]/page.tsx');const metadata=plain(await page.generateMetadata({params:Promise.resolve({slug:p.slug})}));
  assert.equal(metadata.alternates.canonical,`https://www.sourcerating.com/blog/${p.slug}`);assert.equal(metadata.openGraph.images[0].url,`https://www.sourcerating.com${p.coverImage.src}`);
  const tree=await page.default({params:Promise.resolve({slug:p.slug})});assert.equal(flowNodes(tree).find(n=>n.type==='article')?.props['data-publication-sha256'],crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex'));checks++;
@@ -83,15 +87,16 @@ const countCards=v=>!v||typeof v!=='object'?0:Array.isArray(v)?v.reduce((n,x)=>n
 const cardSlugs=v=>!v||typeof v!=='object'?[]:Array.isArray(v)?v.flatMap(cardSlugs):v.type==='article'?[hrefs(v)[0]]:cardSlugs(v.props?.children);
 const hrefs=v=>!v||typeof v!=='object'?[]:Array.isArray(v)?v.flatMap(hrefs):[...(v.props?.href?[v.props.href]:[]),...hrefs(v.props?.children)];
 check('article feed pages render every article exactly once',()=>{
- const seen=[];for(let page=1;seen.length<posts.length&&page<=posts.length;page++){const cards=cardSlugs(feed({posts,page:String(page)}));assert.ok(cards.length>0&&cards.length<=(page===1?10:9),`page ${page} size`);seen.push(...cards);}
- assert.deepEqual(seen,Array.from(posts,p=>'/blog/'+p.slug));
+ const seen=[];for(let page=1;seen.length<feedPosts.length&&page<=posts.length;page++){const cards=cardSlugs(feed({posts,page:String(page)}));assert.ok(cards.length>0&&cards.length<=(page===1?10:9),`page ${page} size`);seen.push(...cards);}
+ assert.deepEqual(seen,Array.from(feedPosts,p=>'/blog/'+p.slug));
+ assert.ok(posts.filter(p=>!p.inFeed).every(p=>!seen.includes('/blog/'+p.slug)),'C-tier articles stay out of the feed');
 });
-check('topic navigation filters the article feed',()=>{const count=countCards(feed({posts,topic:'Markets'}));assert.ok(count>0&&count<posts.length)});
-check('search returns only the calibrated gauge article',()=>assert.equal(countCards(feed({posts,query:'calibrated'})),1));
+check('topic navigation filters the article feed',()=>{const count=countCards(feed({posts:feedPosts,topic:'Markets'}));assert.ok(count>0&&count<feedPosts.length)});
+check('search returns only the calibrated gauge article',()=>assert.equal(countCards(feed({posts:feedPosts,query:'calibrated'})),1));
 const Newsletter=after('src/components/editorial/NewsletterSignup.tsx').NewsletterSignup;
 function flowNodes(v){if(!v||typeof v!=='object')return [];if(Array.isArray(v))return v.flatMap(flowNodes);return [v,...flowNodes(v.props?.children)];}
 for(const count of [0,1,2,3,4])check(`newsletter placement for ${count} articles`,()=>{
- const flow=flowNodes(feed({posts:posts.slice(0,count)}));
+ const flow=flowNodes(feed({posts:feedPosts.slice(0,count)}));
  const signup=flow.filter(v=>v.type===Newsletter);
  assert.equal(signup.length,count?1:0);
  if(count)assert.equal(flow.slice(0,flow.indexOf(signup[0])).filter(v=>v.type==='article').length,Math.min(count,4));

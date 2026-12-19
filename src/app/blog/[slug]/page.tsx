@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
+import { InsightCta } from "@/components/editorial/InsightCta";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
 import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
@@ -22,6 +23,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: post.seoTitle ?? post.title,
     description: post.excerpt,
     path: `/blog/${post.slug}`,
+    noIndex: !post.indexable,
+    follow: true,
     // Editorial SVG diagrams are for the article body; social previews need a raster fallback.
     ogImage: post.coverImage && /\.(?:svg|avif)$/i.test(post.coverImage.src) ? undefined : post.coverImage,
   });
@@ -47,11 +50,12 @@ export default async function BlogPostPage({ params }: PageProps) {
     headline: post.title,
     description: post.excerpt,
     datePublished: post.date,
-    dateModified: post.dateModified ?? post.date,
+    dateModified: post.dateModified,
+    articleSection: post.topic,
     mainEntityOfPage: `${siteConfig.url}/blog/${post.slug}`,
     author: {
       "@type": "Person",
-      name: "James Cheng",
+      name: post.author,
       url: `${siteConfig.url}/about`,
       sameAs: [siteConfig.social.linkedin],
     },
@@ -70,7 +74,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: siteConfig.url },
-      { "@type": "ListItem", position: 2, name: "Buyer guides", item: `${siteConfig.url}/blog` },
+      { "@type": "ListItem", position: 2, name: post.topic, item: `${siteConfig.url}/blog` },
       { "@type": "ListItem", position: 3, name: post.title, item: `${siteConfig.url}/blog/${post.slug}` },
     ],
   };
@@ -88,11 +92,12 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   const url = `${siteConfig.url}/blog/${post.slug}`;
   const cover = post.coverImage;
+  const distinctMobileCover = Boolean(cover.mobileSrc && cover.mobileSrc !== cover.src);
 
   return (
     <div className="ins-page">
       <ReadingProgress target="insight-article" />
-      <article id="insight-article" data-publication-sha256={publicationSha256} className="ins-article">
+      <article id="insight-article" data-publication-sha256={publicationSha256} data-insight-tier={post.tier} className="ins-article">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
         {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
@@ -105,7 +110,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           <h1>{post.title}</h1>
           <p className="ins-deck">{post.excerpt}</p>
           <div className="ins-byline">
-            <span>By <Link href="/about">James Cheng</Link></span>
+            <span>By <Link href="/about">{post.author}</Link></span>
             <time dateTime={post.date}>Published {longDate(post.date)}</time>
             {post.dateModified && post.dateModified !== post.date ? <time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time> : null}
             <span>{post.readTime}</span>
@@ -113,15 +118,13 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
           <ShareBar title={post.title} url={url} />
 
-          {cover ? (
-            <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
-              {cover.mobileSrc ? (
-                <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth ?? 720} height={cover.mobileHeight ?? 1180} sizes="(max-width: 1023px) 100vw, 0px" loading="eager" fetchPriority="high" className="h-auto w-full lg:hidden" />
+          <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
+              {distinctMobileCover ? (
+                <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth} height={cover.mobileHeight} sizes="(max-width: 1023px) 100vw, 0px" loading="eager" fetchPriority="high" className="h-auto w-full lg:hidden" />
               ) : null}
-              <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={cover.mobileSrc ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
+              <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={distinctMobileCover ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
               <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
             </figure>
-          ) : null}
 
           {post.directAnswer ? (
             <section className="ins-block">
@@ -184,27 +187,6 @@ export default async function BlogPostPage({ params }: PageProps) {
           ) : null}
 
           {post.articleBody ? <ArticleBody blocks={post.articleBody} /> : null}
-
-          {post.sections.length > 0 ? <div className={post.articleBody?.length ? "ins-part" : undefined}>
-            {post.sections.map((section, sectionIndex) => (
-              <section key={section.heading}>
-                <h2>{section.heading}</h2>
-                <p>{section.body}</p>
-                {section.bullets ? (
-                  <ul>
-                    {section.bullets.map((item) => <li key={item}>{item}</li>)}
-                  </ul>
-                ) : null}
-                {section.callout ? (
-                  <div className="ins-decision" data-decision={section.callout.tone === "warning" ? "HOLD" : section.callout.tone === "positive" ? "PROCEED" : undefined} style={section.callout.tone === "warning" || section.callout.tone === "positive" ? undefined : { background: "#f6f4ef" }}>
-                    <p><strong>{section.callout.label}</strong></p>
-                    <p>{section.callout.text}</p>
-                  </div>
-                ) : null}
-                {post.photoSections?.filter(photo=>photo.after===sectionIndex).map(photo=><figure key={photo.src} className={photo.width > photo.height && photo.width >= 800 ? "ins-wide" : undefined}><Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width:1028px) 100vw, 980px" className="h-auto w-full"/><figcaption><InlineText text={photo.caption}/></figcaption></figure>)}
-              </section>
-            ))}
-          </div> : null}
 
           {post.checklist ? (
             <section className="ins-part">
@@ -288,9 +270,11 @@ export default async function BlogPostPage({ params }: PageProps) {
             </section>
           ) : null}
 
+          <InsightCta cta={post.cta} />
+
           <aside className="ins-author">
             <p className="ins-kicker">About the author</p>
-            <h2>James Cheng</h2>
+            <h2>{post.author}</h2>
             <p>
               James has over a decade of experience in international engineering procurement, global sourcing, and cross-border trade. He has worked with manufacturers, suppliers, and project teams across multiple international markets, gaining practical experience in supplier selection, commercial negotiations, and international supply chains. At SourceRating, he shares buyer-focused insights to help businesses evaluate suppliers, compare offers, manage sourcing risks, and make more informed purchasing decisions.
             </p>

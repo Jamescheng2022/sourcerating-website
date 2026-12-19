@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { blogPosts } from "@/data/blog";
+import { indexableBlogPosts } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
 import { studioEnabled } from "@/lib/studio/availability";
 import { LOCALES } from "@/lib/studio/i18n";
@@ -42,7 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       }),
     );
 
-  const posts: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+  const posts: MetadataRoute.Sitemap = indexableBlogPosts.map((post) => ({
     url: `${siteConfig.url}/blog/${post.slug}`,
     lastModified: new Date(`${post.dateModified ?? post.date}T00:00:00Z`),
     changeFrequency: "monthly",

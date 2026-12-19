@@ -8,6 +8,7 @@ interface PageMetadata {
   path: string;
   ogImage?: string | { src: string; width: number; height: number; alt: string };
   noIndex?: boolean;
+  follow?: boolean;
   keywords?: string[];
 }
 
@@ -17,6 +18,7 @@ export function generatePageMetadata({
   path,
   ogImage = "/brand/og-default.png",
   noIndex = false,
+  follow = false,
   keywords,
 }: PageMetadata): Metadata {
   const url = `${siteConfig.url}${path}`;
@@ -51,7 +53,7 @@ export function generatePageMetadata({
       images: [typeof ogImage === "string" ? ogImage : image],
     },
     robots: (noIndex || STUDIO_PREVIEW_BUILD)
-      ? { index: false, follow: false }
+      ? { index: false, follow }
       : { index: true, follow: true },
   };
 }

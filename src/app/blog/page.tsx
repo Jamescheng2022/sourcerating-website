@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { blogPosts } from "@/data/blog";
+import { indexableBlogPosts } from "@/data/blog";
 import { ArticleFeed } from "@/components/editorial/ArticleFeed";
 import { BlogLibrary, BlogLibraryFromUrl } from "@/components/editorial/BlogLibrary";
 import { InsightToolbar } from "@/components/blog/InsightToolbar";
@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const filter = normalizeArticleFeedParams(params);
   const library = !filter.query && filter.topic === "All";
   // Each unfiltered page is its own canonical; search and topic views point at /blog.
-  const page = library ? normalizeFeedPage(params.page, feedPageCount(blogPosts.length)) : 1;
+  const page = library ? normalizeFeedPage(params.page, feedPageCount(indexableBlogPosts.length)) : 1;
   return {
     ...generatePageMetadata({title:"SR Insight: procurement articles",description:"Independent reporting and practical perspectives on industrial sourcing, quality, logistics and global procurement.",path:feedHref({ page })}),
     robots: { index: !STUDIO_PREVIEW_BUILD && library, follow: !STUDIO_PREVIEW_BUILD },
@@ -28,10 +28,10 @@ export async function generateMetadata({ searchParams }: Props) {
 
 export default async function BlogPage({ searchParams }: Props) {
   if (STATIC_EXPORT) {
-    const posts = blogPosts.map(toFeedPost);
+    const posts = indexableBlogPosts.map(toFeedPost);
     return <Suspense fallback={<BlogLibrary posts={posts} topic="All" query="" />}><BlogLibraryFromUrl posts={posts} /></Suspense>;
   }
   const params = await readParams(searchParams);
   const filter = normalizeArticleFeedParams(params);
-  return <><InsightToolbar {...filter} /><ArticleFeed posts={blogPosts} {...filter} page={params.page} /></>;
+  return <><InsightToolbar {...filter} /><ArticleFeed posts={indexableBlogPosts} {...filter} page={params.page} /></>;
 }

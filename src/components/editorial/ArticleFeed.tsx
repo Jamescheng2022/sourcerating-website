@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import type { FeedPost } from "@/lib/feed-post";
-import { articleTopics } from "@/lib/topics";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type QueryValue } from "@/lib/article-feed-params";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -17,7 +16,7 @@ function card(p: FeedPost, lead = false) {
         </span>
       )}
       <div className="ins-text">
-        <span className="ins-kicker">{articleTopics(p.slug, p.category)[0]}</span>
+        <span className="ins-kicker">{p.topic}</span>
         <h2><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
         <time className="ins-date" dateTime={p.date}>{shortDate(p.date)}</time>
       </div>
@@ -28,9 +27,9 @@ function card(p: FeedPost, lead = false) {
 export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts: FeedPost[]; topic?: QueryValue; query?: QueryValue; page?: QueryValue }) {
   const filter = normalizeArticleFeedParams({ topic, q: query });
   // Search and topics always cover the whole library; pagination only splits the result.
-  const matches = posts.filter((p) =>
-    (filter.topic === "All" || articleTopics(p.slug, p.category).includes(filter.topic)) &&
-    `${p.title} ${p.excerpt} ${articleTopics(p.slug, p.category).join(" ")}`.toLowerCase().includes(filter.query.toLowerCase()));
+  const matches = posts.filter((p) => p.inFeed !== false).filter((p) =>
+    (filter.topic === "All" || p.topic === filter.topic) &&
+    `${p.title} ${p.excerpt} ${p.topic}`.toLowerCase().includes(filter.query.toLowerCase()));
   const pages = feedPageCount(matches.length);
   const current = normalizeFeedPage(page, pages);
   const shown = feedPageSlice(matches, current);

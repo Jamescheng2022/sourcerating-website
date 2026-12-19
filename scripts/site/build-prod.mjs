@@ -87,6 +87,37 @@ if (sitemap.includes("/studio/en/v2/sample/")) fail("production sitemap must not
 if (indexHtml.includes("This preview cannot send forms") || blogHtml.includes("This preview cannot send forms")) fail("preview-only form notice leaked into production");
 if (/_vercel\//.test(indexHtml)) fail("Vercel analytics payload leaked into the Cloudflare export");
 
+const insights = JSON.parse(readFileSync(join(repoRoot, "src/content/blog/insights-phase1.json"), "utf8"));
+const indexableInsights = insights.articles.filter((article) => article.inSitemap);
+const hiddenInsights = insights.articles.filter((article) => !article.inSitemap);
+if (insights.summary.total !== 63 || indexableInsights.length !== 54 || hiddenInsights.length !== 9) {
+  fail("Insights Phase 1 must export 63 articles with 54 indexable and 9 noindex");
+}
+if (Object.keys(insights.summary.topics).length !== 8 || Object.values(insights.summary.topics).some((count) => count < 1)) {
+  fail("Insights Phase 1 must expose 8 non-empty topics");
+}
+for (const article of indexableInsights) {
+  if (!sitemap.includes(`https://www.sourcerating.com${article.canonicalPath}`)) {
+    fail(`production sitemap is missing indexable Insight: ${article.slug}`);
+  }
+}
+for (const article of hiddenInsights) {
+  if (sitemap.includes(`https://www.sourcerating.com${article.canonicalPath}`)) {
+    fail(`production sitemap includes C-tier Insight: ${article.slug}`);
+  }
+}
+const sampleInsightA = insights.articles.find((article) => article.tier === "A");
+const sampleInsightC = insights.articles.find((article) => article.tier === "C");
+if (!sampleInsightA || !sampleInsightC) fail("Insights Phase 1 is missing A/C samples");
+const insightAHtml = readOut(`blog/${sampleInsightA.slug}.html`);
+const insightCHtml = readOut(`blog/${sampleInsightC.slug}.html`);
+if (!/content="index, follow"/.test(insightAHtml) || !insightAHtml.includes("data-insight-cta=")) {
+  fail(`${sampleInsightA.slug} must be indexable with its bottom CTA`);
+}
+if (!/content="noindex, follow"/.test(insightCHtml) || insightCHtml.includes("data-insight-cta=")) {
+  fail(`${sampleInsightC.slug} must stay noindex without a promotional CTA`);
+}
+
 if (existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(exportDir, targetDir, { recursive: true });

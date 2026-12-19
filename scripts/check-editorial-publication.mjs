@@ -64,7 +64,6 @@ function loadBlogPosts() {
   // TypeScript CommonJS transpilation is deliberately scoped to the checked-in blog modules.
   // The canonical registry is src/data/blog.ts; the markdown content directory alone is not a route.
   const cache = new Map();
-  const importPrefix = "@/content/blog/";
   function load(relativePath) {
     const safePath = path.posix.normalize(relativePath.replaceAll("\\", "/"));
     if (!safePath.startsWith("src/") || safePath.includes("../")) {
@@ -83,13 +82,17 @@ function loadBlogPosts() {
     const loadedModule = { exports: {} };
     cache.set(safePath, loadedModule.exports);
     function requireLocal(specifier) {
-      if (specifier === "@/content/blog/editorial-expansion-20261104.json") return { default: JSON.parse(fs.readFileSync(path.join(ROOT, "src/content/blog/editorial-expansion-20261104.json"), "utf8")) };
-      if (specifier === "@/lib/editorial-media") return load("src/lib/editorial-media.ts");
-      if (specifier === "@/data/editorial-media.json") return { default: JSON.parse(fs.readFileSync(path.join(ROOT, "src/data/editorial-media.json"), "utf8")) };
-      if (!specifier.startsWith(importPrefix)) {
+      if (!specifier.startsWith("@/")) {
         throw new Error("Unexpected blog registry import: " + specifier);
       }
-      return load("src/content/blog/" + specifier.slice(importPrefix.length) + ".ts");
+      const base = "src/" + specifier.slice(2);
+      if (base.endsWith(".json")) {
+        return { default: JSON.parse(fs.readFileSync(path.join(ROOT, base), "utf8")) };
+      }
+      const candidates = [base, base + ".ts", base + ".tsx"];
+      const found = candidates.find((candidate) => fs.existsSync(path.join(ROOT, candidate)));
+      if (!found) throw new Error("Cannot resolve blog registry import: " + specifier);
+      return load(found);
     }
     vm.runInNewContext(output.outputText, {
       module: loadedModule, exports: loadedModule.exports, require: requireLocal
@@ -196,11 +199,40 @@ async function verifyPost(post, slugs) {
     label + ": nonempty search description");
   assert(typeof post.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(post.date) &&
     !Number.isNaN(Date.parse(post.date + "T00:00:00Z")), label + ": ISO publish date");
-  assert(Array.isArray(post.sections) && Array.isArray(post.articleBody || []),
-    label + ": compatible registered article structure");
-  if ((!post.articleBody || post.articleBody.length === 0) &&
-      (!post.sections || post.sections.length === 0)) {
-    fail(label + ": registered article has no body.");
+  assert(typeof post.topic === "string" && post.topic === post.category,
+    label + ": canonical Insights topic is set");
+  assert(["A", "B", "C"].includes(post.tier), label + ": editorial tier is set");
+  assert(typeof post.dateModified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(post.dateModified),
+    label + ": normalized update date");
+  assert(typeof post.readTime === "string" && /^[1-9]\d* min read$/.test(post.readTime),
+    label + ": normalized reading time");
+  assert(post.author === "James Cheng" && post.language === "en",
+    label + ": author and language metadata");
+  assert(post.canonicalPath === `/blog/${post.slug}`, label + ": canonical path matches preserved URL");
+  assert(typeof post.indexable === "boolean" && typeof post.inFeed === "boolean" && typeof post.inSitemap === "boolean",
+    label + ": indexability flags");
+  assert(Array.isArray(post.sections) && post.sections.length === 0,
+    label + ": legacy sections are normalized into articleBody");
+  assert(Array.isArray(post.articleBody) && post.articleBody.length > 0,
+    label + ": normalized articleBody is present");
+  if (post.tier === "C") {
+    assert(post.indexable === false && post.inFeed === false && post.inSitemap === false && !post.cta,
+      label + ": C-tier article is noindex, unlisted and has no CTA");
+  } else {
+    assert(post.indexable === true && post.inFeed === true && post.inSitemap === true,
+      label + ": A/B article remains indexable and listed");
+    assert(post.cta && ["factory-audit", "inspection", "risk-screen", "quote"].includes(post.cta.type),
+      label + ": A/B article has a themed CTA");
+    assert(typeof post.cta?.heading === "string" && post.cta.heading.length >= 12 &&
+      typeof post.cta?.body === "string" && post.cta.body.length >= 30 &&
+      typeof post.cta?.label === "string" && post.cta.label.length >= 6,
+      label + ": CTA copy is complete");
+    assert(post.cta?.href.startsWith("/") && !post.cta.href.startsWith("//"),
+      label + ": CTA target is a local route");
+    if (post.cta?.secondaryHref) {
+      assert(post.cta.secondaryHref.startsWith("/") && !post.cta.secondaryHref.startsWith("//") && post.cta.secondaryLabel,
+        label + ": secondary CTA target is a local route");
+    }
   }
   if (post.articleBody?.length && (post.ctaHeading || post.ctaBody || post.ctaLabel)) {
     fail(label + ": template CTA is hidden when articleBody exists. Put an honest inline link in the text.");
@@ -217,8 +249,10 @@ async function verifyPost(post, slugs) {
       label + ": hero alternative text");
     assert(typeof cover.caption === "string" && cover.caption.length >= 18,
       label + ": hero editorial caption and attribution");
+    assert(typeof cover.mobileSrc === "string" && cover.mobileSrc.startsWith("/"),
+      label + ": mobile cover fallback is configured");
     await imageInfo(cover.src, label + " cover", cover.width, cover.height);
-    if (cover.mobileSrc) await imageInfo(cover.mobileSrc, label + " mobile cover");
+    if (cover.mobileSrc) await imageInfo(cover.mobileSrc, label + " mobile cover", cover.mobileWidth, cover.mobileHeight);
     if (!SOCIAL_EXTENSIONS.has(path.extname(cover.src).toLowerCase())) {
       warn(label + ": " + cover.src + " is not a universal social-card format; verify production og:image is JPG/PNG.");
     }
@@ -330,6 +364,8 @@ export function missingDeployedText(html, post) {
   for (const block of post.articleBody || []) {
     if (block.type === "paragraph" || block.type === "heading") {
       expected.push(plainBodyText(block.text));
+    } else if (block.type === "callout") {
+      expected.push(plainBodyText(block.label), plainBodyText(block.text));
     } else if (block.type === "list") {
       for (const item of block.items || []) expected.push(plainBodyText(item));
     } else if (block.type === "table") {
@@ -357,6 +393,7 @@ export function missingDeployedText(html, post) {
     for (const reference of post.references) expected.push(reference.title, reference.publisher, reference.note);
   }
   for (const related of post.relatedLinks || []) expected.push(related.title, related.description);
+  if (post.cta) expected.push(post.cta.heading, post.cta.body, post.cta.label, post.cta.secondaryLabel);
   if (!post.articleBody?.length) expected.push(post.ctaHeading, post.ctaBody, post.ctaLabel);
 
   // Prose and captions must match actual server-rendered article text. An RSC
@@ -406,6 +443,12 @@ async function verifyLive(post, origin) {
       assert(html.includes(block.mobileSrc.split("/").pop()), "mobile inline figure present in HTML");
     }
   }
+  if (post.cta) {
+    assert(html.includes(`data-insight-cta="${post.cta.type}"`), "production article renders its themed CTA");
+    assert(html.includes(`href="${post.cta.href}"`), "production article CTA targets its local inquiry route");
+  } else {
+    assert(!html.includes("data-insight-cta="), "C-tier article does not render a promotional CTA");
+  }
   // Social platforms need an actual raster image. This is independent of the HTML body hero.
   const ogTag = html.match(/<meta\b[^>]*\bproperty=["']og:image["'][^>]*>/i)?.[0] || "";
   const ogSource = ogTag.match(/\bcontent=["']([^"']+)["']/i)?.[1] || "";
@@ -421,14 +464,15 @@ async function verifyLive(post, origin) {
   // Match the rendered link: the page data can name the article without showing it.
   const link = `href="${articlePath}"`;
   let listed = indexResponse.status === 200 && (await indexResponse.text()).includes(link);
-  if (!listed) {
+  if (post.inFeed && !listed) {
     const search = await getUrl(origin + "/blog?q=" + encodeURIComponent(post.title));
     listed = search.status === 200 && (await search.text()).includes(link);
   }
-  assert(listed, "public blog index or title search lists the article");
-  assert(sitemapResponse.status === 200 &&
-    (await sitemapResponse.text()).includes(articlePath),
-    "public sitemap includes the article");
+  if (post.inFeed) assert(listed, "public blog index or title search lists the article");
+  else assert(!listed, "C-tier article is absent from the public blog library");
+  const sitemapText = sitemapResponse.status === 200 ? await sitemapResponse.text() : "";
+  if (post.inSitemap) assert(sitemapText.includes(articlePath), "public sitemap includes the article");
+  else assert(!sitemapText.includes(articlePath), "C-tier article is absent from the public sitemap");
   const assets = new Set();
   if (post.coverImage?.src) assets.add(post.coverImage.src);
   if (post.coverImage?.mobileSrc) assets.add(post.coverImage.mobileSrc);

@@ -30,6 +30,7 @@ function load(file) {
 const {normalizeArticleFeedParams,normalizeFeedPage,feedPageCount,feedHref}=load('src/lib/article-feed-params.ts');
 const {ArticleFeed}=load('src/components/editorial/ArticleFeed.tsx');
 const {blogPosts}=load('src/data/blog.ts');
+const visiblePosts=blogPosts.filter((post)=>post.inFeed);
 const home=load('src/app/page.tsx'), blog=load('src/app/blog/page.tsx'), about=load('src/app/about/page.tsx');
 const {ArticleViews}=load('src/components/editorial/ArticleViews.tsx');
 
@@ -113,7 +114,7 @@ test('real React SSR feed accepts repeated q and topic without a TypeError',()=>
 const cards=html=>[...html.matchAll(/<article class="editorial-card"[^>]*>[\s\S]*?<h2>([\s\S]*?)<\/h2>/g)].map(m=>m[1]);
 const renderFeed=props=>renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,...props}));
 test('library pages: one lead and nine cards, then nine per page, each article exactly once',()=>{
-  const pages=feedPageCount(blogPosts.length);
+  const pages=feedPageCount(visiblePosts.length);
   const seen=[];
   for(let page=1;page<=pages;page++){
     const html=renderFeed({page:String(page)});
@@ -123,8 +124,9 @@ test('library pages: one lead and nine cards, then nine per page, each article e
     assert.ok(html.includes(`Page ${page} of ${pages}`));
     seen.push(...cards(html));
   }
-  assert.equal(seen.length,blogPosts.length);
-  assert.equal(new Set(seen).size,blogPosts.length);
+  assert.equal(seen.length,visiblePosts.length);
+  assert.equal(new Set(seen).size,visiblePosts.length);
+  assert.equal(visiblePosts.length,54);
 });
 test('library steps down 1-2-3-rows, with no summaries, views or author card',()=>{
   const html=renderFeed({});
@@ -133,11 +135,11 @@ test('library steps down 1-2-3-rows, with no summaries, views or author card',()
   assert.match(html,/class="ins-tier ins-third"/);
   assert.match(html,/class="ins-archive"/);
   assert.equal((html.split('class="ins-tier ins-half')[0].match(/<article /g)||[]).length,1);
-  for(const post of blogPosts.slice(0,10))assert.ok(!html.includes(post.excerpt.slice(0,40)),post.slug);
+  for(const post of visiblePosts.slice(0,10))assert.ok(!html.includes(post.excerpt.slice(0,40)),post.slug);
   assert.doesNotMatch(html,/views|James Cheng|linkedin/i);
 });
 test('search and topics cover the whole library, not the current page',()=>{
-  const oldest=blogPosts.at(-1);
+  const oldest=visiblePosts.at(-1);
   const found=renderFeed({query:oldest.title});
   assert.ok(found.includes(`href="/blog/${oldest.slug}"`));
   assert.match(renderFeed({topic:'Supplier & Factory'}),/href="\/blog\?topic=Supplier%20%26%20Factory&amp;page=2"/);

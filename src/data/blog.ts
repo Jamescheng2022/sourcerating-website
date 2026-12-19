@@ -24,6 +24,7 @@ import { electronicBillOfLadingPost } from "@/content/blog/electronic-bill-of-la
 import { cbamSteelEmissionsPost } from "@/content/blog/eu-cbam-steel-supplier-emissions-data-2026";
 import newEditorialPosts from "@/content/blog/editorial-expansion-20261104.json";
 import { applyEditorialMedia } from "@/lib/editorial-media";
+import { applyInsightsSchema, type InsightPost } from "@/lib/insights-schema";
 import { blogPosts as existingPosts } from "@/content/blog/legacy-posts";
 import type { BlogPost } from "@/content/blog/legacy-posts";
 import { acceptanceSamplingPost } from "@/content/blog/accepted-sampling-lot-not-zero-defects";
@@ -39,9 +40,11 @@ import { epdComparisonPost } from "@/content/blog/epd-carbon-comparison-function
 import { weldEvidencePost } from "@/content/blog/weld-photo-not-joint-release-evidence";
 
 export type { BlogPost } from "@/content/blog/legacy-posts";
+export type { InsightPost } from "@/lib/insights-schema";
 
-// Existing articles retain their original records and relative order.
-export const blogPosts: BlogPost[] = ([
+// Existing articles retain their original records and relative order; the
+// Insights adapter normalizes metadata, topics, cover fallbacks and body blocks.
+export const blogPosts: InsightPost[] = ([
   aqlPurchaseOrderPost,
   thirdCountryAssemblyOriginPost,
   ddpImporterOfRecordPost,
@@ -79,8 +82,12 @@ export const blogPosts: BlogPost[] = ([
   epdComparisonPost,
   acceptanceSamplingPost,
   ...existingPosts,
-] as BlogPost[]).map(applyEditorialMedia);
+] as BlogPost[]).map(applyEditorialMedia).map(applyInsightsSchema);
 
-export function getBlogPost(slug: string) {
+// Only indexable A/B articles appear in the library and sitemap. C-tier posts
+// remain reachable at their original /blog/<slug> URLs with noindex metadata.
+export const indexableBlogPosts = blogPosts.filter((post) => post.inFeed && post.inSitemap);
+
+export function getBlogPost(slug: string): InsightPost | undefined {
   return blogPosts.find((post) => post.slug === slug);
 }

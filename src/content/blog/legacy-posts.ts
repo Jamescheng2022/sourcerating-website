@@ -1,5 +1,13 @@
 import { hdgInspectionPost } from "@/content/blog/hot-dip-galvanized-steel-china-astm-a123-inspection";
 
+export type BlogPostBlock =
+  | { type: "heading"; text: string }
+  | { type: "paragraph"; text: string }
+  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "table"; headers: string[]; rows: string[][] }
+  | { type: "callout"; label: string; text: string; tone?: "neutral" | "warning" | "positive" }
+  | { type: "illustration"; src: string; mobileSrc?: string; mobileWidth?: number; mobileHeight?: number; width: number; height: number; alt: string; caption: string };
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -26,13 +34,7 @@ export interface BlogPost {
   keyTakeaways?: string[];
   evidenceChainHeading?: string;
   evidenceChain?: Array<{ gate: string; evidence: string; requiredMatch: string }>;
-  articleBody?: Array<
-    | { type: "heading"; text: string }
-    | { type: "paragraph"; text: string }
-    | { type: "list"; ordered: boolean; items: string[] }
-    | { type: "table"; headers: string[]; rows: string[][] }
-    | { type: "illustration"; src: string; mobileSrc?: string; mobileWidth?: number; mobileHeight?: number; width: number; height: number; alt: string; caption: string }
-  >;
+  articleBody?: BlogPostBlock[];
   sections: Array<{
     heading: string;
     body: string;
