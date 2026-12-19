@@ -8,6 +8,11 @@ import { normalizeArticleFeedParams } from "@/lib/article-feed-params";
 // browser, while the prerendered fallback stays complete for crawlers.
 export function InsightsHomeFromUrl() {
   const params = useSearchParams();
-  const filter = normalizeArticleFeedParams({ q: params.getAll("q"), topic: params.getAll("topic") });
+  const filter = normalizeArticleFeedParams({
+    q: params.getAll("q"),
+    topic: params.getAll("topic"),
+    country: params.getAll("country"),
+    status: params.getAll("status"),
+  });
   return <InsightsHome {...filter} page={params.get("page") ?? undefined} />;
 }

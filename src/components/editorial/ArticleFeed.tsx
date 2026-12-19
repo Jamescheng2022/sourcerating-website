@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
+import { TenderFilterBar } from "@/components/editorial/TenderFilterBar";
 import type { FeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
 import { tenderStatusLabel, tenderStatusRank } from "@/lib/tenders";
@@ -44,6 +45,8 @@ export function ArticleFeed({
   posts,
   topic = "All",
   query = "",
+  country = "",
+  status = "",
   page,
   basePath = "/blog",
   hideHeading = false,
@@ -52,19 +55,37 @@ export function ArticleFeed({
   posts: FeedPost[];
   topic?: QueryValue;
   query?: QueryValue;
+  country?: QueryValue;
+  status?: QueryValue;
   page?: QueryValue;
   basePath?: FeedBasePath;
   hideHeading?: boolean;
   showNewsletter?: boolean;
 }) {
-  const filter = normalizeArticleFeedParams({ topic, q: query });
+  const filter = normalizeArticleFeedParams({ topic, q: query, country, status });
   // Search and topics always cover the whole library; pagination only splits the result.
   const tenders = filter.topic === TENDERS_TOPIC;
+  const tenderPosts = tenders ? posts.filter((p) => p.kind === "tender" && p.tender) : [];
+  const countryMap = new Map<string, string>();
+  for (const post of tenderPosts) {
+    const country = post.tender?.country.trim();
+    if (country && !countryMap.has(country.toLowerCase())) countryMap.set(country.toLowerCase(), country);
+  }
+  const countries = [...countryMap.values()]
+    .sort((a, b) => a.localeCompare(b, "en"));
+  const activeCountry = filter.country
+    ? countries.find((option) => option.toLowerCase() === filter.country.toLowerCase()) ?? ""
+    : "";
+  const activeFilter = { ...filter, country: activeCountry };
   const matches = posts
     .filter((p) => (tenders ? p.kind === "tender" : p.inFeed !== false))
     .filter((p) =>
       (filter.topic === "All" || tenders || p.topic === filter.topic) &&
-      `${p.title} ${p.excerpt} ${p.topic}`.toLowerCase().includes(filter.query.toLowerCase()));
+      (!activeCountry || p.tender?.country.toLowerCase() === activeCountry.toLowerCase()) &&
+      (!filter.status || p.tender?.status === filter.status) &&
+      `${p.title} ${p.excerpt} ${p.topic} ${p.tender?.buyer ?? ""} ${p.tender?.country ?? ""}`
+        .toLowerCase()
+        .includes(filter.query.toLowerCase()));
   if (tenders) {
     matches.sort((a, b) => {
       const rank = tenderStatusRank(a.tender?.status) - tenderStatusRank(b.tender?.status);
@@ -86,6 +107,15 @@ export function ArticleFeed({
       <section aria-label="Articles" className="editorial-feed ins-wrap">
         {!hideHeading && <h1 className="sr-only">{filter.topic === "All" ? "Procurement articles" : filter.topic}</h1>}
         {filter.query && <p className="ins-results">{matches.length} results for “{filter.query}”</p>}
+        {tenders && (
+          <TenderFilterBar
+            countries={countries}
+            country={activeCountry}
+            status={filter.status}
+            query={filter.query}
+            basePath={basePath}
+          />
+        )}
         {lead && card(lead, true)}
         {half.length > 0 && <div className="ins-tier ins-half">{half.map((p) => card(p))}</div>}
         {third.length > 0 && <div className="ins-tier ins-third">{third.map((p) => card(p))}</div>}
@@ -98,16 +128,24 @@ export function ArticleFeed({
         )}
         {!matches.length && (
           <p className="ins-empty">
-            {tenders && !filter.query ? "No tender notices published yet." : "No matching articles."}{" "}
-            <Link href={basePath}>See all articles</Link>
+            {tenders
+              ? tenderPosts.length === 0
+                ? "No tender notices published yet."
+                : activeCountry || filter.status || filter.query
+                  ? "No tender notices match these filters."
+                  : "No tender notices published yet."
+              : "No matching articles."}{" "}
+            {tenders && tenderPosts.length > 0
+              ? <Link href={feedHref({ topic: TENDERS_TOPIC, query: filter.query }, basePath)}>See all tenders</Link>
+              : <Link href={basePath}>See all articles</Link>}
           </p>
         )}
         {pages > 1 && (
           <nav aria-label="Article pages" className="editorial-pager">
             {/* Plain links: a full load starts the new page at the top, for keyboard users too. */}
-            {current > 1 && <a href={feedHref({ ...filter, page: current - 1 }, basePath)} rel="prev">Previous</a>}
+            {current > 1 && <a href={feedHref({ ...activeFilter, page: current - 1 }, basePath)} rel="prev">Previous</a>}
             <span>Page {current} of {pages}</span>
-            {current < pages && <a href={feedHref({ ...filter, page: current + 1 }, basePath)} rel="next">Next</a>}
+            {current < pages && <a href={feedHref({ ...activeFilter, page: current + 1 }, basePath)} rel="next">Next</a>}
           </nav>
         )}
       </section>

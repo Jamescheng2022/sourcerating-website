@@ -94,12 +94,16 @@ test('view labels preserve verified counts, distinguish missing/out-of-period da
 
 test('first repeated q/topic value wins, including empty values; whitespace trimmed and unknown topics reset',()=>{
   const cases=[
-    [{q:['calibration','steel'],topic:['Markets','Quality & Inspection']},{query:'calibration',topic:'Markets'}],
-    [{topic:'Tenders'},{query:'',topic:'Tenders'}],
-    [{q:['','steel'],topic:['','Markets']},{query:'',topic:'All'}],
-    [{q:[],topic:[]},{query:'',topic:'All'}],
-    [{q:'  calibrated ',topic:'unknown'},{query:'calibrated',topic:'All'}],
-    [{},{query:'',topic:'All'}]
+    [{q:['calibration','steel'],topic:['Markets','Quality & Inspection']},{query:'calibration',topic:'Markets',country:'',status:''}],
+    [{topic:'Tenders'},{query:'',topic:'Tenders',country:'',status:''}],
+    [{topic:'Tenders',country:['Netherlands','Poland'],status:['open','closed']},{query:'',topic:'Tenders',country:'Netherlands',status:'open'}],
+    [{topic:'Tenders',country:' all ',status:'ALL'},{query:'',topic:'Tenders',country:'',status:''}],
+    [{topic:'Tenders',country:'  Netherlands ',status:'bogus'},{query:'',topic:'Tenders',country:'Netherlands',status:''}],
+    [{topic:'Markets',country:'Netherlands',status:'open'},{query:'',topic:'Markets',country:'',status:''}],
+    [{q:['','steel'],topic:['','Markets']},{query:'',topic:'All',country:'',status:''}],
+    [{q:[],topic:[]},{query:'',topic:'All',country:'',status:''}],
+    [{q:'  calibrated ',topic:'unknown'},{query:'calibrated',topic:'All',country:'',status:''}],
+    [{},{query:'',topic:'All',country:'',status:''}]
   ];
   for(const [input,expected] of cases)assert.deepEqual(JSON.parse(JSON.stringify(normalizeArticleFeedParams(input))),expected);
 });
@@ -150,6 +154,8 @@ test('page numbers are bounded and links keep the filter',()=>{
   assert.equal(feedHref({}),'/blog');
   assert.equal(feedHref({topic:'Markets',query:'a b',page:2}),'/blog?q=a%20b&topic=Markets&page=2');
   assert.equal(feedHref({topic:'Tenders',page:2},'/'),'/?topic=Tenders&page=2');
+  assert.equal(feedHref({topic:'Tenders',country:'Netherlands',status:'open',page:2},'/'),'/?topic=Tenders&country=Netherlands&status=open&page=2');
+  assert.equal(feedHref({topic:'Markets',country:'Netherlands',status:'open'}),'/blog?topic=Markets');
 });
 test('unfiltered pages are their own canonical; filtered pages stay noindex on /blog',async()=>{
   const meta=params=>blog.generateMetadata({searchParams:Promise.resolve(params)});
@@ -158,6 +164,8 @@ test('unfiltered pages are their own canonical; filtered pages stay noindex on /
   assert.equal((await meta({page:'1'})).alternates.canonical,'https://www.sourcerating.com/blog');
   const filtered=await meta({topic:'Markets',page:'2'});
   assert.equal(filtered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(filtered.robots.index,false);
+  const tenderFiltered=await meta({topic:'Tenders',country:'Poland',status:'open'});
+  assert.equal(tenderFiltered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(tenderFiltered.robots.index,false);
 });
 test('home reuses the SR Insight filter and article feed',async()=>{
   const tree=await home.default({searchParams:Promise.resolve({})});

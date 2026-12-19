@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props) {
 export default async function BlogPage({ searchParams }: Props) {
   if (STATIC_EXPORT) {
     const posts = feedLibraryPosts.map(toFeedPost);
-    return <Suspense fallback={<BlogLibrary posts={posts} topic="All" query="" />}><BlogLibraryFromUrl posts={posts} /></Suspense>;
+    return <Suspense fallback={<BlogLibrary posts={posts} topic="All" query="" country="" status="" />}><BlogLibraryFromUrl posts={posts} /></Suspense>;
   }
   const params = await readParams(searchParams);
   const filter = normalizeArticleFeedParams(params);

@@ -45,7 +45,7 @@ test("production middleware keeps pages.dev noindex and production hosts indexab
   for (const path of ["/", "/?topic=All", "/?page=2", "/blog", "/blog?topic=All", "/blog?page=2"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), null, path);
   }
-  for (const path of ["/?q=calibrated", "/?topic=Markets", "/?topic=Tenders", "/?q=calibrated&topic=Markets", "/blog?q=calibrated", "/blog?topic=Markets", "/blog?q=calibrated&topic=Markets"]) {
+  for (const path of ["/?q=calibrated", "/?topic=Markets", "/?topic=Tenders", "/?topic=Tenders&country=Poland&status=open", "/?q=calibrated&topic=Markets", "/blog?q=calibrated", "/blog?topic=Markets", "/blog?topic=Tenders&country=Netherlands&status=open", "/blog?q=calibrated&topic=Markets"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), "noindex, follow", path);
   }
 

@@ -49,6 +49,32 @@
 .ins-search button{flex:none;display:grid;place-items:center;width:42px;height:42px;color:var(--ins-mute);border-radius:99px}
 .ins-filter .ins-search input{flex:1;min-width:0;width:100%;height:100%;background:transparent;border:0;outline:0;padding:0 14px 0 0;font-size:16px}
 
+/* ---- Tender radar filters (Tenders view only) ---- */
+.ins-tender-radar{margin:0 0 18px;min-width:0;padding:12px 14px;border:1px solid var(--ins-hair);border-radius:16px;background:rgba(255,255,255,.66)}
+.ins-tender-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;min-width:0}
+.ins-tender-group{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+.ins-tender-status-group{flex:0 1 auto}
+.ins-tender-label{flex:none;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ins-mute)}
+.ins-tender-options{display:flex;flex:1 1 auto;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 1px}
+.ins-tender-options::-webkit-scrollbar{display:none}
+.ins-tender-options a{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:0 11px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-hair);font-size:12px;font-weight:600;white-space:nowrap}
+.ins-tender-options a:hover{box-shadow:inset 0 0 0 1px var(--ins-line)}
+.ins-tender-options a[aria-current="page"]{background:var(--ins-fg);color:#fff;box-shadow:none}
+.ins-tender-radar-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ins-hair);min-width:0}
+.ins-tender-save{display:flex;align-items:center;gap:6px;flex:1 1 220px;min-width:0}
+.ins-tender-save input{flex:1;min-width:0;height:36px;padding:0 12px;border:0;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-hair);font-size:16px;line-height:1;outline:0}
+.ins-tender-save input:focus{box-shadow:inset 0 0 0 2px var(--ins-blue)}
+.ins-tender-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:0;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-line);font:inherit;font-size:12px;font-weight:700;color:var(--ins-fg);white-space:nowrap;cursor:pointer}
+.ins-tender-btn:hover{background:var(--ins-fill)}
+.ins-tender-btn-primary{background:var(--ins-fg);color:#fff;box-shadow:none}
+.ins-tender-btn-primary:hover{background:#2b3644}
+.ins-tender-message{font-size:12px;line-height:1.4;color:var(--ins-mute)}
+.ins-tender-presets{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;min-width:0;margin:2px 0 0;padding:0;list-style:none}
+.ins-tender-preset{display:inline-flex;align-items:center;max-width:100%;min-width:0;border-radius:99px;background:var(--ins-fill);box-shadow:inset 0 0 0 1px transparent}
+.ins-tender-preset[data-active]{box-shadow:inset 0 0 0 1px var(--ins-line)}
+.ins-tender-preset a{display:block;min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:34px;padding:9px 4px 9px 12px;font-size:12px;font-weight:700;color:var(--ins-fg)}
+.ins-tender-preset button{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-inline-end:2px;border:0;border-radius:50%;background:transparent;font-size:18px;line-height:1;color:var(--ins-mute);cursor:pointer}
+
 /* ---- Library ---- */
 .ins-lib{background:var(--ins-bg);min-height:100vh;overflow-x:clip}
 .ins-wrap{max-width:1200px;margin:0 auto;padding:20px 20px 48px}
@@ -258,6 +284,12 @@
   .ins-search button{width:38px}
   .ins-search:focus-within{position:absolute;left:12px;right:12px;width:auto;z-index:2}
   .ins-wrap{padding:14px 14px 36px}
+  .ins-tender-radar{padding:10px;margin-bottom:14px;border-radius:14px}
+  .ins-tender-filters{gap:8px}
+  .ins-tender-group,.ins-tender-status-group{flex:1 1 100%;align-items:flex-start}
+  .ins-tender-label{width:52px;padding-top:10px}
+  .ins-tender-save{flex-basis:100%}
+  .ins-tender-message{flex-basis:100%}
   .ins-lib>.ins-studio,.ins-page>.ins-studio{margin-left:14px;margin-right:14px}
   .ins-tier{gap:14px;margin-bottom:14px}
   .editorial-card[data-lead]{margin-bottom:14px}

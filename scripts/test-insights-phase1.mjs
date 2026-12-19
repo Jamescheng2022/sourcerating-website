@@ -71,6 +71,7 @@ const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
 const { tenderDedupPreimage, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
 const sitemap = load("src/app/sitemap.ts").default;
 const { feedPageCount } = load("src/lib/article-feed-params.ts");
@@ -249,6 +250,70 @@ test("static Tenders samples sort open first, show one-line meta and keep closed
   const sitemapUrls = new Set(sitemap().map((entry) => entry.url));
   assert.ok(sitemapUrls.has(`https://www.sourcerating.com/blog/${open[0].slug}`));
   for (const post of demoted) assert.ok(!sitemapUrls.has(`https://www.sourcerating.com/blog/${post.slug}`));
+});
+
+test("Tenders country/status filters sync with URL and stay hidden outside the Tenders view", () => {
+  const general = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "All" }));
+  assert.doesNotMatch(general, /data-tender-radar/);
+
+  const tenders = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", basePath: "/" }));
+  assert.match(tenders, /data-tender-radar/);
+  assert.match(tenders, /data-country-option="Netherlands"/);
+  assert.match(tenders, /data-country-option="Poland"/);
+  assert.match(tenders, /data-country-option="Germany"/);
+  assert.equal((tenders.match(/data-country-option="Netherlands"/g) || []).length, 1, "countries are deduplicated");
+  assert.match(tenders, /data-status-option="open"/);
+  assert.match(tenders, /data-status-option="closed"/);
+  assert.match(tenders, /data-status-option="archived"/);
+  assert.ok(tenders.includes('href="/?topic=Tenders&amp;country=Netherlands"'));
+  assert.ok(tenders.includes('href="/?topic=Tenders&amp;status=open"'));
+  assert.match(tenders, /Name this view/);
+  assert.match(tenders, /Save view/);
+  assert.match(tenders, /Copy radar link/);
+
+  const netherlands = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Netherlands", status: "open" }));
+  assert.equal((netherlands.match(/class="editorial-card"/g) || []).length, 1);
+  assert.match(netherlands, /sample-tender-port-terminal-crane-prequalification/);
+  assert.doesNotMatch(netherlands, /sample-tender-structural-steel-fabrication-package/);
+  const lowercaseCountry = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "netherlands" }));
+  assert.equal((lowercaseCountry.match(/class="editorial-card"/g) || []).length, 1);
+  assert.match(lowercaseCountry, /aria-current="page" data-country-option="Netherlands"/);
+
+  const polandClosed = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Poland", status: "closed" }));
+  assert.equal((polandClosed.match(/class="editorial-card"/g) || []).length, 1);
+  assert.match(polandClosed, /sample-tender-structural-steel-fabrication-package/);
+
+  const none = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Poland", status: "open" }));
+  assert.equal((none.match(/class="editorial-card"/g) || []).length, 0);
+  assert.match(none, /No tender notices match these filters\./);
+  assert.ok(none.includes('href="/blog?topic=Tenders"'));
+
+  const invalid = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Atlantis", status: "invalid" }));
+  assert.equal((invalid.match(/class="editorial-card"/g) || []).length, blogPosts.filter((post) => post.kind === "tender").length);
+});
+
+test("saved tender radar views normalize, deduplicate and delete safely", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(normalizeSavedTenderViews(null))), []);
+  const normalized = normalizeSavedTenderViews([
+    { id: "view-1", name: "Poland steel", country: " Poland ", status: "closed", query: "  steel  " },
+    { id: "view-1", name: "duplicate id", country: "Germany", status: "archived", query: "" },
+    { id: "", name: "missing id", country: "Netherlands", status: "open", query: "" },
+    { id: "view-2", name: "", country: "Netherlands", status: "invalid", query: "" },
+  ]);
+  assert.equal(normalized.length, 2);
+  assert.equal(normalized[0].country, "Poland");
+  assert.equal(normalized[0].query, "steel");
+  assert.equal(normalized[1].status, "");
+  assert.equal(normalized[1].name, savedTenderViewName({ country: "Netherlands", status: "", query: "" }));
+
+  const saved = upsertSavedTenderView([], { id: "a", name: "", country: "Netherlands", status: "open", query: "" });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].name, "Netherlands · Open");
+  const replaced = upsertSavedTenderView(saved, { id: "b", name: "Dutch open", country: "Netherlands", status: "open", query: "" });
+  assert.equal(replaced.length, 1);
+  assert.equal(replaced[0].id, "b");
+  assert.equal(replaced[0].name, "Dutch open");
+  assert.deepEqual(JSON.parse(JSON.stringify(removeSavedTenderView(replaced, "b"))), []);
 });
 
 test("C-tier pages are noindex 200-ready while A/B pages stay indexable with preserved canonicals", async () => {

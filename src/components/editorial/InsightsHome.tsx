@@ -8,10 +8,14 @@ import { toFeedPost } from "@/lib/feed-post";
 export function InsightsHome({
   topic = "All",
   query = "",
+  country = "",
+  status = "",
   page,
 }: {
   topic?: string;
   query?: string;
+  country?: string;
+  status?: string;
   page?: string | string[];
 } = {}) {
   const posts = feedLibraryPosts.map(toFeedPost);
@@ -31,7 +35,17 @@ export function InsightsHome({
       </section>
 
       <InsightToolbar topic={topic} query={query} basePath="/" />
-      <ArticleFeed posts={posts} topic={topic} query={query} page={page} basePath="/" hideHeading showNewsletter={false} />
+      <ArticleFeed
+        posts={posts}
+        topic={topic}
+        query={query}
+        country={country}
+        status={status}
+        page={page}
+        basePath="/"
+        hideHeading
+        showNewsletter={false}
+      />
 
       <div className="ins-wrap ins-home-subscribe-in">
         <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>
