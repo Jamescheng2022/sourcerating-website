@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Mono, IBM_Plex_Sans_Arabic, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Header } from "@/components/layout/Header";
@@ -12,6 +13,36 @@ import { siteConfig } from "@/data/site-config";
 import "./globals.css";
 
 const STUDIO_STATIC_EXPORT = process.env.STUDIO_STATIC_EXPORT;
+
+const inter = Inter({
+  subsets: ["latin", "latin-ext", "vietnamese", "cyrillic"],
+  display: "swap",
+  preload: false,
+  variable: "--font-inter",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  display: "swap",
+  preload: false,
+  variable: "--font-jakarta",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin", "latin-ext", "vietnamese", "cyrillic"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  preload: false,
+  variable: "--font-ibm-mono",
+});
+
+const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-ibm-arabic",
+});
 
 export const metadata: Metadata = {
   title: { default: `${siteConfig.tagline} | ${siteConfig.name}`, template: `%s | ${siteConfig.name}` },
@@ -40,7 +71,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${plusJakarta.variable} ${ibmPlexMono.variable} ${ibmPlexSansArabic.variable}`}>
       <head>
         <meta name="google-adsense-account" content="ca-pub-4813203643604350" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(generateOrganizationSchema()) }} />

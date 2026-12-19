@@ -4,8 +4,8 @@
   --ins-bg:#f6f4ef;--ins-card:#fff;--ins-fg:#18202a;--ins-mute:#646e7a;--ins-hair:rgba(24,32,42,.09);--ins-line:rgba(24,32,42,.18);--ins-fill:#eeebe4;
   --ins-blue:#1d5fd6;--ins-blue-h:#174eb5;--ins-ease:cubic-bezier(.2,.8,.2,1);
   --ins-shadow:0 1px 2px rgba(24,32,42,.05),0 8px 28px rgba(24,32,42,.08);
-  --ins-head:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
-  --ins-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;
+  --ins-head:var(--font-jakarta),"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
+  --ins-body:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;
   color:var(--ins-fg);font-family:var(--ins-body);
 }
 :is(.ins-top,.ins-foot,.ins-bar,.ins-filter,.ins-lib,.ins-page) :focus-visible{outline:2px solid #1d5fd6;outline-offset:3px}

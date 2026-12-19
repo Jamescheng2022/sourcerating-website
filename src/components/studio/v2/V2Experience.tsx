@@ -252,7 +252,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
                   <a className="v2-media" href={withCompany(c.sampleHref, name)} tabIndex={-1} aria-hidden="true" draggable={false}>
                     <picture>
                       <source media={V2_TALL_IMAGE_MEDIA} srcSet={c.imgMobile} width={390} height={550} />
-                      <img src={c.imgDesktop} alt="" width={960} height={427} loading={i < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                      <img src={c.imgDesktop} alt="" width={960} height={427} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" draggable={false} />
                     </picture>
                   </a>
                   <div className="v2-meta">

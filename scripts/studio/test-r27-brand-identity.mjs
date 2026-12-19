@@ -48,8 +48,8 @@ test("R27-2: the top bar shows mark + 'SR' (heading font, graphite) + 'Studio' (
   assert.match(exp, /<SrStudioMark size=\{34\} className="v2-logo-mark" \/>/);
   assert.match(exp, /<span className="v2-logo-sr">SR<\/span>/);
   assert.match(exp, /<span className="v2-logo-studio">Studio<\/span>/);
-  assert.match(css, /\.v2-logo-sr\{font-family:"Plus Jakarta Sans"[^}]*font-weight:800[^}]*color:#18202a\}/i);
-  assert.match(css, /\.v2-logo-studio\{font-family:Inter[^}]*font-weight:500[^}]*color:#646e7a\}/i);
+  assert.match(css, /\.v2-logo-sr\{font-family:var\(--font-jakarta\),"Plus Jakarta Sans"[^}]*font-weight:800[^}]*color:#18202a\}/i);
+  assert.match(css, /\.v2-logo-studio\{font-family:var\(--font-inter\),Inter[^}]*font-weight:500[^}]*color:#646e7a\}/i);
   assert.match(css, /\.v2-logo-word\{[^}]*direction:ltr;unicode-bidi:isolate\}/, "reads SR Studio in right-to-left pages too");
   assert.match(css, /\.v2-h1\{[^}]*letter-spacing:-\.02em;word-spacing:\.08em/, "heading words stay apart");
   assert.match(css, /@media\(max-width:599px\)\{[^@]*\.v2-logo-mark\{width:30px;height:30px\}/, "narrow phones: slightly smaller mark");
@@ -106,15 +106,15 @@ test("R27-7: the language list takes the brand palette in v2 only; classic Studi
   assert.match(switcher, /pick: "#eef3f6"/, "classic default unchanged");
   const uses = exp.match(/<LocaleSwitcher [^>]*brand \/>/g) ?? [];
   assert.equal(uses.length, 2, "top bar and phone bar");
-  assert.match(css, /\.v2-lang-pop\{font-family:Inter/);
+  assert.match(css, /\.v2-lang-pop\{font-family:var\(--font-inter\),Inter/);
 });
 
 // ---- 3. Type ---------------------------------------------------------------------------
 
-test("R27-8: type tokens, fallbacks, mono figures; fonts are a run-time stylesheet, never a build-time fetch", () => {
-  assert.match(css, /--v2-font-head:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif/);
-  assert.match(css, /--v2-font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC"/);
-  assert.match(css, /--v2-font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace/);
+test("R27-8: type tokens, fallbacks, mono figures; core fonts are self-hosted via next/font/google", () => {
+  assert.match(css, /--v2-font-head:var\(--font-jakarta\),"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif/);
+  assert.match(css, /--v2-font-body:var\(--font-inter\),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC"/);
+  assert.match(css, /--v2-font-mono:var\(--font-ibm-mono\),"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace/);
   assert.match(css, /\.v2 h1,\.v2 h2,\.v2 h3\{font-family:var\(--v2-font-head\)\}/);
   for (const sel of [".v2-base-price", ".v2-ex-price", ".v2-qty-n", ".v2-cart-total", ".v2-est-total strong"]) {
     const rule = css.split("\n").find((l) => l.includes(`${sel}{`));
@@ -122,15 +122,18 @@ test("R27-8: type tokens, fallbacks, mono figures; fonts are a run-time styleshe
     assert.match(rule, /font-family:var\(--v2-font-mono\)/, `${sel}: mono`);
     assert.match(rule, /font-variant-numeric:tabular-nums/, `${sel}: tabular figures`);
   }
-  for (const family of ["Plus+Jakarta+Sans", "Inter", "IBM+Plex+Mono"]) assert.ok(layout.includes(`family=${family}`), `${family} is requested`);
-  assert.match(layout, /<link rel="stylesheet" href=\{FONT_HREF\} \/>/);
-  const all = [exp, layout, read("src/app/studio/[locale]/v2/page.tsx")].join("\n");
-  assert.doesNotMatch(all, /next\/font/, "next/font would fetch at build time");
+  assert.match(rootLayout, /from "next\/font\/google"/);
+  for (const fn of ["Plus_Jakarta_Sans", "Inter", "IBM_Plex_Mono", "IBM_Plex_Sans_Arabic"]) {
+    assert.ok(rootLayout.includes(fn), `${fn} is self-hosted in root layout`);
+  }
+  assert.match(rootLayout, /display:\s*"swap"/);
+  assert.doesNotMatch(layout, /fonts\.googleapis\.com/, "studio layout carries no duplicate Google Fonts link");
+  assert.doesNotMatch(read("src/components/insight/InsightHeader.tsx"), /fonts\.googleapis\.com/, "insight header carries no page-level Google Fonts link");
 });
 
 test("R27-9: right-to-left keeps the Arabic faces first; CJK, Thai and Korean fall back to system fonts", () => {
-  assert.match(css, /\[dir="rtl"\]\{--v2-font-head:"IBM Plex Sans Arabic","Noto Kufi Arabic"/);
-  assert.match(css, /--v2-font-body:"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",Inter/);
+  assert.match(css, /\[dir="rtl"\]\{--v2-font-head:var\(--font-ibm-arabic\),"IBM Plex Sans Arabic","Noto Kufi Arabic"/);
+  assert.match(css, /--v2-font-body:var\(--font-ibm-arabic\),"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",var\(--font-inter\),Inter/);
   assert.match(css, /"PingFang SC","Noto Sans SC"/, "CJK fallbacks");
 });
 

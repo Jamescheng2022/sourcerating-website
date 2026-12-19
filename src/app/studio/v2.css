@@ -9,9 +9,9 @@ html.v2-on{background:#f6f4ef}
   --v2-bg:#f6f4ef;--v2-card:#fff;--v2-fg:#18202a;--v2-mute:#646e7a;--v2-line:rgba(24,32,42,.18);--v2-hair:rgba(24,32,42,.09);--v2-fill:#eeebe4;
   --v2-blue:#1d5fd6;--v2-blue-h:#174eb5;--v2-blue-wash:rgba(29,95,214,.06);--v2-oak:#b69268;--v2-ease:cubic-bezier(.2,.8,.2,1);
   --v2-shadow:0 1px 2px rgba(24,32,42,.05),0 8px 28px rgba(24,32,42,.08);
-  --v2-font-head:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
-  --v2-font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;
-  --v2-font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --v2-font-head:var(--font-jakarta),"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
+  --v2-font-body:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;
+  --v2-font-mono:var(--font-ibm-mono),"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
   --dt-bg:#fff;--dt-fg:#18202a;--dt-line:rgba(24,32,42,.18);--dt-accent:#1d5fd6;--dt-on:#fff;
   min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
   background:var(--v2-bg);color:var(--v2-fg);font-size:16px;line-height:1.5;
@@ -19,13 +19,13 @@ html.v2-on{background:#f6f4ef}
   -webkit-font-smoothing:antialiased;overflow-x:clip;
 }
 /* Arabic and Urdu keep their own faces first; Latin letters and figures still use the brand fonts. */
-.ws-page.v2[dir="rtl"]{--v2-font-head:"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu","Plus Jakarta Sans","Segoe UI","Noto Sans",sans-serif;--v2-font-body:"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
+.ws-page.v2[dir="rtl"]{--v2-font-head:var(--font-ibm-arabic),"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",var(--font-jakarta),"Plus Jakarta Sans","Segoe UI","Noto Sans",sans-serif;--v2-font-body:var(--font-ibm-arabic),"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",var(--font-inter),Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
 .v2 button{font:inherit;color:inherit}
 .v2 h1,.v2 h2,.v2 h3{font-family:var(--v2-font-head)}
 .v2 :focus-visible{outline:2px solid var(--v2-blue);outline-offset:3px}
 /* The language list is portalled to <body> on the phone, outside .v2, so it carries its own stacks. */
-.v2-lang-pop{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;border:1px solid rgba(24,32,42,.09)}
-.v2-lang-pop[dir="rtl"]{font-family:"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
+.v2-lang-pop{font-family:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif;border:1px solid rgba(24,32,42,.09)}
+.v2-lang-pop[dir="rtl"]{font-family:var(--font-ibm-arabic),"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",var(--font-inter),Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
 .v2-lang-pop button:focus-visible{outline:2px solid #1d5fd6;outline-offset:-2px}
 .v2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .v2-flip{display:block}
@@ -46,8 +46,8 @@ html.v2-on{background:#f6f4ef}
 .v2-logo-mark{display:block;flex:none;width:34px;height:34px}
 /* The wordmark is a Latin brand name: it reads "SR Studio" in right-to-left pages too. */
 .v2-logo-word{display:inline-flex;align-items:baseline;gap:6px;font-size:17px;line-height:1;direction:ltr;unicode-bidi:isolate}
-.v2-logo-sr{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:800;letter-spacing:-.02em;color:#18202a}
-.v2-logo-studio{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:500;letter-spacing:-.005em;color:#646e7a}
+.v2-logo-sr{font-family:var(--font-jakarta),"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:800;letter-spacing:-.02em;color:#18202a}
+.v2-logo-studio{font-family:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-weight:500;letter-spacing:-.005em;color:#646e7a}
 .v2-top-actions{display:none;align-items:center;gap:8px}
 .v2-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#fff;color:var(--v2-fg);font-weight:600;font-size:15px;line-height:1;text-decoration:none;cursor:pointer;box-shadow:inset 0 0 0 1px var(--v2-line);transition:background-color .2s,transform .2s var(--v2-ease),box-shadow .2s}
 .v2-btn:hover{background:#fdfcf9}
@@ -99,7 +99,7 @@ html.v2-on{background:#f6f4ef}
 
 /* ---- Phone bottom bar (thumb zone) ---- */
 .v2-bar{position:fixed;inset-inline:0;bottom:0;z-index:40;padding:8px 12px calc(8px + env(safe-area-inset-bottom));pointer-events:none}
-.v2-bar ul{pointer-events:auto;list-style:none;margin:0 auto;padding:5px;display:flex;gap:4px;max-width:520px;background:rgba(253,252,249,.84);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--v2-hair);border-radius:26px;box-shadow:0 8px 30px rgba(24,32,42,.14)}
+.v2-bar ul{pointer-events:auto;list-style:none;margin:0 auto;padding:5px;display:flex;gap:4px;max-width:520px;background:rgba(253,252,249,.97);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--v2-hair);border-radius:26px;box-shadow:0 8px 30px rgba(24,32,42,.14)}
 .v2-bar li{flex:1 1 0;min-width:0}
 .v2-bar li.v2-bar-primary{flex:1.25 1 0}
 .v2-bar button,.v2-bar a,.v2-bar .st-lang-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:52px;padding:6px 2px;border:0;border-radius:21px;background:transparent;color:var(--v2-fg);box-shadow:none;font-size:11px;font-weight:600;line-height:1.15;text-decoration:none;cursor:pointer;overflow:hidden;transition:background-color .2s,transform .2s var(--v2-ease)}
@@ -400,7 +400,5 @@ html.v2-lock{overflow:hidden}
 @media(max-width:699px){.v2-card-actions{flex-wrap:wrap}.v2-card-actions .v2-btn{flex:1 1 100%;white-space:nowrap;overflow-wrap:normal}}
 
 .v2-subheading{text-align:center;margin:0 20px 12px;color:#646e7a;font-size:16px}
-
-.v2-bar ul{background:rgba(253,252,249,.97)}
 
 @media(max-width:699px){.v2-bar::before{content:"";position:absolute;inset:-28px 0 0;z-index:-1;background:linear-gradient(to bottom,transparent,#f6f4ef 35%,#f6f4ef 100%);pointer-events:none}}

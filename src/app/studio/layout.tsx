@@ -16,12 +16,10 @@ export const metadata: Metadata = {
   ...(STUDIO_PREVIEW_BUILD ? { openGraph: { siteName: siteConfig.name, type: "website" as const } } : {}),
 };
 
-// Brand type: Plus Jakarta Sans (headings), Inter (text), IBM Plex Mono (prices and figures).
-// Loaded as a plain stylesheet at run time, never fetched by `next build`, so an offline or
-// restricted build cannot fail on it; every CSS font stack has a system fallback, so a blocked
-// font request only means the system font is shown.
-const FONT_HREF =
-  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap";
+// Brand type (Plus Jakarta Sans, Inter, IBM Plex Mono, IBM Plex Sans Arabic) is
+// self-hosted via next/font/google in the root layout (src/app/layout.tsx),
+// generating local WOFF2 assets with display: swap and zero external font requests.
+// CJK (zh) and Thai (th) fall back cleanly to system UI fonts.
 
 // The editorial site's header and footer are children of <body>; Studio pages
 // have their own chrome. A plain rule (not :has(), which older and in-app
@@ -32,9 +30,6 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <style>{HIDE_SITE_CHROME}</style>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href={FONT_HREF} />
       {children}
     </>
   );

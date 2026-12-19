@@ -116,9 +116,9 @@ export default async function BlogPostPage({ params }: PageProps) {
           {cover ? (
             <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
               {cover.mobileSrc ? (
-                <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth ?? 720} height={cover.mobileHeight ?? 1180} sizes="(max-width: 1023px) 100vw, 0px" className="h-auto w-full lg:hidden" />
+                <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth ?? 720} height={cover.mobileHeight ?? 1180} sizes="(max-width: 1023px) 100vw, 0px" loading="eager" fetchPriority="high" className="h-auto w-full lg:hidden" />
               ) : null}
-              <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority className={cover.mobileSrc ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
+              <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={cover.mobileSrc ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
               <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
             </figure>
           ) : null}

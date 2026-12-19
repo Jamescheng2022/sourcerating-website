@@ -1,6 +1,6 @@
 /* The editorial shell is hidden by a plain rule in src/app/studio/layout.tsx (no :has()). */
 /* Way back to the v2 preview on the enquiry, privacy, credits and demo pages. */
-.v2-return{background:#f6f4ef;border-bottom:1px solid rgba(24,32,42,.09);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif}
+.v2-return{background:#f6f4ef;border-bottom:1px solid rgba(24,32,42,.09);font-family:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans",Arial,sans-serif}
 .v2-return a{display:flex;align-items:center;gap:8px;min-height:44px;padding-block:6px;padding-inline:20px;color:#1d5fd6;font-size:14px;font-weight:600;line-height:1.3;text-decoration:none}
 .v2-return a:hover{text-decoration:underline;text-underline-offset:4px}
 .v2-return-ic{flex:none}
@@ -110,7 +110,7 @@
    (top-left in RTL). Bottom-end corner: the AI assistant button. Neither is part of the template's own menu. */
 .ws-page{--demo-nav-h:66px}
 .mx-glass{--demo-nav-h:76px}
-.v2-dock{position:fixed;inset-inline-end:10px;top:calc(env(safe-area-inset-top) + 4px);z-index:76;box-sizing:border-box;display:flex;align-items:center;gap:2px;height:34px;padding:2px;border-radius:99px;font-family:Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px)}
+.v2-dock{position:fixed;inset-inline-end:10px;top:calc(env(safe-area-inset-top) + 4px);z-index:76;box-sizing:border-box;display:flex;align-items:center;gap:2px;height:34px;padding:2px;border-radius:99px;font-family:var(--font-inter),Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px)}
 .v2-dock[data-tone="light"]{background:rgba(24,32,42,.88);color:#f6f4ef;border:1px solid rgba(246,244,239,.34);box-shadow:0 6px 18px rgba(24,32,42,.28),0 1px 3px rgba(24,32,42,.22)}
 .v2-dock[data-tone="dark"]{background:rgba(246,244,239,.9);color:#18202a;border:1px solid rgba(24,32,42,.14);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 1px rgba(246,244,239,.25)}
 .v2-dock a{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;color:inherit}
@@ -127,9 +127,9 @@
 .has-dock .dc-exit>span{text-wrap:balance;word-break:keep-all}
 .has-dock>footer{padding-bottom:92px}
 /* AI assistant button (SiteAssistantSlot): bottom-end corner, above the four-item bar on phones and tablets. */
-.sa-slot{position:fixed;inset-inline-end:20px;bottom:20px;z-index:75;font-family:Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:14px;line-height:1.4;color:#18202a;text-transform:none;letter-spacing:0}
+.sa-slot{position:fixed;inset-inline-end:20px;bottom:20px;z-index:75;font-family:var(--font-inter),Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:14px;line-height:1.4;color:#18202a;text-transform:none;letter-spacing:0}
 .sa-slot[data-position="bottom-start"]{inset-inline-end:auto;inset-inline-start:20px}
-.sa-slot[dir="rtl"],.ws-page[dir="rtl"] .sa-slot{font-family:"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
+.sa-slot[dir="rtl"],.ws-page[dir="rtl"] .sa-slot{font-family:var(--font-ibm-arabic),"IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Nastaliq Urdu",var(--font-inter),Inter,"Segoe UI","Noto Sans",Arial,sans-serif}
 .sa-fab{position:relative;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#1d5fd6;color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(24,32,42,.32),0 0 0 3px rgba(246,244,239,.92)}
 .sa-slot[data-tone="dark"] .sa-fab{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 0 3px rgba(24,32,42,.92)}
 .sa-fab:hover{background:#174eb5}
@@ -341,8 +341,8 @@
 @media(max-width:600px){.mx-glass-card img{width:80px;height:80px}}
 
 /* ===== Round 5: navy/gold studio landing (st-*) + font stacks ===== */
-.ws-page{font-family:'IBM Plex Sans','Noto Sans','Noto Sans SC',Arial,sans-serif}
-.ws-page[dir="rtl"]{font-family:'IBM Plex Sans Arabic','Noto Kufi Arabic','Noto Nastaliq Urdu','Noto Sans',Arial,sans-serif}
+.ws-page{font-family:var(--font-inter),'IBM Plex Sans','Noto Sans','Noto Sans SC',Arial,sans-serif}
+.ws-page[dir="rtl"]{font-family:var(--font-ibm-arabic),'IBM Plex Sans Arabic','Noto Kufi Arabic','Noto Nastaliq Urdu','Noto Sans',Arial,sans-serif}
 .st{color:#14202b;background:#fff;font-size:16px;line-height:1.65}
 .st-wrap{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
 .st-kicker{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8a6d3f}
@@ -584,7 +584,7 @@ section[id]{scroll-margin-top:68px}
 /* One joined sans stack for every text element: monospace and fallback serif faces break or thin
    Arabic-script letters. Specificity is above the per-template font rules on purpose. */
 .ws-page[dir="rtl"].mx,
-.ws-page[dir="rtl"].mx :is(h1,h2,h3,h4,p,a,span,small,strong,label,input,select,textarea,button,figcaption,summary,dt,dd,em,li,.mx-kick,.mx-huge,.mx-hud-num,.mx-heavy-strip){font-family:'IBM Plex Sans Arabic','Noto Kufi Arabic','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;letter-spacing:0}
+.ws-page[dir="rtl"].mx :is(h1,h2,h3,h4,p,a,span,small,strong,label,input,select,textarea,button,figcaption,summary,dt,dd,em,li,.mx-kick,.mx-huge,.mx-hud-num,.mx-heavy-strip){font-family:var(--font-ibm-arabic),'IBM Plex Sans Arabic','Noto Kufi Arabic','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;letter-spacing:0}
 /* Room for descenders and dots; the gradient title paints only inside its own box. */
 .ws-page[dir="rtl"] .mx-huge{line-height:1.3}
 .ws-page[dir="rtl"] .mx-obs-title .mx-huge{line-height:1.4;padding-bottom:.18em}
@@ -889,4 +889,4 @@ body:has(.id-dialog[open]){overflow:hidden}
 .mx h1:has(>wbr){word-break:keep-all}
 @media(max-width:460px){.has-dock .dc-exit{padding:42px 12px 6px;min-height:0}.has-dock .dc-exit>span{font-size:11px;letter-spacing:0}}
 
-@media(max-width:768px){.has-dock .sa-slot{position:fixed;bottom:calc(var(--demo-nav-h) + 12px + env(safe-area-inset-bottom));inset-inline-end:10px}.has-dock .sa-slot[data-position="bottom-start"]{inset-inline-end:auto;inset-inline-start:10px}.has-dock .sa-fab{width:44px;height:44px}.has-dock>footer,.has-ab.has-dock>footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}
+@media(max-width:768px){.has-dock .sa-slot{inset-inline-end:10px}.has-dock .sa-slot[data-position="bottom-start"]{inset-inline-end:auto;inset-inline-start:10px}.has-dock .sa-fab{width:44px;height:44px}.has-dock>footer,.has-ab.has-dock>footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}

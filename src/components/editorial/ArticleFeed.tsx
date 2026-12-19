@@ -13,7 +13,7 @@ function card(p: FeedPost, lead = false) {
     <article className="editorial-card" key={p.slug} data-lead={lead || undefined}>
       {p.coverImage && (
         <span className="ins-shot">
-          <img src={p.coverImage.src} alt="" loading={lead ? "eager" : "lazy"} width={p.coverImage.width} height={p.coverImage.height} />
+          <img src={p.coverImage.src} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : undefined} width={p.coverImage.width} height={p.coverImage.height} />
         </span>
       )}
       <div className="ins-text">

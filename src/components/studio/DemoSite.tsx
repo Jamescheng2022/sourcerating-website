@@ -56,7 +56,7 @@ const ITEM_IMAGES: Record<TemplateSlug, string[]> = {
 };
 const SERVICE_IMAGES: Record<TemplateSlug, string[]> = {
   "engineering-testing": [`${P}/110834399.jpg`, `${P}/15925055.jpg`, `${P}/49889480.jpg`],
-  "industrial-equipment": ["/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/3521780.jpg`, "/images/blog/seller-invoice-factory-desktop.jpg"],
+  "industrial-equipment": ["/images/blog/machinery-fat-automated-packing-station-desktop.jpg", `${P}/3521780.jpg`, "/studio-previews/industrial-equipment-hero.webp"],
   trading: ["/images/blog/coc-mill-sheet-port-inspection-desktop.jpg", "/images/blog/seller-invoice-records-desktop.jpg", `${P}/packing-list-weight-container-vgm-cover.jpg`],
   "construction-steel": ["/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", `${P}/plywood-crate-solid-wood-skids-ispm15-cover.jpg`],
   "building-materials-precast": [`${P}/71695794.jpg`, `${P}/154183182.jpg`, `${P}/155223623.jpg`],
@@ -175,7 +175,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 16, marginTop: 22 }}>
           {items.map((item, i) => (
             <article key={item} className="mx-euro-card">
-              <Image src={imgFor(i)} alt={item} width={640} height={300} loading="eager" className="mx-thumb" />
+              <Image src={imgFor(i)} alt={item} width={640} height={300} loading={i === 0 ? "eager" : "lazy"} className="mx-thumb" />
               <div className="b">
                 <p className="mx-euro-num">0{i + 1}</p>
                 <h3>{item}</h3>
@@ -188,7 +188,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
         <div style={{ marginTop: 14 }}>
           {items.map((item, i) => (
             <div key={item} className="mx-nippon-row">
-              <Image src={imgFor(i)} alt={item} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
+              <Image src={imgFor(i)} alt={item} width={208} height={132} loading={i === 0 ? "eager" : "lazy"} style={{ width: 104, height: 66, objectFit: "cover" }} />
               <div style={{ flex: 1 }}>
                 <h3><bdi dir="ltr">0{i + 1}</bdi> / {item}</h3>
               </div>
@@ -202,7 +202,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
           {items.map((item, i) => (
             <article key={item} className="mx-slab">
               <span className="n">{i + 1}</span>
-              <Image src={imgFor(i)} alt={item} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
+              <Image src={imgFor(i)} alt={item} width={220} height={128} loading={i === 0 ? "eager" : "lazy"} style={{ width: 110, height: 64, objectFit: "cover" }} />
               <div>
                 <h3>{item}</h3>
               </div>
@@ -214,7 +214,7 @@ export function DemoSite({ tpl, section, locale, prefix, v2 = false }: { tpl: St
         <div style={{ marginTop: 18 }}>
           {items.map((item, i) => (
             <article key={item} className="mx-glass-card">
-              <Image src={imgFor(i)} alt={item} width={208} height={208} loading="eager" style={{ width: 104, height: 104, objectFit: "cover", borderRadius: 12 }} />
+              <Image src={imgFor(i)} alt={item} width={208} height={208} loading={i === 0 ? "eager" : "lazy"} style={{ width: 104, height: 104, objectFit: "cover", borderRadius: 12 }} />
               <div>
                 <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                 <h3>{item}</h3>
@@ -285,7 +285,7 @@ v2 && (
       {section === "" && mode === "swiss" && (
         <>
           <div className="mx-swiss-hero">
-            <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority fetchPriority="high" style={{ width: "100%", height: "min(520px,64vw)", objectFit: "cover" }} />
             <div className="mx-swiss-title">
               <p className="mx-kick" style={{ color: "#ff4d00" }}>{brand}</p>
               <h1 className="mx-huge">{tagline}</h1>
@@ -312,7 +312,7 @@ v2 && (
       {section === "" && mode === "obsidian" && (
         <div className="mx-wrap">
           <div className="mx-obs-hero">
-            <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority style={{ width: "100%", height: "min(430px,58vw)", objectFit: "cover", borderRadius: 10 }} />
+            <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority fetchPriority="high" style={{ width: "100%", height: "min(430px,58vw)", objectFit: "cover", borderRadius: 10 }} />
             <div className="mx-obs-title">
               <p className="mx-kick">{industryLabel}</p>
               <h1 className="mx-huge">{tagline}</h1>
@@ -336,7 +336,7 @@ v2 && (
       {section === "" && mode === "euro" && (
         <>
           <div className="mx-euro-hero">
-            <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority style={{ width: "100%", height: "min(440px,60vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={industryLabel} width={1600} height={700} priority fetchPriority="high" style={{ width: "100%", height: "min(440px,60vw)", objectFit: "cover" }} />
             <div className="mx-euro-title">
               <p className="mx-kick">{industryLabel}</p>
               <h1 className="mx-huge">{tagline}</h1>
@@ -350,7 +350,7 @@ v2 && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 16 }}>
               {content.products.map((p, i) => (
                 <article key={p} className="mx-euro-card">
-                  <Image src={imgFor(i)} alt={p} width={640} height={300} loading="eager" className="mx-thumb" />
+                  <Image src={imgFor(i)} alt={p} width={640} height={300} loading={i === 0 ? "eager" : "lazy"} className="mx-thumb" />
                   <div className="b"><p className="mx-euro-num">0{i + 1}</p><h3>{p}</h3></div>
                 </article>
               ))}
@@ -375,12 +375,12 @@ v2 && (
               <p className="mx-sans" style={{ lineHeight: 1.65, color: "#4c5752" }}>{note}</p>
               <a href={`${base}/services`} className="mx-cta mx-sans" style={{ background: "#1c5c46", color: "#fff" }}>{dict.dOurServices} <ArrowRight size={17} className="mx-arrow" /></a>
             </div>
-            <Image src={heroSrc} alt={industryLabel} width={1100} height={680} priority style={{ width: "100%", height: 340, objectFit: "cover" }} />
+            <Image src={heroSrc} alt={industryLabel} width={1100} height={680} priority fetchPriority="high" style={{ width: "100%", height: 340, objectFit: "cover" }} />
           </div>
           <div>
             {content.services.map((s, i) => (
               <div key={s} className="mx-nippon-row">
-                <Image src={svcImgFor(i)} alt={s} width={208} height={132} loading="eager" style={{ width: 104, height: 66, objectFit: "cover" }} />
+                <Image src={svcImgFor(i)} alt={s} width={208} height={132} loading={i === 0 ? "eager" : "lazy"} style={{ width: 104, height: 66, objectFit: "cover" }} />
                 <div style={{ flex: 1 }}>
                   <h3><bdi dir="ltr">0{i + 1}</bdi> / {s}</h3>
                 </div>
@@ -395,7 +395,7 @@ v2 && (
       {section === "" && mode === "heavy" && (
         <>
           <div className="mx-heavy-hero">
-            <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority style={{ width: "100%", height: "min(460px,62vw)", objectFit: "cover", filter: "grayscale(1) contrast(1.08)" }} />
+            <Image src={heroSrc} alt={industryLabel} width={1600} height={720} priority fetchPriority="high" style={{ width: "100%", height: "min(460px,62vw)", objectFit: "cover", filter: "grayscale(1) contrast(1.08)" }} />
             <div className="mx-heavy-title">
               <h1 className="mx-huge">{tagline}</h1>
             </div>
@@ -407,7 +407,7 @@ v2 && (
             {content.products.map((p, i) => (
               <article key={p} className="mx-slab">
                 <span className="n">{i + 1}</span>
-                <Image src={imgFor(i)} alt={p} width={220} height={128} loading="eager" style={{ width: 110, height: 64, objectFit: "cover" }} />
+                <Image src={imgFor(i)} alt={p} width={220} height={128} loading={i === 0 ? "eager" : "lazy"} style={{ width: 110, height: 64, objectFit: "cover" }} />
                 <div><h3>{p}</h3></div>
               </article>
             ))}
@@ -421,7 +421,7 @@ v2 && (
       {section === "" && mode === "glass" && (
         <>
           <div className="mx-glass-hero">
-            <Image src={heroSrc} alt={industryLabel} width={1600} height={900} priority style={{ width: "100%", height: "min(430px,66vw)", objectFit: "cover" }} />
+            <Image src={heroSrc} alt={industryLabel} width={1600} height={900} priority fetchPriority="high" style={{ width: "100%", height: "min(430px,66vw)", objectFit: "cover" }} />
           </div>
           <div className="mx-sheet">
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
@@ -431,7 +431,7 @@ v2 && (
               <div style={{ marginTop: 18 }}>
                 {content.products.map((p, i) => (
                   <article key={p} className="mx-glass-card">
-                    <Image src={imgFor(i)} alt={p} width={208} height={208} loading="eager" style={{ width: 104, height: 104, objectFit: "cover", borderRadius: 12 }} />
+                    <Image src={imgFor(i)} alt={p} width={208} height={208} loading={i === 0 ? "eager" : "lazy"} style={{ width: 104, height: 104, objectFit: "cover", borderRadius: 12 }} />
                     <div>
                       <p className="mx-kick" style={{ color: "#2563eb" }}>0{i + 1}</p>
                       <h3>{p}</h3>
@@ -453,7 +453,7 @@ v2 && (
           <div style={{ marginTop: 12 }}>
             {content.services.map((s, i) => (
               <div key={s} className="mx-listrow">
-                <Image src={svcImgFor(i)} alt={s} width={184} height={116} loading="eager" style={{ width: 92, height: 58, objectFit: "cover", flexShrink: 0 }} />
+                <Image src={svcImgFor(i)} alt={s} width={184} height={116} loading="lazy" style={{ width: 92, height: 58, objectFit: "cover", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: 17, fontWeight: 800 }}>{s}</h3>
                 </div>

@@ -92,7 +92,7 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
     demoServices: ["Custom machine building", "Factory acceptance support", "After-sales service"],
     demoAboutEn: "Products, projects and services presented the way buyers evaluate them - clear specifications, documented quality and direct contact.",
     demoAboutEs: "Productos, proyectos y servicios presentados como los evalúan los compradores: especificaciones claras, calidad documentada y contacto directo.",
-    image: "/images/blog/seller-invoice-factory-desktop.jpg",
+    image: "/studio-previews/industrial-equipment-hero.webp",
     imageCredit: "Shixart1985 / Nenad Stojkovic, CC BY 2.0",
     accent: "#b45309",
   },
