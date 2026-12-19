@@ -46,10 +46,11 @@ The free story must stand alone and repay the reader's time. Any paid report mus
 
 - Check current article inventory, drafts, prior PRs, original source records and the exact target repository to prevent duplicates.
 - Independently verify factual claims and live links; a writer's own final pass is not an independent reviewer.
-- Site changes: isolated branch/PR -> Vercel Preview and code check -> agreed regular content release gates -> merge -> production READY -> public page, image, metadata, blog index and sitemap readback. Report every state separately.
+- Site changes: isolated branch/PR -> deterministic publication preflight and code check -> agreed regular content release gates -> merge to `main` -> Cloudflare Pages project `sr-home-prod` production deployment -> public page, image, metadata, blog index and sitemap readback. Report every state separately.
 - Social changes: check original LinkedIn owner, connected posting network, previous day/post history, image rights and current permissions. A Markdown draft and a scheduled item are not a published LinkedIn article.
 - Current production site repository: `Jamescheng2022/sourcerating-website`; do not confuse with `Jamescheng2022/sourcerating` application repository.
 - The owner-approved SourceRating daily task remains the sole daily source of website/editorial production. Do not create a competing content pipeline or a second daily task without reconciliation.
+- For the Insights library, run `npm run migrate:insights` and `npm run check:insights` when a new article or metadata change is added. Every article must use one of the 8 canonical Insights topics; new incremental articles default to tier B, while A/C overrides require an explicit `insights` or `insights-overrides.json` decision.
 
 ## Editorial litmus tests
 

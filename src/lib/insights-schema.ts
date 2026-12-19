@@ -38,7 +38,7 @@ export interface InsightCoverImage {
   caption: string;
 }
 
-export interface InsightPost extends Omit<RawBlogPost, "category" | "date" | "dateModified" | "readTime" | "coverImage" | "articleBody" | "photoSections" | "sections" | "ctaHeading" | "ctaBody" | "ctaLabel"> {
+export interface InsightPost extends Omit<RawBlogPost, "category" | "date" | "dateModified" | "readTime" | "coverImage" | "articleBody" | "photoSections" | "sections" | "ctaHeading" | "ctaBody" | "ctaLabel" | "insights"> {
   category: InsightTopic;
   topic: InsightTopic;
   format: InsightFormat;
@@ -142,6 +142,7 @@ export function applyInsightsSchema(post: RawBlogPost): InsightPost {
   delete normalizedSource.ctaHeading;
   delete normalizedSource.ctaBody;
   delete normalizedSource.ctaLabel;
+  delete normalizedSource.insights;
 
   return {
     ...normalizedSource,

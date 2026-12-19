@@ -206,7 +206,7 @@ async function verifyPost(post, slugs) {
     label + ": normalized update date");
   assert(typeof post.readTime === "string" && /^[1-9]\d* min read$/.test(post.readTime),
     label + ": normalized reading time");
-  assert(post.author === "James Cheng" && post.language === "en",
+  assert(typeof post.author === "string" && post.author.trim().length > 0 && post.language === "en",
     label + ": author and language metadata");
   assert(post.canonicalPath === `/blog/${post.slug}`, label + ": canonical path matches preserved URL");
   assert(typeof post.indexable === "boolean" && typeof post.inFeed === "boolean" && typeof post.inSitemap === "boolean",

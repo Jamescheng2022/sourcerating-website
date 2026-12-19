@@ -8,11 +8,29 @@ export type BlogPostBlock =
   | { type: "callout"; label: string; text: string; tone?: "neutral" | "warning" | "positive" }
   | { type: "illustration"; src: string; mobileSrc?: string; mobileWidth?: number; mobileHeight?: number; width: number; height: number; alt: string; caption: string };
 
+/** Optional per-article overrides consumed by the incremental Insights migration. */
+export interface BlogPostInsightOverrides {
+  topic?: string;
+  tier?: "A" | "B" | "C";
+  format?: "buyer-guide" | "field-note" | "checklist" | "playbook" | "case-note";
+  author?: string;
+  cta?: {
+    type: "factory-audit" | "inspection" | "risk-screen" | "quote";
+    heading: string;
+    body: string;
+    label: string;
+    href: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+  } | null;
+}
+
 export interface BlogPost {
   slug: string;
   title: string;
   seoTitle?: string;
   layout?: "editorial" | "guide";
+  insights?: BlogPostInsightOverrides;
   excerpt: string;
   date: string;
   dateModified?: string;

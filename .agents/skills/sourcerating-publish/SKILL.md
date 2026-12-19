@@ -1,11 +1,11 @@
 ---
 name: sourcerating-publish
-description: Research, edit, illustrate, check, publish and verify SourceRating.com website buyer-research articles via the canonical GitHub repository and Vercel. Use for new or revised industrial sourcing articles, magazine visuals, blog publishing failures, daily article operations and their release receipts.
+description: Research, edit, illustrate, check, publish and verify SourceRating.com website buyer-research articles via the canonical GitHub repository and Cloudflare Pages project sr-home-prod. Use for new or revised industrial sourcing articles, magazine visuals, blog publishing failures, daily article operations and their release receipts.
 ---
 
 # SourceRating website publisher
 
-**Canonical website repo:** `Jamescheng2022/sourcerating-website`, branch `main`. **Vercel project:** `sourcerating-website`, team `jamescheng2022s-projects`, project `prj_2dv2ZpoNaeZD438vuWtgeSdsB2B1`, public canonical origin `https://www.sourcerating.com`.
+**Canonical website repo:** `Jamescheng2022/sourcerating-website`, branch `main`. **Production Pages project:** `sr-home-prod`, public canonical origin `https://www.sourcerating.com/`. `dashboard.sourcerating.com` remains on Vercel and is a separate deployment target that this workflow never changes.
 
 This repository Skill is the workflow contract, **not an autonomous scheduler**, a publishing credential, an approval bypass or a substitute for independent editorial review. The existing SourceRating daily task remains the one scheduler; do not create a duplicate. The companion deterministic checker is `scripts/check-editorial-publication.mjs`.
 
@@ -58,7 +58,11 @@ Read `docs/editorial/REAL_INDUSTRIAL_PHOTOGRAPHY_STANDARD.md` **at execution tim
 As of 2026-10-19 the public blog routes **do not automatically ingest arbitrary Markdown** from `src/content/blog/`.
 
 - Publish a typed `BlogPost` source (prefer one file per article in `src/content/blog/`); import/register it exactly once in the `blogPosts` array in `src/data/blog.ts`.
-- Preserve the article's existing slug when revising. Use the actual `articleBody` block types and existing layout options; only add minimal compatible renderers when strictly needed. For rich-body articles, custom `ctaHeading`/`ctaBody` fields may not render: use a genuine, relevant inline link instead.
+- The Insights runtime requires a matching entry in `src/content/blog/insights-phase1.json`. Run `npm run migrate:insights` after adding or materially changing an article so the deterministic blueprint is regenerated. The 63-article baseline mapping is frozen; an additional slug defaults to tier B (`indexable: true`, `inFeed: true`, `inSitemap: true`).
+- Every article must use one of the 8 canonical topics: `Supplier & Factory`, `Production & Products`, `Quality & Inspection`, `Pricing & Negotiation`, `Packaging & Logistics`, `Policy & Customs`, `Contracts & Payment`, `Markets`. Use an explicit `insights: { topic, tier, format, author }` object on the article or an entry in `src/content/blog/insights-overrides.json` when automatic inference is ambiguous. The migration script fails closed and lists all 8 valid topics when it cannot classify a new article.
+- Keep the editorial tier explicit when needed: new articles default to B; set `tier: "A"` for flagship work or `tier: "C"` for deliberately archived/duplicate content. C-tier articles stay reachable at their original `/blog/<slug>` URL with `noindex, follow` and are excluded from the feed and sitemap. Do not use the retired `ctaHeading` / `ctaBody` / `ctaLabel` fields.
+- The migration generates `readTime`, `dateModified`, a mobile cover fallback when only a desktop cover exists, and a structured bottom `cta` from the article’s 8-topic classification. Keep desktop/mobile cover assets and factual `alt`/`caption` metadata in the article record.
+- Preserve the article's existing slug when revising. Use the actual `articleBody` block types and existing layout options; only add minimal compatible renderers when strictly needed. The bottom inquiry entry comes from the structured topic CTA (or an explicit `insights.cta`); do not add the retired `ctaHeading` / `ctaBody` / `ctaLabel` fields.
 - Keep the entry complete: date, category, credible SEO title/excerpt, applicable sources/limits, correct internal links and visible image paths. Do not fabricate a new paid CTA.
 - Never take the presence of a committed Markdown, uploaded photo, opened PR or green Preview as proof of a public article.
 
@@ -68,10 +72,12 @@ In a checkout with Node dependencies installed, run:
 
 ```bash
 npm ci
+npm run migrate:insights
+npm run check:insights
 npm run check:publication
 npm run test:publication
 node scripts/check-editorial-publication.mjs --slug ARTICLE_SLUG
-npm run build
+npm run prod:site:build
 ```
 
 - `npm run check:publication` checks **all registered articles** for structural/asset/link failures; `--slug` checks the exact article. The GitHub PR preflight workflow should also run these deterministic checks.
@@ -84,7 +90,7 @@ npm run build
 
 1. Use a focused feature/content branch and PR to `main`. Confirm changed files are within scope, independent content review and automated checks pass, and there are no current unresolved blockers.
 2. Merge with the expected final PR head SHA under the established ordinary publishing authorization. No force pushes, no unrelated secret, payment or configuration changes.
-3. Check the **exact merged commit** is deployed to the verified Vercel project's **production** target and state is `READY`. A Preview is not production.
+3. A push to `main` triggers `.github/workflows/source-rating-production-deploy.yml`, which verifies Insights/publication gates, builds `sr-home-prod`, and deploys the exact merged commit to the Cloudflare Pages project `sr-home-prod`. Check `/build-meta.json` reports that commit and is `dirty: false`. If the workflow is unavailable, run `npm run prod:site:deploy` from a clean checkout of the merged commit; never deploy a stale or dirty build.
 4. Then fetch the **public** article URL, blog index, sitemap and media; verify title, full body, images including mobile diagram asset, captions, intended links and raster OG image. Run:
 
 ```bash

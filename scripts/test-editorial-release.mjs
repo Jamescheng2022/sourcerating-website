@@ -126,7 +126,7 @@ test('library pages: one lead and nine cards, then nine per page, each article e
   }
   assert.equal(seen.length,visiblePosts.length);
   assert.equal(new Set(seen).size,visiblePosts.length);
-  assert.equal(visiblePosts.length,54);
+  assert.ok(visiblePosts.length >= 54, "the 54-article baseline remains visible");
 });
 test('library steps down 1-2-3-rows, with no summaries, views or author card',()=>{
   const html=renderFeed({});

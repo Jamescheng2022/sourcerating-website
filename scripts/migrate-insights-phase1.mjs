@@ -2,9 +2,9 @@
 /**
  * Deterministic Phase 1 migration for the registered Insight library.
  *
- * Reads the current registry without applying the Phase 1 adapter, normalizes
- * all 63 records into the Insights taxonomy and writes the committed blueprint
- * consumed by src/lib/insights-schema.ts.
+ * Reads the current registry without applying the Phase 1 adapter, preserves
+ * the 63-article baseline mapping, and supports incremental new articles.
+ * The generated blueprint is consumed by src/lib/insights-schema.ts.
  *
  * Usage:
  *   node scripts/migrate-insights-phase1.mjs
@@ -142,6 +142,42 @@ const C_SLUGS = new Set([
   "epd-carbon-comparison-functional-unit-boundary",
 ]);
 
+const BASELINE_SLUGS = new Set(Object.values(TOPIC_GROUPS).flat());
+const OVERRIDES_PATH = path.join(ROOT, "src/content/blog/insights-overrides.json");
+const ALLOWED_FORMATS = ["buyer-guide", "field-note", "checklist", "playbook", "case-note"];
+const ALLOWED_TIERS = ["A", "B", "C"];
+
+const CATEGORY_TOPIC_MAP = {
+  "supplier & factory": "Supplier & Factory",
+  "industrial sourcing": "Supplier & Factory",
+  "procurement operations": "Supplier & Factory",
+  "steel structures": "Supplier & Factory",
+  "steel materials": "Supplier & Factory",
+  "precast concrete": "Supplier & Factory",
+  "production & products": "Production & Products",
+  "machinery & electrical": "Production & Products",
+  "quality & inspection": "Quality & Inspection",
+  inspection: "Quality & Inspection",
+  "pricing & negotiation": "Pricing & Negotiation",
+  "packaging & logistics": "Packaging & Logistics",
+  "policy & customs": "Policy & Customs",
+  "contracts & payment": "Contracts & Payment",
+  "contracts & sourcing": "Contracts & Payment",
+  markets: "Markets",
+  "deep sourcing #001": "Markets",
+};
+
+const TOPIC_INFERENCE_RULES = [
+  ["Quality & Inspection", /\b(aql|inspection|quality|pre-shipment|psi|calibration|test|certificate|weld|material|xrf|traceability|sampling|itp)\b/i],
+  ["Policy & Customs", /\b(customs|origin|tariff|cbam|forced[- ]labour|regulation|compliance|policy|epd|ddp|passport)\b/i],
+  ["Packaging & Logistics", /\b(packaging|packing|freight|logistics|shipping|container|crate|pallet|vgm|ispm|ebl|bill of lading)\b/i],
+  ["Pricing & Negotiation", /\b(pricing|price|quotation|quote|negotiation|rfq|requote|cost)\b/i],
+  ["Contracts & Payment", /\b(contract|payment|letter of credit|guarantee|invoice|bec|wire fraud|bank account|dispute)\b/i],
+  ["Supplier & Factory", /\b(supplier|factory|audit|sourcing|due diligence|manufacturer|vendor)\b/i],
+  ["Production & Products", /\b(production|product|manufactur|process|specification|drawing|mold|joint|galvaniz)\b/i],
+  ["Markets", /\b(market|regional|country|guatemala)\b/i],
+];
+
 const PLAYBOOK_SLUGS = new Set([
   "cross-border-procurement-supply-chain-full-spectrum-guide",
   "supplier-penetration-due-diligence-showroom-factory-guide",
@@ -248,7 +284,7 @@ function fail(message) {
   throw new Error(`migrate-insights-phase1: ${message}`);
 }
 
-function loadRawPosts() {
+export function loadRawPosts() {
   const cache = new Map();
   function load(relativePath) {
     const safePath = path.posix.normalize(relativePath.replaceAll("\\", "/"));
@@ -286,8 +322,94 @@ function loadRawPosts() {
   }
   const registry = load("src/data/blog.ts").blogPosts;
   if (!Array.isArray(registry)) fail("blogPosts registry is not an array");
-  if (registry.length !== 63) fail(`expected 63 registered articles, found ${registry.length}`);
   return JSON.parse(JSON.stringify(registry));
+}
+
+function loadOverrides() {
+  if (!fs.existsSync(OVERRIDES_PATH)) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(OVERRIDES_PATH, "utf8"));
+  } catch {
+    fail(`invalid JSON in ${path.relative(ROOT, OVERRIDES_PATH)}`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    fail("insights-overrides.json must be an object keyed by slug");
+  }
+  return parsed;
+}
+
+function allowedTopicsMessage() {
+  return INSIGHT_TOPICS.join(", ");
+}
+
+function validateTopic(value, slug) {
+  if (typeof value !== "string" || !INSIGHT_TOPICS.includes(value)) {
+    fail(`${slug}: invalid Insights topic "${String(value)}". Allowed topics: ${allowedTopicsMessage()}`);
+  }
+  return value;
+}
+
+function inferTopic(post) {
+  const category = String(post.category || "").trim();
+  const categoryKey = category.toLowerCase();
+  const text = `${post.title || ""} ${post.slug || ""} ${category}`;
+  if (categoryKey === "compliance & inspection") {
+    if (/\b(inspection|pre-shipment|psi|aql|quality|test|audit)\b/i.test(text)) return "Quality & Inspection";
+    if (/\b(compliance|regulation|passport|cbam|forced|policy)\b/i.test(text)) return "Policy & Customs";
+  }
+  if (CATEGORY_TOPIC_MAP[categoryKey]) return CATEGORY_TOPIC_MAP[categoryKey];
+  const matches = TOPIC_INFERENCE_RULES.filter(([, pattern]) => pattern.test(text)).map(([topic]) => topic);
+  if (matches.length === 1) return matches[0];
+  fail(
+    `${post.slug}: cannot infer Insights topic from category "${category}" or keywords` +
+    `${matches.length > 1 ? ` (ambiguous matches: ${matches.join(", ")})` : ""}. ` +
+    `Set insights.topic or add an entry in src/content/blog/insights-overrides.json. Allowed topics: ${allowedTopicsMessage()}`,
+  );
+}
+
+function overrideFor(post, overrides) {
+  if (BASELINE_SLUGS.has(post.slug)) return {};
+  const fileValue = overrides?.[post.slug];
+  if (fileValue !== undefined && (!fileValue || typeof fileValue !== "object" || Array.isArray(fileValue))) {
+    fail(`${post.slug}: insights-overrides.json entry must be an object`);
+  }
+  const inline = post.insights;
+  if (inline !== undefined && (!inline || typeof inline !== "object" || Array.isArray(inline))) {
+    fail(`${post.slug}: insights field must be an object`);
+  }
+  return { ...(fileValue || {}), ...(inline || {}) };
+}
+
+function resolveCta(post, topic, tier, override) {
+  if (tier === "C") return null;
+  if (!BASELINE_SLUGS.has(post.slug) && override.cta !== undefined) {
+    if (override.cta === null) fail(`${post.slug}: A/B articles require a structured CTA`);
+    const cta = override.cta;
+    if (
+      !cta ||
+      typeof cta !== "object" ||
+      !["factory-audit", "inspection", "risk-screen", "quote"].includes(cta.type) ||
+      typeof cta.heading !== "string" || cta.heading.length < 12 ||
+      typeof cta.body !== "string" || cta.body.length < 30 ||
+      typeof cta.label !== "string" || cta.label.length < 6 ||
+      typeof cta.href !== "string" || !cta.href.startsWith("/") || cta.href.startsWith("//")
+    ) {
+      fail(`${post.slug}: explicit CTA is incomplete or invalid`);
+    }
+    if (cta.secondaryHref !== undefined || cta.secondaryLabel !== undefined) {
+      if (
+        !cta.secondaryHref ||
+        !cta.secondaryLabel ||
+        !cta.secondaryHref.startsWith("/") ||
+        cta.secondaryHref.startsWith("//")
+      ) {
+        fail(`${post.slug}: explicit secondary CTA is incomplete or invalid`);
+      }
+    }
+    return cta;
+  }
+  return CTA_BY_TOPIC[topic];
 }
 
 function normalizeDate(value, slug) {
@@ -319,7 +441,13 @@ function contentText(post) {
   return parts.join(" ");
 }
 
-function formatFor(post) {
+function formatFor(post, override = {}) {
+  if (override.format !== undefined) {
+    if (!ALLOWED_FORMATS.includes(override.format)) {
+      fail(`${post.slug}: invalid format "${String(override.format)}". Allowed formats: ${ALLOWED_FORMATS.join(", ")}`);
+    }
+    return override.format;
+  }
   if (PLAYBOOK_SLUGS.has(post.slug)) return "playbook";
   if (CHECKLIST_SLUGS.has(post.slug)) return "checklist";
   if (CASE_NOTE_SLUGS.has(post.slug)) return "case-note";
@@ -327,13 +455,49 @@ function formatFor(post) {
   return "buyer-guide";
 }
 
-function tierFor(slug) {
-  if (A_SLUGS.has(slug)) return "A";
-  if (C_SLUGS.has(slug)) return "C";
-  return "B";
+function tierFor(post, override = {}) {
+  if (BASELINE_SLUGS.has(post.slug)) {
+    if (A_SLUGS.has(post.slug)) return "A";
+    if (C_SLUGS.has(post.slug)) return "C";
+    return "B";
+  }
+  const tier = override.tier ?? "B";
+  if (!ALLOWED_TIERS.includes(tier)) {
+    fail(`${post.slug}: invalid tier "${String(tier)}". Allowed tiers: ${ALLOWED_TIERS.join(", ")}`);
+  }
+  return tier;
 }
 
-function buildBlueprint(posts) {
+function authorFor(post, override = {}) {
+  if (BASELINE_SLUGS.has(post.slug)) return "James Cheng";
+  const author = override.author ?? "James Cheng";
+  if (typeof author !== "string" || !author.trim() || author.trim().length > 80) {
+    fail(`${post.slug}: invalid author`);
+  }
+  return author.trim();
+}
+
+function baselineRecord() {
+  return {
+    total: BASELINE_SLUGS.size,
+    indexable: [...BASELINE_SLUGS].filter((slug) => !C_SLUGS.has(slug)).length,
+    noindex: C_SLUGS.size,
+    tiers: {
+      A: A_SLUGS.size,
+      B: BASELINE_SLUGS.size - A_SLUGS.size - C_SLUGS.size,
+      C: C_SLUGS.size,
+    },
+    slugs: [...BASELINE_SLUGS].sort(),
+    aSlugs: [...A_SLUGS].sort(),
+    cSlugs: [...C_SLUGS].sort(),
+  };
+}
+
+export function buildBlueprint(posts, overrides = loadOverrides()) {
+  if (!Array.isArray(posts)) fail("blogPosts registry is not an array");
+  const registrySlugs = new Set(posts.map((post) => post.slug));
+  if (registrySlugs.size !== posts.length) fail("blogPosts registry contains duplicate slugs");
+
   const topicBySlug = new Map();
   for (const [topic, slugs] of Object.entries(TOPIC_GROUPS)) {
     if (!INSIGHT_TOPICS.includes(topic)) fail(`unknown topic group ${topic}`);
@@ -342,20 +506,23 @@ function buildBlueprint(posts) {
       topicBySlug.set(slug, topic);
     }
   }
-  const registrySlugs = new Set(posts.map((post) => post.slug));
-  for (const slug of [...A_SLUGS, ...C_SLUGS, ...topicBySlug.keys()]) {
-    if (!registrySlugs.has(slug)) fail(`migration references unknown slug ${slug}`);
+  for (const slug of BASELINE_SLUGS) {
+    if (!registrySlugs.has(slug)) fail(`baseline article missing from registry: ${slug}`);
   }
-  for (const slug of registrySlugs) {
-    if (!topicBySlug.has(slug)) fail(`missing topic assignment for ${slug}`);
+  for (const slug of [...A_SLUGS, ...C_SLUGS]) {
+    if (!BASELINE_SLUGS.has(slug)) fail(`baseline tier slug is not in the baseline topic map: ${slug}`);
+    if (A_SLUGS.has(slug) && C_SLUGS.has(slug)) fail(`slug both A and C: ${slug}`);
   }
-  if (A_SLUGS.size !== 15) fail(`expected 15 A-tier articles, found ${A_SLUGS.size}`);
-  if (C_SLUGS.size !== 9) fail(`expected 9 C-tier articles, found ${C_SLUGS.size}`);
-  for (const slug of A_SLUGS) if (C_SLUGS.has(slug)) fail(`slug both A and C: ${slug}`);
 
   const articles = posts.map((post) => {
-    const topic = topicBySlug.get(post.slug);
-    const tier = tierFor(post.slug);
+    const isBaseline = BASELINE_SLUGS.has(post.slug);
+    const override = overrideFor(post, overrides);
+    const topic = isBaseline
+      ? topicBySlug.get(post.slug)
+      : override.topic !== undefined
+        ? validateTopic(override.topic, post.slug)
+        : inferTopic(post);
+    const tier = tierFor(post, override);
     const cover = post.coverImage;
     if (!cover?.src || !Number.isFinite(cover.width) || !Number.isFinite(cover.height)) {
       fail(`${post.slug}: coverImage is required`);
@@ -374,13 +541,13 @@ function buildBlueprint(posts) {
     return {
       slug: post.slug,
       topic,
-      format: formatFor(post),
+      format: formatFor(post, isBaseline ? {} : override),
       tier,
       originalCategory: post.category,
       date,
       dateModified,
       readTime,
-      author: "James Cheng",
+      author: authorFor(post, override),
       language: "en",
       canonicalPath: `/blog/${post.slug}`,
       status: isIndexable ? "published" : "noindex",
@@ -388,7 +555,7 @@ function buildBlueprint(posts) {
       inFeed: isIndexable,
       inSitemap: isIndexable,
       mobileCover,
-      cta: isIndexable ? CTA_BY_TOPIC[topic] : null,
+      cta: resolveCta(post, topic, tier, isBaseline ? {} : override),
     };
   });
 
@@ -402,6 +569,7 @@ function buildBlueprint(posts) {
   return {
     schemaVersion: 1,
     migration: "phase1-insights-unification",
+    baseline: baselineRecord(),
     summary: {
       total: articles.length,
       indexable: articles.filter((article) => article.indexable).length,
@@ -417,16 +585,26 @@ function buildBlueprint(posts) {
   };
 }
 
-const blueprint = buildBlueprint(loadRawPosts());
-const serialized = `${JSON.stringify(blueprint, null, 2)}\n`;
-const checkOnly = process.argv.includes("--check");
+export function serializeBlueprint(blueprint) {
+  return `${JSON.stringify(blueprint, null, 2)}\n`;
+}
 
-if (checkOnly) {
-  const current = fs.existsSync(OUTPUT) ? fs.readFileSync(OUTPUT, "utf8") : "";
-  if (current !== serialized) fail("insights-phase1.json is out of date; run npm run migrate:insights");
-  console.log(`migrate-insights-phase1: up to date (${blueprint.summary.total} articles, ${blueprint.summary.indexable} indexable, ${blueprint.summary.noindex} noindex)`);
-} else {
-  fs.writeFileSync(OUTPUT, serialized, "utf8");
-  console.log(`migrate-insights-phase1: wrote ${path.relative(ROOT, OUTPUT)} (${blueprint.summary.total} articles, ${blueprint.summary.indexable} indexable, ${blueprint.summary.noindex} noindex)`);
-  console.log(`migrate-insights-phase1: tiers A=${blueprint.summary.tiers.A} B=${blueprint.summary.tiers.B} C=${blueprint.summary.tiers.C}; topics=${INSIGHT_TOPICS.length}`);
+function main() {
+  const blueprint = buildBlueprint(loadRawPosts());
+  const serialized = serializeBlueprint(blueprint);
+  const checkOnly = process.argv.includes("--check");
+
+  if (checkOnly) {
+    const current = fs.existsSync(OUTPUT) ? fs.readFileSync(OUTPUT, "utf8") : "";
+    if (current !== serialized) fail("insights-phase1.json is out of date; run npm run migrate:insights");
+    console.log(`migrate-insights-phase1: up to date (${blueprint.summary.total} articles, ${blueprint.summary.indexable} indexable, ${blueprint.summary.noindex} noindex)`);
+  } else {
+    fs.writeFileSync(OUTPUT, serialized, "utf8");
+    console.log(`migrate-insights-phase1: wrote ${path.relative(ROOT, OUTPUT)} (${blueprint.summary.total} articles, ${blueprint.summary.indexable} indexable, ${blueprint.summary.noindex} noindex)`);
+    console.log(`migrate-insights-phase1: tiers A=${blueprint.summary.tiers.A} B=${blueprint.summary.tiers.B} C=${blueprint.summary.tiers.C}; topics=${INSIGHT_TOPICS.length}`);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
 }

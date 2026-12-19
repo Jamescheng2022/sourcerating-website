@@ -88,12 +88,68 @@ if (indexHtml.includes("This preview cannot send forms") || blogHtml.includes("T
 if (/_vercel\//.test(indexHtml)) fail("Vercel analytics payload leaked into the Cloudflare export");
 
 const insights = JSON.parse(readFileSync(join(repoRoot, "src/content/blog/insights-phase1.json"), "utf8"));
+const expectedTopics = [
+  "Supplier & Factory",
+  "Production & Products",
+  "Quality & Inspection",
+  "Pricing & Negotiation",
+  "Packaging & Logistics",
+  "Policy & Customs",
+  "Contracts & Payment",
+  "Markets",
+];
+const baseline = insights.baseline;
+if (
+  !baseline ||
+  baseline.total !== 63 ||
+  baseline.indexable !== 54 ||
+  baseline.noindex !== 9 ||
+  baseline.tiers?.A !== 15 ||
+  baseline.tiers?.B !== 39 ||
+  baseline.tiers?.C !== 9 ||
+  !Array.isArray(baseline.slugs) || baseline.slugs.length !== 63 ||
+  !Array.isArray(baseline.aSlugs) || baseline.aSlugs.length !== 15 ||
+  !Array.isArray(baseline.cSlugs) || baseline.cSlugs.length !== 9
+) {
+  fail("Insights Phase 1 baseline metadata is missing or changed");
+}
+const baselineSlugs = new Set(baseline.slugs);
+const baselineASlugs = new Set(baseline.aSlugs);
+const baselineCSlugs = new Set(baseline.cSlugs);
+if (!Array.isArray(insights.articles)) fail("Insights Phase 1 has no articles array");
+const seenInsightSlugs = new Set();
+for (const article of insights.articles) {
+  if (!article.slug || seenInsightSlugs.has(article.slug)) fail(`invalid or duplicate Insight slug: ${article.slug || "(empty)"}`);
+  seenInsightSlugs.add(article.slug);
+  if (!expectedTopics.includes(article.topic)) fail(`${article.slug} has an invalid Insights topic: ${article.topic}`);
+  if (!["A", "B", "C"].includes(article.tier)) fail(`${article.slug} has an invalid Insights tier`);
+  if (!article.mobileCover?.src || article.canonicalPath !== `/blog/${article.slug}`) {
+    fail(`${article.slug} is missing its canonical path or mobile cover fallback`);
+  }
+  if (article.tier === "C") {
+    if (article.indexable || article.inFeed || article.inSitemap || article.cta) {
+      fail(`${article.slug} is C-tier but not fully noindex/unlisted`);
+    }
+  } else if (!article.indexable || !article.inFeed || !article.inSitemap || !article.cta) {
+    fail(`${article.slug} is A/B but missing indexability or CTA`);
+  }
+  if (baselineSlugs.has(article.slug)) {
+    const expectedTier = baselineASlugs.has(article.slug) ? "A" : baselineCSlugs.has(article.slug) ? "C" : "B";
+    if (article.tier !== expectedTier) fail(`baseline tier changed for ${article.slug}: expected ${expectedTier}`);
+  }
+}
+for (const slug of baselineSlugs) {
+  if (!seenInsightSlugs.has(slug)) fail(`baseline Insight is missing: ${slug}`);
+}
 const indexableInsights = insights.articles.filter((article) => article.inSitemap);
 const hiddenInsights = insights.articles.filter((article) => !article.inSitemap);
-if (insights.summary.total !== 63 || indexableInsights.length !== 54 || hiddenInsights.length !== 9) {
-  fail("Insights Phase 1 must export 63 articles with 54 indexable and 9 noindex");
-}
-if (Object.keys(insights.summary.topics).length !== 8 || Object.values(insights.summary.topics).some((count) => count < 1)) {
+if (
+  insights.summary?.total !== insights.articles.length ||
+  insights.summary?.indexable !== indexableInsights.length ||
+  insights.summary?.noindex !== hiddenInsights.length ||
+  Object.keys(insights.summary?.topics || {}).length !== 8 ||
+  Object.values(insights.summary?.topics || {}).some((count) => count < 1)
+) {
   fail("Insights Phase 1 must expose 8 non-empty topics");
 }
 for (const article of indexableInsights) {
