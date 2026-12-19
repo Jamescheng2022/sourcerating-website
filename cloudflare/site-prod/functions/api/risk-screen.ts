@@ -1,4 +1,4 @@
-import { handleRiskScreen } from "../../../../src/lib/risk-screen-handler.ts";
+import { handleRiskScreen, type RiskEnv } from "../../../../src/lib/risk-screen-handler.ts";
 
 const STOP_HEADERS = {
   Allow: "POST",
@@ -12,12 +12,7 @@ export const onRequest = ({
   env,
 }: {
   request: Request;
-  env: {
-    RESEND_API_KEY?: string;
-    CONTACT_TO?: string;
-    DEEPSEEK_API_KEY?: string;
-    DEEPSEEK_MODEL?: string;
-  };
+  env: RiskEnv;
 }): Promise<Response> => {
   if (request.method !== "POST") {
     return Promise.resolve(Response.json({ error: "Use POST." }, { status: 405, headers: STOP_HEADERS }));

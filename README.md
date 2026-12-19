@@ -13,7 +13,7 @@ npm run build  # Production build
 ## Deploy production (Cloudflare Pages)
 
 1. Build the production static export: `npm run prod:site:build`
-2. Store the production Pages secrets on `sr-home-prod` (`RESEND_API_KEY`, `DEEPSEEK_API_KEY`, `CF_REGISTRAR_READ_TOKEN` as available)
+2. Keep the existing bindings and optionally set Pages secrets on `sr-home-prod` (`DEEPSEEK_API_KEY`, `CF_REGISTRAR_READ_TOKEN`, `RESEND_API_KEY` as available). Lead mail works without `RESEND_API_KEY` through the `sr-mail-relay` Worker: deploy `cloudflare/mail-relay` and set its `MAIL_ADMIN` secret to a verified destination address before the first site deploy
 3. Deploy: `npm run prod:site:deploy`
 4. Attach `www.sourcerating.com` / `sourcerating.com` only after the candidate at `https://sr-home-prod.pages.dev` passes smoke checks
 5. `dashboard.sourcerating.com` stays on Vercel and is never changed by this deploy
@@ -22,12 +22,12 @@ npm run build  # Production build
 
 Production runtime bindings for `sr-home-prod`:
 
-- `RESEND_API_KEY` — sends contact and risk-screen leads.
-- `CONTACT_TO` — destination mailbox; defaults to `contact@sourcerating.com`.
+- `MAILER` — service binding to `sr-mail-relay`, whose `MAIL_ADMIN` secret is a verified destination address. Contact and risk-screen leads are stored in D1 first, then sent through Cloudflare Email Sending. `RESEND_API_KEY` is optional and only overrides the relay when present.
+- `CONTACT_TO` — optional Resend recipient override. The Cloudflare relay always uses the fixed `MAIL_ADMIN` destination instead.
 - `DEEPSEEK_API_KEY` — optional AI assessment for the free risk screen. The rules-based screen remains available without it.
 - `DEEPSEEK_MODEL` — optional model override.
-- `CF_ACCOUNT_ID` and `CF_REGISTRAR_READ_TOKEN` — read-only Cloudflare Registrar credentials for `/api/domains/search` and `/api/domains/check`; without them the endpoints answer `configured: false` and the UI falls back to a typed web address.
-- `SUBSCRIBERS_DB` — D1 binding to `sr-home-prod-subscribers` (migration: `cloudflare/site-preview/migrations/0001_subscribers.sql`).
+- `CF_ACCOUNT_ID` and `CF_REGISTRAR_READ_TOKEN` — read-only Cloudflare Registrar credentials for `/api/domains/search` and `/api/domains/check`; without the token, `sr-home-prod` delegates to the configured `sr-studio-preview` read-only endpoints. If the upstream is unavailable, the endpoints degrade to `configured: false` and the UI falls back to a typed web address.
+- `SUBSCRIBERS_DB` — D1 binding to `sr-home-prod-subscribers` (migrations: `cloudflare/site-preview/migrations/0001_subscribers.sql` and `0002_inquiries.sql`). The additive `inquiries` table stores contact and risk-screen submissions before mail delivery.
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID` (or legacy `NEXT_PUBLIC_GA_ID`) — optional build-time Google Analytics ID.
 - `prod:site:build` sets `NEXT_PUBLIC_SUBSCRIBE_ENABLED=1` and `NEXT_PUBLIC_STUDIO_MANUAL_INTAKE=1`; production must **never** set `NEXT_PUBLIC_STATIC_PREVIEW=1`.
 

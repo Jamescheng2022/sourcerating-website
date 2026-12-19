@@ -40,6 +40,8 @@ const sources = [
   "functions/studio-video",
   "src/lib/contact-handler.ts",
   "src/lib/risk-screen-handler.ts",
+  "src/lib/inquiry-store.ts",
+  "src/lib/mail-delivery.ts",
   "src/lib/form-guard-core.ts",
   "src/lib/studio/byte-range.ts",
   "src/lib/studio/cart.ts",
@@ -136,7 +138,7 @@ if (!/^Disallow:\s*\/\s*$/m.test(robots)) fail("candidate host robots.txt must d
 const subscribeGet = await waitStatus("/api/subscribe", 405);
 if (!/noindex/i.test(subscribeGet.headers.get("x-robots-tag") || "")) fail("/api/subscribe must carry noindex");
 
-const badSubscribe = await waitStatus("/api/subscribe", 400, {
+await waitStatus("/api/subscribe", 400, {
   method: "POST",
   headers: { Origin: "https://www.sourcerating.com", "Content-Type": "application/json" },
   body: JSON.stringify({ email: "not-an-email", path: "/blog" }),

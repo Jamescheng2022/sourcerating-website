@@ -1,7 +1,9 @@
 // Pure helpers for the Studio v2 experience (/studio/{locale}/v2). Kept free of
 // React and of path aliases so `node --test` can import them directly.
+import { OTHER_TEMPLATE } from "./quote-choice-i18n.ts";
 
 export const V2_SEGMENT = "v2";
+export { OTHER_TEMPLATE };
 
 export function v2Path(locale: string): string {
   return `/studio/${locale}/${V2_SEGMENT}`;
@@ -55,12 +57,12 @@ export function parseV2Hash(hash: string, slugs: readonly string[]): V2Target | 
   if (id === V2_ENQUIRE) return { kind: "enquiry", slug: null };
   if (id.startsWith(`${V2_ENQUIRE}-`)) {
     const slug = id.slice(V2_ENQUIRE.length + 1);
-    return { kind: "enquiry", slug: slugs.includes(slug) ? slug : null };
+    return { kind: "enquiry", slug: slugs.includes(slug) || slug === OTHER_TEMPLATE ? slug : null };
   }
   if (id === V2_QUOTE) return { kind: "enquiry", slug: null, quote: true };
   if (id.startsWith(`${V2_QUOTE}-`)) {
     const slug = id.slice(V2_QUOTE.length + 1);
-    return { kind: "enquiry", slug: slugs.includes(slug) ? slug : null, quote: true };
+    return { kind: "enquiry", slug: slugs.includes(slug) || slug === OTHER_TEMPLATE ? slug : null, quote: true };
   }
   if (id.startsWith(V2_TRY_PREFIX)) {
     const slug = id.slice(V2_TRY_PREFIX.length);

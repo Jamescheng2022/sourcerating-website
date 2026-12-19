@@ -171,7 +171,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
       }
       // A link to a template (detail or enquiry) brings that card to the centre of the deck.
       const focus = target.kind === "detail" || target.kind === "enquiry" ? target.slug : null;
-      if (focus) goTo(slugs.indexOf(focus), false);
+      if (focus && slugs.includes(focus)) goTo(slugs.indexOf(focus), false);
       // An older hash (#menu, #video, #scope) is rewritten to the one it now maps to.
       if (window.location.hash !== hashFor(target)) writeHistory(target, "replace");
       apply(target);

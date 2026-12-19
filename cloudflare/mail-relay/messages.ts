@@ -6,7 +6,14 @@ import { normalizeEmail, normalizeSourcePath } from "../site-preview/functions/a
 export interface MailEnv {
   /** Cloudflare's `send_email` binding. */
   EMAIL: {
-    send(message: { to: string; from: string; subject: string; text: string; headers?: Record<string, string> }): Promise<unknown>;
+    send(message: {
+      to: string;
+      from: string;
+      replyTo?: string;
+      subject: string;
+      text: string;
+      headers?: Record<string, string>;
+    }): Promise<unknown>;
   };
   /** Sender on a domain onboarded to Email Sending. */
   MAIL_FROM?: string;
@@ -18,21 +25,25 @@ export interface MailEnv {
   SITE_ORIGIN?: string;
 }
 
+async function sendOne(env: MailEnv, kind: string, message: Parameters<MailEnv["EMAIL"]["send"]>[0]): Promise<boolean> {
+  if (!env.MAIL_FROM) return false;
+  try {
+    await env.EMAIL.send(message);
+    return true;
+  } catch (error) {
+    console.warn(`mail-relay: ${kind} mail not sent (${(error as { code?: string })?.code ?? "error"})`);
+    return false;
+  }
+}
+
 /** Never rejects for a mail failure: an over-quota or failing service only logs. */
 export async function sendSubscriptionMail(env: MailEnv, input: { email: string; sourcePath: string; token: string }): Promise<void> {
   const email = normalizeEmail(input?.email);
   const token = typeof input?.token === "string" && /^[0-9a-f]{48}$/.test(input.token) ? input.token : "";
   if (!email || !token || !env.MAIL_FROM) return;
   const from = env.MAIL_FROM;
-  const send = async (kind: string, message: Parameters<MailEnv["EMAIL"]["send"]>[0]) => {
-    try {
-      await env.EMAIL.send(message);
-    } catch (error) {
-      console.warn(`mail-relay: ${kind} mail not sent (${(error as { code?: string })?.code ?? "error"})`);
-    }
-  };
   if (env.MAIL_ADMIN) {
-    await send("admin", {
+    await sendOne(env, "admin", {
       to: env.MAIL_ADMIN,
       from,
       subject: "New SR Insight subscriber",
@@ -41,7 +52,7 @@ export async function sendSubscriptionMail(env: MailEnv, input: { email: string;
   }
   if (env.MAIL_WELCOME === "on" && env.SITE_ORIGIN) {
     const unsubscribeUrl = new URL(`/api/unsubscribe?token=${token}`, env.SITE_ORIGIN).href;
-    await send("welcome", {
+    await sendOne(env, "welcome", {
       to: email,
       from,
       subject: "You are subscribed to SR Insight",
@@ -49,4 +60,28 @@ export async function sendSubscriptionMail(env: MailEnv, input: { email: string;
       headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });
   }
+}
+
+/** Send a contact, risk-screen or Studio enquiry notice to the fixed verified admin inbox. */
+export async function sendLeadMail(
+  env: MailEnv,
+  input: { kind?: string; subject?: string; text?: string; replyTo?: string },
+): Promise<boolean> {
+  if (!env.MAIL_ADMIN || !env.MAIL_FROM) return false;
+  const kind = input.kind === "risk-screen" || input.kind === "studio-enquiry" ? input.kind : "contact";
+  const subject = (input.subject || "New Source Rating form submission")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180) || "New Source Rating form submission";
+  const text = typeof input.text === "string" ? input.text.slice(0, 30_000) : "";
+  if (!text.trim()) return false;
+  const replyTo = normalizeEmail(input.replyTo);
+  return sendOne(env, kind, {
+    to: env.MAIL_ADMIN,
+    from: env.MAIL_FROM,
+    subject,
+    text,
+    ...(replyTo ? { replyTo } : {}),
+  });
 }

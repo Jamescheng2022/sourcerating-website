@@ -4,8 +4,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { onRequest as prodMiddleware } from "../cloudflare/site-prod/functions/_middleware.ts";
+import { onRequest as prodSearchDomain } from "../cloudflare/site-prod/functions/api/domains/search.ts";
+import { onRequest as prodCheckDomain } from "../cloudflare/site-prod/functions/api/domains/check.ts";
+import { sendLeadMail } from "../cloudflare/mail-relay/messages.ts";
 import { handleContact } from "../src/lib/contact-handler.ts";
 import { handleRiskScreen } from "../src/lib/risk-screen-handler.ts";
+import { SqliteD1 } from "./studio/sqlite-d1.mjs";
+import { LOCALE_CODES } from "../src/lib/studio/i18n.ts";
+import { QUOTE_CHOICE_COPY, OTHER_TEMPLATE } from "../src/lib/studio/quote-choice-i18n.ts";
+import { parseV2Hash } from "../src/lib/studio/v2.ts";
+import { FEED_ORDER } from "../src/lib/studio/catalog.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const PROD = "https://www.sourcerating.com";
@@ -207,11 +215,181 @@ test("risk-screen handler validates, falls back to rules, and can use DeepSeek p
   }
 });
 
+test("contact and risk-screen persist to D1 before Cloudflare native mail delivery", async () => {
+  resetLimits();
+  const db = new SqliteD1({ seed: false });
+  db.raw.exec(read("../cloudflare/site-preview/migrations/0001_subscribers.sql"));
+  db.raw.exec(read("../cloudflare/site-preview/migrations/0002_inquiries.sql"));
+
+  let relayPayload = null;
+  let rowAtSend = null;
+  const mailer = {
+    leadReport: async (payload) => {
+      relayPayload = payload;
+      rowAtSend = db.query("SELECT kind, email_status FROM inquiries ORDER BY rowid DESC LIMIT 1")[0] ?? null;
+      return true;
+    },
+  };
+
+  const contact = await handleContact(new Request(`${CANDIDATE}/api/contact`, {
+    method: "POST",
+    headers: { Origin: CANDIDATE, "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.21" },
+    body: JSON.stringify({ name: "Smoke Buyer", email: "smoke@example.com", company: "Smoke Co", message: "Smoke message" }),
+  }), { SUBSCRIBERS_DB: db, MAILER: mailer });
+  assert.equal(contact.status, 200);
+  assert.equal(relayPayload.kind, "contact");
+  assert.match(relayPayload.subject, /Smoke Buyer/);
+  assert.equal(rowAtSend?.kind, "contact");
+  assert.equal(rowAtSend?.email_status, "pending", "row is stored before mail delivery");
+  const contactRow = db.query("SELECT kind, email, email_status, email_provider, payload_json FROM inquiries WHERE kind = 'contact'")[0];
+  assert.equal(contactRow.email, "smoke@example.com");
+  assert.equal(contactRow.email_status, "sent");
+  assert.equal(contactRow.email_provider, "cloudflare");
+  assert.match(contactRow.payload_json, /Smoke message/);
+
+  relayPayload = null;
+  rowAtSend = null;
+  const risk = await handleRiskScreen(new Request(`${CANDIDATE}/api/risk-screen`, {
+    method: "POST",
+    headers: { Origin: CANDIDATE, "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.22" },
+    body: JSON.stringify({
+      name: "Risk Buyer",
+      email: "risk@example.com",
+      supplier: "Example Factory",
+      category: "Structural steel",
+      stage: "Before deposit",
+      concern: "Need to verify factory and certificate traceability before deposit",
+      source: "test",
+    }),
+  }), { SUBSCRIBERS_DB: db, MAILER: mailer });
+  assert.equal(risk.status, 200);
+  const riskBody = await risk.json();
+  assert.equal(riskBody.emailQueued, true);
+  assert.equal(relayPayload.kind, "risk-screen");
+  assert.equal(rowAtSend?.kind, "risk-screen");
+  assert.equal(rowAtSend?.email_status, "pending");
+  const riskRow = db.query("SELECT email_status, email_provider, payload_json FROM inquiries WHERE kind = 'risk-screen'")[0];
+  assert.equal(riskRow.email_status, "sent");
+  assert.equal(riskRow.email_provider, "cloudflare");
+  assert.match(riskRow.payload_json, /"assessment"/);
+
+  const failedDelivery = await handleContact(new Request(`${CANDIDATE}/api/contact`, {
+    method: "POST",
+    headers: { Origin: CANDIDATE, "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.23" },
+    body: JSON.stringify({ name: "Failed Mail", email: "failed@example.com", company: "Smoke Co", message: "Stored despite mail failure" }),
+  }), { SUBSCRIBERS_DB: db, MAILER: { leadReport: async () => false } });
+  assert.equal(failedDelivery.status, 200, "stored lead is acknowledged even when mail fails");
+  const failedRow = db.query("SELECT email_status, email_provider, email_error FROM inquiries WHERE email = 'failed@example.com'")[0];
+  assert.equal(failedRow.email_status, "failed");
+  assert.equal(failedRow.email_provider, "cloudflare");
+  assert.equal(failedRow.email_error, "relay_failed");
+});
+
+test("Cloudflare native mail relay sends only to its fixed verified admin recipient", async () => {
+  const sent = [];
+  const env = {
+    EMAIL: { send: async (message) => sent.push(message) },
+    MAIL_FROM: "contact@newmeda.net",
+    MAIL_ADMIN: "owner@example.test",
+  };
+  const ok = await sendLeadMail(env, {
+    kind: "contact",
+    subject: "Hello\r\nBcc: injected",
+    text: "Lead body",
+    replyTo: "Buyer <buyer@example.test>",
+  });
+  assert.equal(ok, true);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, "owner@example.test");
+  assert.equal(sent[0].from, "contact@newmeda.net");
+  assert.equal(sent[0].replyTo, undefined, "malformed reply-to is ignored");
+  assert.doesNotMatch(sent[0].subject, /[\r\n]/);
+  await sendLeadMail(env, { kind: "risk-screen", subject: "Reply", text: "Lead body", replyTo: "buyer@example.test" });
+  assert.equal(sent[1].replyTo, "buyer@example.test");
+  const noAdmin = await sendLeadMail({ EMAIL: env.EMAIL, MAIL_FROM: env.MAIL_FROM }, { kind: "contact", subject: "No admin", text: "Body" });
+  assert.equal(noAdmin, false);
+  assert.equal(sent.length, 2, "without MAIL_ADMIN nothing is sent");
+  const providerFailed = await sendLeadMail({
+    ...env,
+    EMAIL: { send: async () => { throw Object.assign(new Error("no"), { code: "E_SENDER_DOMAIN_NOT_AVAILABLE" }); } },
+  }, { kind: "contact", subject: "Failure", text: "Body" });
+  assert.equal(providerFailed, false);
+});
+
+test("sr-home-prod domain lookup falls back internally when the Registrar token is absent", async () => {
+  const oldFetch = globalThis.fetch;
+  try {
+    let seen = "";
+    globalThis.fetch = async (url) => {
+      seen = String(url);
+      return Response.json(
+        { configured: true, query: "acme", domains: [] },
+        { status: 200, headers: { "Cache-Control": "public, max-age=300" } },
+      );
+    };
+    const search = await prodSearchDomain({
+      request: new Request(`${CANDIDATE}/api/domains/search?q=acme`),
+      env: { CF_ACCOUNT_ID: "f8c293ca82fcf35e6edb9dedaf3b4f2c" },
+    });
+    assert.equal(search.status, 200);
+    assert.equal(seen, "https://sr-studio-preview.pages.dev/api/domains/search?q=acme");
+    assert.equal(search.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal((await search.json()).configured, true);
+
+    globalThis.fetch = async () => { throw new TypeError("down"); };
+    const degraded = await prodCheckDomain({
+      request: new Request(`${CANDIDATE}/api/domains/check?domains=example.com`),
+      env: {},
+    });
+    assert.equal(degraded.status, 200);
+    assert.deepEqual(await degraded.json(), { configured: false, domains: [] });
+
+    const options = await prodSearchDomain({
+      request: new Request(`${CANDIDATE}/api/domains/search?q=acme`, { method: "OPTIONS" }),
+      env: {},
+    });
+    assert.equal(options.status, 405);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test("quote layout selector has complete 13-locale copy, Other fallback and compatible hashes", () => {
+  assert.deepEqual(Object.keys(QUOTE_CHOICE_COPY).sort(), [...LOCALE_CODES].sort());
+  for (const code of LOCALE_CODES) {
+    const copy = QUOTE_CHOICE_COPY[code];
+    for (const key of ["label", "other", "hint"]) {
+      assert.ok(copy[key].trim().length >= 4, `${code}.${key}`);
+      assert.doesNotMatch(copy[key], /\?|\uFFFD/, `${code}.${key} has no corrupted characters`);
+    }
+  }
+  assert.equal(QUOTE_CHOICE_COPY.en.label, "Preferred layout / industry (optional)");
+  assert.equal(QUOTE_CHOICE_COPY.en.other, "Other industry / Not sure yet");
+  assert.equal(QUOTE_CHOICE_COPY.en.hint, "Works for any B2B industry — pick the closest style or choose Other.");
+  assert.deepEqual(parseV2Hash(`#enquire-${OTHER_TEMPLATE}`, FEED_ORDER), { kind: "enquiry", slug: OTHER_TEMPLATE });
+  assert.deepEqual(parseV2Hash(`#quote-${OTHER_TEMPLATE}`, FEED_ORDER), { kind: "enquiry", slug: OTHER_TEMPLATE, quote: true });
+
+  const enquiry = read("../src/components/studio/v2/V2Enquiry.tsx");
+  const requestForm = read("../src/components/studio/StudioRequestForm.tsx");
+  for (const src of [enquiry, requestForm]) {
+    assert.match(src, /quoteChoice\.label/);
+    assert.match(src, /quoteChoice\.other/);
+    assert.match(src, /quoteChoice\.hint/);
+    assert.match(src, /OTHER_TEMPLATE/);
+  }
+  const nextIntake = read("../src/app/api/studio/intake/route.ts");
+  const stagingWorker = read("../cloudflare/staging/src/index.ts");
+  assert.match(nextIntake, /getTemplate\(clean\(fields\.template, 80\)\) \|\| getTemplate\("engineering-testing"\)/);
+  assert.match(stagingWorker, /getTemplate\(input\.templateSlug \|\| ""\) \|\| getTemplate\("engineering-testing"\)/);
+});
+
 test("the sr-home-prod package contains all site APIs and production bindings without secret values", () => {
   assert.match(read("../cloudflare/site-prod/functions/api/contact.ts"), /handleContact/);
   assert.match(read("../cloudflare/site-prod/functions/api/risk-screen.ts"), /handleRiskScreen/);
   assert.match(read("../cloudflare/site-prod/functions/api/domains/search.ts"), /functions\/api\/domains\/search\.ts/);
   assert.match(read("../cloudflare/site-prod/functions/api/domains/check.ts"), /functions\/api\/domains\/check\.ts/);
+  assert.match(read("../cloudflare/site-prod/functions/api/domains/search.ts"), /proxyDomainLookup/);
+  assert.match(read("../cloudflare/site-prod/functions/api/domains/check.ts"), /proxyDomainLookup/);
   assert.match(read("../cloudflare/site-prod/functions/api/subscribe.ts"), /site-preview\/functions\/api\/subscribe\.ts/);
   assert.match(read("../cloudflare/site-prod/functions/api/unsubscribe.ts"), /site-preview\/functions\/api\/unsubscribe\.ts/);
   assert.match(read("../cloudflare/site-prod/functions/api/studio/_fail.ts"), /status: 503/);
@@ -224,7 +402,16 @@ test("the sr-home-prod package contains all site APIs and production bindings wi
   assert.match(wrangler, /database_name = "sr-home-prod-subscribers"/);
   assert.match(wrangler, /database_id = "7669cb4c-13d0-4b2e-b97c-0732fa91a5a9"/);
   assert.match(wrangler, /SITE_ORIGIN = "https:\/\/www\.sourcerating\.com"/);
+  assert.match(wrangler, /binding = "MAILER"/);
+  assert.match(wrangler, /service = "sr-mail-relay"/);
   assert.doesNotMatch(wrangler, /^\s*(RESEND_API_KEY|DEEPSEEK_API_KEY|CF_REGISTRAR_READ_TOKEN)\s*=/m);
+  assert.match(read("../cloudflare/site-preview/migrations/0002_inquiries.sql"), /CREATE TABLE IF NOT EXISTS inquiries/);
+  const mailRelayConfig = read("../cloudflare/mail-relay/wrangler.toml");
+  assert.match(mailRelayConfig, /allowed_sender_addresses = \["contact@newmeda\.net"\]/);
+  assert.match(mailRelayConfig, /MAIL_FROM = "contact@newmeda\.net"/);
+  const deployProd = read("../scripts/site/deploy-prod.mjs");
+  assert.match(deployProd, /"src\/lib\/inquiry-store\.ts"/);
+  assert.match(deployProd, /"src\/lib\/mail-delivery\.ts"/);
   assert.match(read("../scripts/site/deploy-prod.mjs"), /PROJECT = "sr-home-prod"/);
   assert.match(read("../package.json"), /prod:site:build/);
   assert.match(read("../package.json"), /prod:site:deploy/);

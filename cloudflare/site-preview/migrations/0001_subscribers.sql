@@ -1,4 +1,4 @@
-CREATE TABLE subscribers (
+CREATE TABLE IF NOT EXISTS subscribers (
   email TEXT PRIMARY KEY COLLATE NOCASE,
   source_path TEXT NOT NULL,
   created_at TEXT NOT NULL,
@@ -7,14 +7,14 @@ CREATE TABLE subscribers (
 );
 
 -- Rate limiting. `client` is a salted hash of the address ('*' counts everyone).
-CREATE TABLE subscribe_attempts (
+CREATE TABLE IF NOT EXISTS subscribe_attempts (
   client TEXT NOT NULL,
   hour INTEGER NOT NULL,
   count INTEGER NOT NULL,
   PRIMARY KEY (client, hour)
 );
 
-CREATE TABLE settings (
+CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );

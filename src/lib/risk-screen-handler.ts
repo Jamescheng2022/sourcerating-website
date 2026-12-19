@@ -4,13 +4,12 @@ import {
   isValidEmail,
   readJsonBody,
 } from "./form-guard-core.ts";
+import { saveInquiry, updateInquiry, updateInquiryMailStatus, type InquiryDeliveryEnv } from "./inquiry-store.ts";
+import { deliverLead } from "./mail-delivery.ts";
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions";
 
-export interface RiskEnv {
-  RESEND_API_KEY?: string;
-  CONTACT_TO?: string;
+export interface RiskEnv extends InquiryDeliveryEnv {
   DEEPSEEK_API_KEY?: string;
   DEEPSEEK_MODEL?: string;
 }
@@ -183,11 +182,8 @@ async function getDeepSeekAssessment(input: RiskScreenInput, fallback: RiskAsses
   }
 }
 
-async function sendLeadEmail(input: RiskScreenInput, assessment: RiskAssessment, source: string, env: RiskEnv) {
-  const apiKey = env.RESEND_API_KEY;
-  if (!apiKey) return false;
-
-  const to = env.CONTACT_TO || "contact@sourcerating.com";
+function buildLeadEmail(input: RiskScreenInput, assessment: RiskAssessment, source: string) {
+  const subject = `Risk screen: ${assessment.riskLevel} - ${input.supplier.slice(0, 80)}`;
   const text = [
     "New Source Rating risk screen",
     "",
@@ -223,23 +219,7 @@ async function sendLeadEmail(input: RiskScreenInput, assessment: RiskAssessment,
     "Recommended next step",
     assessment.recommendedNextStep,
   ].join("\n");
-
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "Source Rating Risk Screen <contact@sourcerating.com>",
-      to: [to],
-      reply_to: input.email,
-      subject: `Risk screen: ${assessment.riskLevel} - ${input.supplier.slice(0, 80)}`,
-      text,
-    }),
-  });
-
-  return response.ok;
+  return { subject, text };
 }
 
 export async function handleRiskScreen(request: Request, env: RiskEnv): Promise<Response> {
@@ -299,11 +279,58 @@ export async function handleRiskScreen(request: Request, env: RiskEnv): Promise<
     );
   }
 
+  let inquiryId = "";
+  if (env.SUBSCRIBERS_DB) {
+    const saved = await saveInquiry(env.SUBSCRIBERS_DB, {
+      kind: "risk-screen",
+      name: input.name,
+      email: input.email,
+      company: input.company,
+      subject: `Risk screen: ${input.supplier.slice(0, 80)}`,
+      message: input.concern,
+      payload: { input, assessment: null, source: "pending" },
+      sourcePath: input.landingSource,
+    });
+    if (!saved.ok) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "risk_screen_storage_failed",
+        route: "/api/risk-screen",
+        requestId,
+      }));
+      return Response.json({ error: "Could not save your request. Please try again shortly." }, { status: 503 });
+    }
+    inquiryId = saved.id;
+  }
+
   const fallback = buildRuleAssessment(input);
   const aiAssessment = await getDeepSeekAssessment(input, fallback, env);
   const assessment = aiAssessment || fallback;
   const source = aiAssessment ? "deepseek" : "rules";
-  const emailQueued = await sendLeadEmail(input, assessment, source, env);
+  const mail = buildLeadEmail(input, assessment, source);
+  const delivery = await deliverLead(env, {
+    kind: "risk-screen",
+    subject: mail.subject,
+    text: mail.text,
+    resendFrom: "Source Rating Risk Screen <contact@sourcerating.com>",
+    replyTo: input.email,
+  });
+  const emailQueued = delivery.sent;
+
+  if (inquiryId) {
+    await updateInquiry(env.SUBSCRIBERS_DB!, inquiryId, {
+      subject: mail.subject,
+      message: input.concern,
+      payload: { input, assessment, source, emailQueued },
+    });
+    await updateInquiryMailStatus(
+      env.SUBSCRIBERS_DB!,
+      inquiryId,
+      delivery.sent ? "sent" : delivery.provider === "none" ? "pending" : "failed",
+      delivery.provider,
+      delivery.error || "",
+    );
+  }
 
   const completionLog = JSON.stringify({
     level: emailQueued ? "info" : "warn",
@@ -314,6 +341,8 @@ export async function handleRiskScreen(request: Request, env: RiskEnv): Promise<
     landingSource: input.landingSource,
     riskLevel: assessment.riskLevel,
     emailQueued,
+    stored: Boolean(inquiryId),
+    emailProvider: delivery.provider,
     durationMs: Date.now() - startedAt,
   });
 

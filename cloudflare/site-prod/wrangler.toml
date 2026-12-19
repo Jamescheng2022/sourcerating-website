@@ -16,13 +16,19 @@ CONTACT_TO = "contact@sourcerating.com"
 CF_ACCOUNT_ID = "f8c293ca82fcf35e6edb9dedaf3b4f2c"
 DEEPSEEK_MODEL = "deepseek-v4-flash"
 
-# Secrets are set on the Pages project (never in this file):
-#   RESEND_API_KEY
-#   DEEPSEEK_API_KEY
-#   CF_REGISTRAR_READ_TOKEN
+[[services]]
+binding = "MAILER"
+service = "sr-mail-relay"
+
+# Runtime bindings:
+#   SUBSCRIBERS_DB -> sr-home-prod-subscribers (migrations 0001 + 0002);
+#     inquiries are stored before mail delivery so leads are not lost.
+#   MAILER -> sr-mail-relay Worker, which sends to its verified MAIL_ADMIN
+#     recipient using Cloudflare Email Sending.
 #
-# Optional transactional mail relay after its sending domain and allowlists
-# are onboarded:
-# [[services]]
-# binding = "MAILER"
-# service = "sr-mail-relay"
+# Optional Pages secrets (never in this file):
+#   RESEND_API_KEY (tried first only when present; Cloudflare relay is the
+#     default production path)
+#   DEEPSEEK_API_KEY
+#   CF_REGISTRAR_READ_TOKEN (when absent, /api/domains/* delegates read-only
+#     lookups to sr-studio-preview)

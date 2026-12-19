@@ -1,4 +1,5 @@
 import { onRequestGet } from "../../../../../functions/api/domains/check.ts";
+import { proxyDomainLookup } from "./_fallback.ts";
 
 const STOP_HEADERS = {
   Allow: "GET",
@@ -16,5 +17,6 @@ export const onRequest = ({
   env: { CF_ACCOUNT_ID?: string; CF_REGISTRAR_READ_TOKEN?: string };
 }): Promise<Response> => {
   if (request.method !== "GET") return Promise.resolve(Response.json({ error: "Use GET." }, { status: 405, headers: STOP_HEADERS }));
+  if (!env.CF_REGISTRAR_READ_TOKEN) return proxyDomainLookup(request, "check");
   return onRequestGet({ request, env });
 };

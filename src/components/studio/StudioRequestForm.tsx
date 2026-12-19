@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, FormEvent } from "react";
 import { Send, ShieldCheck } from "lucide-react";
 import { STUDIO_TEMPLATES, getTemplate } from "@/lib/studio/core";
 import { getDict, LOCALES, type LocaleCode } from "@/lib/studio/i18n";
+import { getQuoteChoice, OTHER_TEMPLATE } from "@/lib/studio/quote-choice-i18n";
 import { apiFetch } from "@/lib/studio/api-base";
 
 type FormState = "idle" | "loading" | "success" | "error";
@@ -16,6 +17,7 @@ const DRAFT_KEY = "sr-studio-draft-v1";
 
 export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref }: { locale?: LocaleCode; initialTemplate?: string; privacyHref?: string }) {
   const dict = getDict(locale);
+  const quoteChoice = getQuoteChoice(locale);
   const [state, setState] = useState<FormState>("idle");
   const [message, setMessage] = useState<string>("");
   // Template preselection from URL (?template=…) works in static exports
@@ -25,15 +27,15 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     if (typeof window !== "undefined") {
       try {
         const q = new URLSearchParams(window.location.search).get("template");
-        if (q && getTemplate(q)) return q;
+        if (q && (getTemplate(q) || q === OTHER_TEMPLATE)) return q;
         const raw = window.sessionStorage.getItem(DRAFT_KEY);
         if (raw) {
           const draft = JSON.parse(raw) as { template?: string };
-          if (draft.template && getTemplate(draft.template)) return draft.template;
+          if (draft.template && (getTemplate(draft.template) || draft.template === OTHER_TEMPLATE)) return draft.template;
         }
       } catch { /* ignore */ }
     }
-    return initialTemplate && getTemplate(initialTemplate) ? initialTemplate : "engineering-testing";
+    return initialTemplate && (getTemplate(initialTemplate) || initialTemplate === OTHER_TEMPLATE) ? initialTemplate : OTHER_TEMPLATE;
   });
   const [submissionId] = useState(() => {
     try {
@@ -71,7 +73,7 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     const sync = () => {
       try {
         const q = new URLSearchParams(window.location.search).get("template");
-        if (q && getTemplate(q)) {
+        if (q && (getTemplate(q) || q === OTHER_TEMPLATE)) {
           setTemplate((prev) => (prev === q ? prev : q));
           // Direct DOM sync: hydration can leave the controlled select at the
           // server-rendered default even when state initializer read the URL.
@@ -103,7 +105,8 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
     } catch { /* ignore */ }
   }
   const industryLabel = (slug: string) =>
-    slug === "engineering-testing" ? dict.indEngineering
+    slug === OTHER_TEMPLATE ? quoteChoice.other
+    : slug === "engineering-testing" ? dict.indEngineering
     : slug === "industrial-equipment" ? dict.indEquipment
     : slug === "trading" ? dict.indTrading
     : slug === "construction-steel" ? dict.indConstruction
@@ -173,12 +176,14 @@ export function StudioRequestForm({ locale = "en", initialTemplate, privacyHref 
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
-          <label htmlFor="template" className={labelCls}>{dict.fTemplate} *</label>
-          <select id="template" name="template" required ref={templateSelectRef} value={template} onChange={(e) => updateTemplate(e.target.value)} className={inputCls}>
+          <label htmlFor="template" className={labelCls}>{quoteChoice.label}</label>
+          <select id="template" name="template" ref={templateSelectRef} value={template} onChange={(e) => updateTemplate(e.target.value)} className={inputCls}>
             {STUDIO_TEMPLATES.map((t) => (
               <option key={t.slug} value={t.slug}>{industryLabel(t.slug)}</option>
             ))}
+            <option value={OTHER_TEMPLATE}>{quoteChoice.other}</option>
           </select>
+          <p className="mt-1.5 text-xs leading-relaxed text-gray-500">{quoteChoice.hint}</p>
         </div>
         <div>
           <label htmlFor="language" className={labelCls}>{dict.fLanguage} *</label>

@@ -7,6 +7,7 @@ import type { CartDict } from "@/lib/studio/cart-i18n";
 import type { StyleTag } from "@/lib/studio/catalog";
 import { COMPANY_MAX } from "@/lib/studio/company";
 import type { LocaleCode } from "@/lib/studio/i18n";
+import { getQuoteChoice, OTHER_TEMPLATE } from "@/lib/studio/quote-choice-i18n";
 import { STUDIO_WHATSAPP, WHATSAPP_LABEL, whatsappHref } from "@/lib/studio/contact-channels";
 import { StudioRequestForm } from "../StudioRequestForm";
 import { CartLines } from "./V2Cart";
@@ -55,12 +56,15 @@ export function V2Enquiry({
   manualIntake: boolean;
   onPrivacy: () => void;
 }) {
-  const chosen = cards.find((c) => c.slug === slug) ?? cards[0];
+  const quoteChoice = getQuoteChoice(locale);
+  const chosen = cards.find((c) => c.slug === slug);
+  const selectedSlug = chosen?.slug ?? OTHER_TEMPLATE;
+  const industryEn = chosen?.industryEn ?? "Other industry / Not sure yet";
   const [contact, setContact] = useState("");
   // The mail is read by the Studio inbox, so the industry, the style and every line are English.
   const href = enquiryMailto({
     email,
-    industryEn: chosen.industryEn,
+    industryEn,
     company,
     contact,
     cart: quote ? cart : null,
@@ -85,12 +89,14 @@ export function V2Enquiry({
       )}
 
       <label className="v2-field">
-        <span>{copy.template}</span>
-        <select value={chosen.slug} onChange={(e) => onSlug(e.target.value)} data-enquiry-template="">
+        <span>{quoteChoice.label}</span>
+        <select value={selectedSlug} onChange={(e) => onSlug(e.target.value)} data-enquiry-template="">
           {cards.map((c) => (
             <option key={c.slug} value={c.slug}>{c.title}</option>
           ))}
+          <option value={OTHER_TEMPLATE}>{quoteChoice.other}</option>
         </select>
+        <span className="v2-field-hint">{quoteChoice.hint}</span>
       </label>
 
       {manualIntake && quote && (
@@ -116,7 +122,7 @@ export function V2Enquiry({
       ) : (
         <div className="v2-enq-form">
           <Suspense fallback={null}>
-            <StudioRequestForm locale={locale} initialTemplate={chosen.slug} privacyHref="#privacy" />
+            <StudioRequestForm locale={locale} initialTemplate={selectedSlug} privacyHref="#privacy" />
           </Suspense>
         </div>
       )}

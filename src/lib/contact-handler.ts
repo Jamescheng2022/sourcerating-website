@@ -4,13 +4,10 @@ import {
   isValidEmail,
   readJsonBody,
 } from "./form-guard-core.ts";
+import { saveInquiry, updateInquiryMailStatus, type InquiryDeliveryEnv } from "./inquiry-store.ts";
+import { deliverLead } from "./mail-delivery.ts";
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
-
-export interface ContactEnv {
-  RESEND_API_KEY?: string;
-  CONTACT_TO?: string;
-}
+export type ContactEnv = InquiryDeliveryEnv;
 
 function clean(value: unknown) {
   return typeof value === "string" ? value.trim().slice(0, 4000) : "";
@@ -67,19 +64,7 @@ export async function handleContact(request: Request, env: ContactEnv): Promise<
     return Response.json({ error: "Name, email, and message are required." }, { status: 400 });
   }
 
-  const apiKey = env.RESEND_API_KEY;
-  const to = env.CONTACT_TO || "contact@sourcerating.com";
-  if (!apiKey) {
-    console.error(JSON.stringify({
-      level: "error",
-      event: "lead_delivery_unavailable",
-      route: "/api/contact",
-      requestId,
-      reason: "email_not_configured",
-    }));
-    return Response.json({ error: "Email service is not configured." }, { status: 503 });
-  }
-
+  const subject = `New inquiry from ${name}`;
   const text = [
     "New Source Rating inquiry",
     "",
@@ -97,38 +82,66 @@ export async function handleContact(request: Request, env: ContactEnv): Promise<
     message,
   ].join("\n");
 
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "Source Rating Website <contact@sourcerating.com>",
-      to: [to],
-      reply_to: email,
-      subject: `New inquiry from ${name}`,
-      text,
-    }),
-  });
+  let inquiryId = "";
+  if (env.SUBSCRIBERS_DB) {
+    const saved = await saveInquiry(env.SUBSCRIBERS_DB, {
+      kind: "contact",
+      name,
+      email,
+      company,
+      subject,
+      message,
+      payload: { name, email, company, targetCountry, projectType, materialCategory, supplier, orderStage, drawingStatus, message },
+      sourcePath: "/contact",
+    });
+    if (!saved.ok) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "lead_storage_failed",
+        route: "/api/contact",
+        requestId,
+      }));
+      return Response.json({ error: "Could not save your request. Please try again shortly." }, { status: 503 });
+    }
+    inquiryId = saved.id;
+  }
 
-  if (!response.ok) {
+  const delivery = await deliverLead(env, {
+    kind: "contact",
+    subject,
+    text,
+    resendFrom: "Source Rating Website <contact@sourcerating.com>",
+    replyTo: email,
+  });
+  if (inquiryId) {
+    await updateInquiryMailStatus(
+      env.SUBSCRIBERS_DB!,
+      inquiryId,
+      delivery.sent ? "sent" : delivery.provider === "none" ? "pending" : "failed",
+      delivery.provider,
+      delivery.error || "",
+    );
+  }
+
+  if (!delivery.sent && !inquiryId) {
     console.error(JSON.stringify({
       level: "error",
-      event: "lead_delivery_failed",
+      event: "lead_delivery_unavailable",
       route: "/api/contact",
       requestId,
-      providerStatus: response.status,
-      durationMs: Date.now() - startedAt,
+      reason: delivery.error || "email_not_configured",
     }));
-    return Response.json({ error: "Unable to send message right now." }, { status: 502 });
+    return Response.json({ error: "Email service is not configured." }, { status: 503 });
   }
 
   console.log(JSON.stringify({
     level: "info",
-    event: "lead_delivery_succeeded",
+    event: "lead_processed",
     route: "/api/contact",
     requestId,
+    stored: Boolean(inquiryId),
+    emailSent: delivery.sent,
+    provider: delivery.provider,
     durationMs: Date.now() - startedAt,
   }));
 
