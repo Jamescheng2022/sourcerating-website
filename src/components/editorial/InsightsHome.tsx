@@ -1,12 +1,16 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { ArticleFeed } from "@/components/editorial/ArticleFeed";
+import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { indexableBlogPosts } from "@/data/blog";
-import { toFeedPost } from "@/lib/feed-post";
 import { topics } from "@/lib/topics";
 
+const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 export function InsightsHome() {
-  const latestPosts = indexableBlogPosts.slice(0, 6).map(toFeedPost);
+  const latest = indexableBlogPosts.slice(0, 6);
+  const lead = latest[0];
+  const rest = latest.slice(1);
 
   return (
     <div className="ins-home">
@@ -52,8 +56,40 @@ export function InsightsHome() {
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
-        <ArticleFeed posts={latestPosts} page="1" hideHeading />
+        <div className="ins-wrap ins-front-wrap">
+          <div className="ins-front">
+            {lead ? (
+              <article className="ins-front-lead">
+                <Link href={`/blog/${lead.slug}`} className="ins-front-lead-media" tabIndex={-1} aria-hidden="true">
+                  <Image src={lead.coverImage.src} alt="" loading="lazy" width={lead.coverImage.width} height={lead.coverImage.height} sizes="(max-width: 899px) 100vw, 620px" />
+                </Link>
+                <div className="ins-front-lead-copy">
+                  <span className="ins-kicker">{lead.topic}</span>
+                  <h3><Link href={`/blog/${lead.slug}`}>{lead.title}</Link></h3>
+                  <time className="ins-date" dateTime={lead.date}>{shortDate(lead.date)}</time>
+                </div>
+              </article>
+            ) : null}
+            {rest.length > 0 ? (
+              <div className="ins-front-list">
+                {rest.map((post) => (
+                  <article key={post.slug} className="ins-front-row">
+                    <div className="ins-front-row-meta">
+                      <span className="ins-kicker">{post.topic}</span>
+                      <time className="ins-date" dateTime={post.date}>{shortDate(post.date)}</time>
+                    </div>
+                    <h3><Link href={`/blog/${post.slug}`}>{post.title}</Link></h3>
+                  </article>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
       </section>
+
+      <div className="ins-wrap ins-home-subscribe-in">
+        <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>
+      </div>
     </div>
   );
 }

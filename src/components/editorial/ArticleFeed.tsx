@@ -24,7 +24,7 @@ function card(p: FeedPost, lead = false) {
   );
 }
 
-export function ArticleFeed({ posts, topic = "All", query = "", page, hideHeading = false }: { posts: FeedPost[]; topic?: QueryValue; query?: QueryValue; page?: QueryValue; hideHeading?: boolean }) {
+export function ArticleFeed({ posts, topic = "All", query = "", page }: { posts: FeedPost[]; topic?: QueryValue; query?: QueryValue; page?: QueryValue }) {
   const filter = normalizeArticleFeedParams({ topic, q: query });
   // Search and topics always cover the whole library; pagination only splits the result.
   const matches = posts.filter((p) => p.inFeed !== false).filter((p) =>
@@ -43,7 +43,7 @@ export function ArticleFeed({ posts, topic = "All", query = "", page, hideHeadin
   return (
     <div className="ins-lib">
       <section aria-label="Articles" className="editorial-feed ins-wrap">
-        {!hideHeading && <h1 className="sr-only">{filter.topic === "All" ? "Procurement articles" : filter.topic}</h1>}
+        <h1 className="sr-only">{filter.topic === "All" ? "Procurement articles" : filter.topic}</h1>
         {filter.query && <p className="ins-results">{matches.length} results for “{filter.query}”</p>}
         {lead && card(lead, true)}
         {half.length > 0 && <div className="ins-tier ins-half">{half.map((p) => card(p))}</div>}

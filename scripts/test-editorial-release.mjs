@@ -17,6 +17,7 @@ function load(file) {
   const mod={exports:{}};cache.set(file,mod);
   const requireLocal=id=>{
     if(id==='next/link')return {__esModule:true,default:({children,...props})=>React.createElement('a',props,children)};
+    if(id==='next/image')return {__esModule:true,default:({children,...props})=>React.createElement('img',props,children)};
     if(!id.startsWith('@/'))return nativeRequire(id);
     const base='src/'+id.slice(2);
     return load(base.endsWith('.json')?base:fs.existsSync(base+'.ts')?base+'.ts':base+'.tsx');
@@ -162,6 +163,10 @@ test('home is SR Insight: practical guides lead, with SR Studio as a secondary c
   const html=renderToStaticMarkup(React.createElement(InsightsHome));
   assert.match(html,/class="ins-home"/);
   assert.match(html,/class="ins-home-topics"/);
+  assert.match(html,/class="ins-front"/);
+  assert.match(html,/class="ins-front-lead"/);
+  assert.equal((html.match(/class="ins-front-row"/g)||[]).length,5);
+  assert.match(html,/href="\/blog\/[^"]+"/);
   assert.match(html,/href="\/blog"/);
   assert.match(html,/href="\/contact"/);
   assert.match(html,/href="#newsletter"/);
@@ -169,6 +174,8 @@ test('home is SR Insight: practical guides lead, with SR Studio as a secondary c
   assert.match(html,/href="\/studio\/en\/v2"/);
   assert.match(html,/Practical buyer guides for industrial sourcing, inspection and supplier risk\./);
   assert.doesNotMatch(html,/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/);
+  assert.doesNotMatch(html,/class="editorial-card"|class="ins-filter"|class="editorial-pager"/);
+  assert.doesNotMatch(html,/href="\/risk-screen"/);
 });
 test('Insight masthead carries each channel name once and keeps both destinations',()=>{
   const {InsightHeader}=load('src/components/insight/InsightHeader.tsx');
@@ -178,6 +185,17 @@ test('Insight masthead carries each channel name once and keeps both destination
   assert.equal((text.match(/SR Studio/g)||[]).length,1);
   assert.equal((html.match(/href="\/"/g)||[]).length,1);
   assert.equal((html.match(/href="\/studio\/en\/v2"/g)||[]).length,1);
+  assert.doesNotMatch(html,/href="\/risk-screen"/);
+});
+test('channel chrome is unified while risk screen stays a small footer entry',()=>{
+  const chrome=fs.readFileSync('src/components/insight/InsightChrome.tsx','utf8');
+  assert.match(chrome,/path === "\/studio" \|\| path\.startsWith\("\/studio\/"\) \? children : insight/);
+  const footer=fs.readFileSync('src/components/insight/InsightFooter.tsx','utf8');
+  assert.match(footer,/<Link href="\/risk-screen">Risk screen<\/Link>/);
+  const header=fs.readFileSync('src/components/layout/Header.tsx','utf8');
+  assert.doesNotMatch(header,/SourceRating home|href="\/risk-screen"/);
+  assert.match(header,/aria-label="SR Insight home"/);
+  assert.match(header,/href="\/studio\/en\/v2">SR Studio<\/a>/);
 });
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
   assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');

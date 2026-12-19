@@ -72,23 +72,37 @@ function readOut(rel) {
 
 const indexHtml = readOut("index.html");
 const blogHtml = readOut("blog.html");
+const riskHtml = readOut("risk-screen.html");
 const v2Html = readOut("studio/en/v2.html");
 const sampleHtml = readOut("studio/en/v2/sample/trading.html");
 const robots = readOut("robots.txt");
 const sitemap = readOut("sitemap.xml");
+const indexMain = indexHtml.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
 
 if (!/content="index, follow"/.test(indexHtml)) fail("production / is not indexable");
 if (!indexHtml.includes('class="ins-home"') || !indexHtml.includes('href="/studio/en/v2"')) {
   fail("production / must render the SR Insight home with its SR Studio entry");
 }
-if (!indexHtml.includes('href="#newsletter"') || !indexHtml.includes('href="/contact"')) {
+if (!indexMain.includes('class="ins-front"') || /class="editorial-card"/.test(indexMain)) {
+  fail("production / must use the front-page story layout, not the /blog card library");
+}
+if (!indexMain.includes('href="#newsletter"') || !indexMain.includes('href="/contact"')) {
   fail("production / home is missing its core front-page anchors");
 }
-if (/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/.test(indexHtml)) {
+if (/href="\/risk-screen"/.test(indexMain)) fail("production / main must not promote /risk-screen above the footer");
+if (!indexHtml.includes('href="/risk-screen"')) fail("production footer must keep the small /risk-screen entry");
+if (/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/.test(indexMain)) {
   fail("production / home must stay compact");
 }
-if (!indexHtml.includes('class="ins-top"')) fail("production / must use the SR Insight chrome");
+for (const [route, html] of [["/", indexHtml], ["/blog", blogHtml], ["/risk-screen", riskHtml]]) {
+  if (!html.includes('<header class="ins-top"') || /<header[^>]*class="editorial-header"/.test(html)) {
+    fail(`production ${route} must use the unified SR Insight masthead`);
+  }
+}
 if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
+if (!blogHtml.includes('class="editorial-card"') || !blogHtml.includes("editorial-pager")) {
+  fail("production /blog must remain the paginated article library");
+}
 if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");
 if (!/content="noindex, nofollow"/.test(sampleHtml)) fail("sample pages must remain noindex");
 if (!robots.includes("Allow: /") || /^Disallow:\s*\/\s*$/m.test(robots)) fail("production robots.txt is not production-safe");

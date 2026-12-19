@@ -16,11 +16,12 @@ export function InsightFooter() {
               <span className="ins-logo-name">Insight</span>
             </span>
           </Link>
-          <nav aria-label="SourceRating">
+          <nav aria-label="Site links">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/studio/en/v2">SR Studio</a>
             <Link href="/about">About the author</Link>
             <a href={`mailto:${email}`}>Contact</a>
+            <Link href="/risk-screen">Risk screen</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </nav>

@@ -2,8 +2,8 @@
 import { usePathname } from "next/navigation";
 import "./insight.css";
 
-/** SR Insight (the home page, /blog and its articles) has its own header and footer; every other route keeps the site's chrome. */
+/** Every public route uses the SR Insight masthead; Studio keeps its own chrome and hides the fallback site chrome. */
 export function InsightChrome({ insight, children }: { insight: React.ReactNode; children: React.ReactNode }) {
   const path = usePathname() || "";
-  return path === "/" || path === "/blog" || path.startsWith("/blog/") ? insight : children;
+  return path === "/studio" || path.startsWith("/studio/") ? children : insight;
 }
