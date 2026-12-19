@@ -383,3 +383,16 @@ test("V2-24: SR Studio and SR Insight link to each other, and \"/\" is Studio's 
   assert.match(read("src/components/insight/InsightBar.tsx"), /<a href="\/">/);
   assert.match(read("src/components/studio/LocaleSwitcher.tsx"), /if \(!parts\.length\) return target === "en" \? "\/" : `\/studio\/\$\{target\}\/v2`;/);
 });
+
+test("V2-25: localized industrial headings keep real text in all 13 locales", () => {
+  const block = exp.match(/const INDUSTRIAL_HEADINGS: Record<string, string> = \{([\s\S]*?)\n\};/);
+  assert.ok(block, "INDUSTRIAL_HEADINGS object exists");
+  const entries = Object.fromEntries([...block[1].matchAll(/^\s*(\w+):\s*"([^"]+)",?$/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(entries).sort(), [...LOCALE_CODES].sort());
+  for (const code of LOCALE_CODES) {
+    assert.ok(entries[code].trim().length >= 2, `${code} heading is populated`);
+    assert.doesNotMatch(entries[code], /\?|\uFFFD/, `${code} heading has no corrupted characters`);
+    if (code !== "en") assert.notEqual(entries[code], entries.en, `${code} heading is localized`);
+  }
+  assert.match(exp, /<h1 className="v2-h1">\{INDUSTRIAL_HEADINGS\[locale\] \|\| INDUSTRIAL_HEADINGS\.en\}<\/h1>/);
+});

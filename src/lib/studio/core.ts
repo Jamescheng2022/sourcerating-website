@@ -606,7 +606,7 @@ export interface StudioJob {
 export const PREVIEW_TTL_DAYS = 14;
 export const RETENTION_DAYS = 90;
 
-export function stableJobId(_messageId?: string): string {
+export function stableJobId(): string {
   // Robust unique IDs (dedupe is by Message-ID, not by job ID hash).
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   return `job-${uuid}`;
@@ -627,7 +627,7 @@ export function messageToJob(
   const decision = validateAttachments(msg.attachments);
   const renderModel = buildRenderModel(template, facts);
   return {
-    id: stableJobId(msg.messageId),
+    id: stableJobId(),
     messageId: msg.messageId,
     source: opts.source || "email",
     submitterEmail: msg.from,
