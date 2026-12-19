@@ -90,18 +90,31 @@ const live = await (await get("/build-meta.json")).json();
 if (live.buildSha !== sha) fail(`${URL} serves ${live.buildSha}, expected ${sha}`);
 
 for (const path of ["/", "/blog", "/studio/en/v2", "/studio/en/v2/sample/trading"]) {
-  const res = await get(path);
-  if (res.status !== 200) fail(`${path} returned ${res.status}`);
-  const html = await res.text();
-  if (!/X-Robots-Tag/i.test(res.headers.get("x-robots-tag") || "") || !/noindex/i.test(res.headers.get("x-robots-tag") || "")) {
-    fail(`${path} candidate host must add noindex`);
+  let verified = false;
+  for (let attempt = 0; attempt < 12 && !verified; attempt++) {
+    const res = await get(path);
+    if (res.status !== 200) fail(`${path} returned ${res.status}`);
+    const html = await res.text();
+    const noindex = /noindex/i.test(res.headers.get("x-robots-tag") || "");
+    const htmlOk = path === "/studio/en/v2/sample/trading"
+      ? /content="noindex, nofollow"/.test(html)
+      : /content="index, follow"/.test(html);
+    if (noindex && htmlOk) {
+      verified = true;
+      console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);
+      break;
+    }
+    if (!noindex) await new Promise((resolve) => setTimeout(resolve, 5000));
   }
-  if (path === "/studio/en/v2/sample/trading" && !/content="noindex, nofollow"/.test(html)) fail("sample HTML must stay noindex");
-  if (path !== "/studio/en/v2/sample/trading" && !/content="index, follow"/.test(html)) fail(`${path} production HTML must stay indexable`);
-  console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);
+  if (!verified) fail(`${path} candidate host must add noindex`);
 }
 
-const robots = await (await get("/robots.txt")).text();
+let robots = "";
+for (let attempt = 0; attempt < 12; attempt++) {
+  robots = await (await get("/robots.txt")).text();
+  if (/^Disallow:\s*\/\s*$/m.test(robots)) break;
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+}
 if (!/^Disallow:\s*\/\s*$/m.test(robots)) fail("candidate host robots.txt must disallow crawling");
 
 const subscribeGet = await get("/api/subscribe");
