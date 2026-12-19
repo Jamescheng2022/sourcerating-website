@@ -86,8 +86,24 @@ async function get(path, init = {}) {
   return fail(`${URL}${path}: ${last}`);
 }
 
-const live = await (await get("/build-meta.json")).json();
-if (live.buildSha !== sha) fail(`${URL} serves ${live.buildSha}, expected ${sha}`);
+let live = null;
+for (let attempt = 0; attempt < 12; attempt++) {
+  live = await (await get("/build-meta.json")).json();
+  if (live.buildSha === sha) break;
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+}
+if (live?.buildSha !== sha) fail(`${URL} serves ${live?.buildSha}, expected ${sha}`);
+
+async function waitStatus(path, expected, init = {}) {
+  let last = "";
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const res = await get(path, init);
+    if (res.status === expected) return res;
+    last = `status ${res.status}`;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  return fail(`${URL}${path}: expected ${expected}, got ${last}`);
+}
 
 for (const path of ["/", "/blog", "/studio/en/v2", "/studio/en/v2/sample/trading"]) {
   let verified = false;
@@ -104,7 +120,7 @@ for (const path of ["/", "/blog", "/studio/en/v2", "/studio/en/v2/sample/trading
       console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);
       break;
     }
-    if (!noindex) await new Promise((resolve) => setTimeout(resolve, 5000));
+    await new Promise((resolve) => setTimeout(resolve, 5000));
   }
   if (!verified) fail(`${path} candidate host must add noindex`);
 }
@@ -117,44 +133,38 @@ for (let attempt = 0; attempt < 12; attempt++) {
 }
 if (!/^Disallow:\s*\/\s*$/m.test(robots)) fail("candidate host robots.txt must disallow crawling");
 
-const subscribeGet = await get("/api/subscribe");
-if (subscribeGet.status !== 405) fail(`/api/subscribe GET returned ${subscribeGet.status}, expected 405`);
+const subscribeGet = await waitStatus("/api/subscribe", 405);
 if (!/noindex/i.test(subscribeGet.headers.get("x-robots-tag") || "")) fail("/api/subscribe must carry noindex");
 
-const badSubscribe = await get("/api/subscribe", {
+const badSubscribe = await waitStatus("/api/subscribe", 400, {
   method: "POST",
   headers: { Origin: "https://www.sourcerating.com", "Content-Type": "application/json" },
   body: JSON.stringify({ email: "not-an-email", path: "/blog" }),
 });
-if (badSubscribe.status !== 400) fail(`/api/subscribe invalid email returned ${badSubscribe.status}, expected 400`);
 
 for (const path of ["/api/domains/search?q=acme", "/api/domains/check?domains=example.com"]) {
-  const res = await get(path);
-  if (res.status !== 200) fail(`${path} returned ${res.status}`);
+  const res = await waitStatus(path, 200);
   if (!/noindex/i.test(res.headers.get("x-robots-tag") || "")) fail(`${path} must carry noindex`);
   const body = await res.json();
   if (typeof body.configured !== "boolean" || !Array.isArray(body.domains)) fail(`${path} response contract changed`);
 }
 
-const badContact = await get("/api/contact", {
+await waitStatus("/api/contact", 400, {
   method: "POST",
   headers: { Origin: URL, "Content-Type": "application/json" },
   body: "{}",
 });
-if (badContact.status !== 400) fail(`/api/contact validation returned ${badContact.status}, expected 400`);
 
-const badRisk = await get("/api/risk-screen", {
+await waitStatus("/api/risk-screen", 400, {
   method: "POST",
   headers: { Origin: URL, "Content-Type": "application/json" },
   body: "{}",
 });
-if (badRisk.status !== 400) fail(`/api/risk-screen validation returned ${badRisk.status}, expected 400`);
 
-const studio = await get("/api/studio/intake", {
+await waitStatus("/api/studio/intake", 503, {
   method: "POST",
   headers: { Origin: URL, "Content-Type": "application/json" },
   body: "{}",
 });
-if (studio.status !== 503) fail(`/api/studio/intake returned ${studio.status}, expected fail-closed 503`);
 
 console.log(`deploy-prod: verified ${URL}`);
