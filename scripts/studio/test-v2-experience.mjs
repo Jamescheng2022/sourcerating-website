@@ -393,7 +393,9 @@ test("V2-26: the production V2 entry is indexable with canonical; samples and pr
   assert.match(read("src/app/sitemap.ts"), /`\$\{siteConfig\.url\}\/studio\/\$\{locale\.code\}\/v2`/);
   const sample = read("src/app/studio/[locale]/v2/sample/[...path]/page.tsx");
   assert.match(sample, /robots: \{ index: false, follow: false \}/);
-  assert.match(read("src/lib/studio/seo.ts"), /STUDIO_PREVIEW_BUILD = process\.env\.STUDIO_STATIC_EXPORT === "true"/);
+  const seo = read("src/lib/studio/seo.ts");
+  assert.match(seo, /STUDIO_STATIC_EXPORT === "true"/);
+  assert.match(seo, /SITE_PRODUCTION_EXPORT !== "true"/);
 });
 
 test("V2-25: localized industrial headings keep real text in all 13 locales", () => {

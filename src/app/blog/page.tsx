@@ -4,13 +4,14 @@ import { ArticleFeed } from "@/components/editorial/ArticleFeed";
 import { BlogLibrary, BlogLibraryFromUrl } from "@/components/editorial/BlogLibrary";
 import { InsightToolbar } from "@/components/blog/InsightToolbar";
 import { generatePageMetadata } from "@/lib/metadata";
+import { STUDIO_PREVIEW_BUILD } from "@/lib/studio/seo";
 import { toFeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, normalizeArticleFeedParams, normalizeFeedPage, type FeedSearchParams } from "@/lib/article-feed-params";
 
 type Props = { searchParams: Promise<FeedSearchParams> };
 
 // The static export (Cloudflare Pages) must not touch searchParams on the server.
-const STATIC_EXPORT = process.env.STUDIO_STATIC_EXPORT === "true";
+const STATIC_EXPORT = process.env.STUDIO_STATIC_EXPORT === "true" || process.env.SITE_PRODUCTION_EXPORT === "true";
 const readParams = async (searchParams: Props["searchParams"]): Promise<FeedSearchParams> => (STATIC_EXPORT ? {} : await searchParams);
 
 export async function generateMetadata({ searchParams }: Props) {
@@ -21,7 +22,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const page = library ? normalizeFeedPage(params.page, feedPageCount(blogPosts.length)) : 1;
   return {
     ...generatePageMetadata({title:"SR Insight: procurement articles",description:"Independent reporting and practical perspectives on industrial sourcing, quality, logistics and global procurement.",path:feedHref({ page })}),
-    robots: { index: !STATIC_EXPORT && library, follow: !STATIC_EXPORT },
+    robots: { index: !STUDIO_PREVIEW_BUILD && library, follow: !STUDIO_PREVIEW_BUILD },
   };
 }
 

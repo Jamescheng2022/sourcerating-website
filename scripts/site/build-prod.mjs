@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+// Production static export for the Cloudflare Pages project `sr-home-prod`.
+// This keeps production indexing metadata (index/follow, canonical, sitemap)
+// and deliberately does not apply the preview noindex isolation.
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, "..", "..");
+const exportDir = join(repoRoot, "out");
+const targetDir = join(repoRoot, "cloudflare", "site-prod", "out");
+const metaPath = join(targetDir, "build-meta.json");
+const allowDirty = process.argv.includes("--allow-dirty");
+
+function fail(message) {
+  console.error(`build-prod: ${message}`);
+  process.exit(1);
+}
+
+function git(args) {
+  return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+}
+
+const sha = git(["rev-parse", "HEAD"]).toLowerCase();
+const dirty = git(["status", "--porcelain"]);
+if (dirty && !allowDirty) fail("working tree is dirty; commit the exact source before building (or pass --allow-dirty for a local check)");
+if (dirty) console.warn("build-prod: WARNING - building from a dirty working tree");
+
+for (const path of [exportDir, targetDir]) {
+  const absolute = resolve(path);
+  if (!absolute.startsWith(`${repoRoot}\\`) && !absolute.startsWith(`${repoRoot}/`)) fail(`unsafe output path: ${absolute}`);
+}
+if (existsSync(exportDir)) rmSync(exportDir, { recursive: true, force: true });
+
+const parkFrom = join(repoRoot, "src", "app", "api");
+const parkTo = join(repoRoot, "src", "app", "_api");
+if (!existsSync(parkFrom)) fail("src/app/api is missing");
+if (existsSync(parkTo)) fail("src/app/_api already exists; refusing to move src/app/api");
+renameSync(parkFrom, parkTo);
+
+let status = null;
+try {
+  const env = {
+    ...process.env,
+    STUDIO_STATIC_EXPORT: "true",
+    SITE_PRODUCTION_EXPORT: "true",
+    NODE_ENV: "production",
+    NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1",
+    NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: "1",
+  };
+  delete env.NEXT_PUBLIC_STATIC_PREVIEW;
+  delete env.NEXT_PUBLIC_STUDIO_V2_ONLY;
+  const build = spawnSync("npm", ["exec", "--", "next", "build"], {
+    cwd: repoRoot,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env,
+  });
+  status = build.status;
+} finally {
+  renameSync(parkTo, parkFrom);
+}
+if (status !== 0) fail("next build failed");
+
+function readOut(rel) {
+  const file = join(exportDir, rel);
+  if (!existsSync(file)) fail(`production export is missing ${rel}`);
+  return readFileSync(file, "utf8");
+}
+
+const indexHtml = readOut("index.html");
+const blogHtml = readOut("blog.html");
+const v2Html = readOut("studio/en/v2.html");
+const sampleHtml = readOut("studio/en/v2/sample/trading.html");
+const robots = readOut("robots.txt");
+const sitemap = readOut("sitemap.xml");
+
+if (!/content="index, follow"/.test(indexHtml)) fail("production / is not indexable");
+if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
+if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");
+if (!/content="noindex, nofollow"/.test(sampleHtml)) fail("sample pages must remain noindex");
+if (!robots.includes("Allow: /") || /^Disallow:\s*\/\s*$/m.test(robots)) fail("production robots.txt is not production-safe");
+if (!sitemap.includes("https://www.sourcerating.com/studio/en/v2")) fail("production sitemap is missing the V2 entry");
+if (sitemap.includes("/studio/en/v2/sample/")) fail("production sitemap must not list sample pages");
+if (indexHtml.includes("This preview cannot send forms") || blogHtml.includes("This preview cannot send forms")) fail("preview-only form notice leaked into production");
+if (/_vercel\//.test(indexHtml)) fail("Vercel analytics payload leaked into the Cloudflare export");
+
+if (existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });
+mkdirSync(targetDir, { recursive: true });
+cpSync(exportDir, targetDir, { recursive: true });
+
+// Next on Windows writes route-prefetch files as folders
+// (__next.blog/__PAGE__.txt); flatten them for the static host.
+const flatten = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const full = join(dir, entry.name);
+    if (!entry.name.startsWith("__next.")) {
+      flatten(full);
+      continue;
+    }
+    const move = (from, name) => {
+      for (const child of readdirSync(from, { withFileTypes: true })) {
+        if (child.isDirectory()) move(join(from, child.name), `${name}.${child.name}`);
+        else renameSync(join(from, child.name), join(dir, `${name}.${child.name}`));
+      }
+    };
+    move(full, entry.name);
+    rmSync(full, { recursive: true, force: true });
+  }
+};
+flatten(targetDir);
+
+writeFileSync(join(targetDir, "_redirects"), "/favicon.ico /brand/sr-studio-mark.svg 302\n", "utf8");
+writeFileSync(join(targetDir, "_headers"), `/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  ! Access-Control-Allow-Origin
+`, "utf8");
+
+const meta = {
+  buildSha: sha,
+  builtAt: new Date().toISOString(),
+  node: process.version,
+  dirty: Boolean(dirty),
+  production: true,
+  site: true,
+  subject: git(["show", "-s", "--format=%s", "HEAD"]),
+};
+writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+console.log(`build-prod: wrote ${metaPath}`);
+console.log("build-prod: next step -> npm run prod:site:deploy");

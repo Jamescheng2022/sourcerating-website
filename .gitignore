@@ -9,5 +9,6 @@ next-env.d.ts
 data/studio-jobs/
 cloudflare/staging/out/
 cloudflare/site-preview/out/
+cloudflare/site-prod/out/
 cloudflare/staging/.wrangler/
 **/.wrangler/

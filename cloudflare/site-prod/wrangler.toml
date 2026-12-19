@@ -1,0 +1,28 @@
+# Production Cloudflare Pages project for www.sourcerating.com (DNS is not
+# attached here). dashboard.sourcerating.com remains on Vercel and is untouched.
+name = "sr-home-prod"
+pages_build_output_dir = "out"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "SUBSCRIBERS_DB"
+database_name = "sr-home-prod-subscribers"
+database_id = "7669cb4c-13d0-4b2e-b97c-0732fa91a5a9"
+migrations_dir = "../site-preview/migrations"
+
+[vars]
+SITE_ORIGIN = "https://www.sourcerating.com"
+CONTACT_TO = "contact@sourcerating.com"
+CF_ACCOUNT_ID = "f8c293ca82fcf35e6edb9dedaf3b4f2c"
+DEEPSEEK_MODEL = "deepseek-v4-flash"
+
+# Secrets are set on the Pages project (never in this file):
+#   RESEND_API_KEY
+#   DEEPSEEK_API_KEY
+#   CF_REGISTRAR_READ_TOKEN
+#
+# Optional transactional mail relay after its sending domain and allowlists
+# are onboarded:
+# [[services]]
+# binding = "MAILER"
+# service = "sr-mail-relay"

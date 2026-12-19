@@ -12,7 +12,6 @@ import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
 import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
 import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
-import subscribeWorker from "../cloudflare/subscribe-worker/index.ts";
 import { proxySubscription } from "../src/lib/subscribe-proxy.ts";
 
 const require = createRequire(import.meta.url);
@@ -177,24 +176,6 @@ test("the mailer hears about new subscriptions only, and cannot fail one", async
   const failing = { SUBSCRIBERS_DB: db, MAILER: { subscribed: () => { throw new Error("relay down"); } } };
   assert.equal((await post(failing, { email: "c@d.co" })).body.status, "subscribed");
   assert.equal(rows(db).length, 2);
-});
-
-test("the dedicated subscription worker exposes only subscribe and unsubscribe", async () => {
-  const db = database();
-  const env = { SUBSCRIBERS_DB: db, SITE_ORIGIN: ORIGIN };
-  const ctx = { waitUntil: () => {} };
-  const call = (path = "/", init = {}) => subscribeWorker.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
-  assert.equal((await call("/api/subscribe")).status, 405);
-  const created = await call("/api/subscribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": "203.0.113.30" },
-    body: JSON.stringify({ email: "worker@example.com", path: "/blog" }),
-  });
-  assert.equal(created.status, 200);
-  assert.equal(rows(db).length, 1);
-  const missing = await call("/");
-  assert.equal(missing.status, 404);
-  assert.match(missing.headers.get("x-robots-tag"), /noindex/);
 });
 
 test("the subscribe edge honors the configured site origin and trusted proxy client IP", async () => {

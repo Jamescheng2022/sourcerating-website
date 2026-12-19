@@ -16,6 +16,8 @@ const eslintConfig = [
       "cloudflare/staging/.wrangler/**",
       "cloudflare/site-preview/out/**",
       "cloudflare/site-preview/.wrangler/**",
+      "cloudflare/site-prod/out/**",
+      "cloudflare/site-prod/.wrangler/**",
       "next-env.d.ts",
     ],
   },

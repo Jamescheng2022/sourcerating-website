@@ -1,6 +1,6 @@
 # Source Rating — China Factory Inspection & Industrial Sourcing
 
-Professional service website for [www.sourcerating.com](https://www.sourcerating.com). Built with Next.js 16, Tailwind CSS, and TypeScript. Deployed on Vercel.
+Professional service website for [www.sourcerating.com](https://www.sourcerating.com). Built with Next.js 16, Tailwind CSS, and TypeScript. Production is the Cloudflare Pages project `sr-home-prod`; `dashboard.sourcerating.com` remains on Vercel.
 
 ## Quick Start
 
@@ -10,29 +10,30 @@ npm run dev    # http://localhost:3000
 npm run build  # Production build
 ```
 
-## Deploy to Vercel
+## Deploy production (Cloudflare Pages)
 
-1. **Push to GitHub** (see below)
-2. Go to [vercel.com/new](https://vercel.com/new) → Import your repo
-3. Vercel auto-detects Next.js — no configuration needed
-4. Add custom domain: `www.sourcerating.com`
-5. Done! Auto-deploys on every push
+1. Build the production static export: `npm run prod:site:build`
+2. Store the production Pages secrets on `sr-home-prod` (`RESEND_API_KEY`, `DEEPSEEK_API_KEY`, `CF_REGISTRAR_READ_TOKEN` as available)
+3. Deploy: `npm run prod:site:deploy`
+4. Attach `www.sourcerating.com` / `sourcerating.com` only after the candidate at `https://sr-home-prod.pages.dev` passes smoke checks
+5. `dashboard.sourcerating.com` stays on Vercel and is never changed by this deploy
 
 ## Production environment
 
-Configure these variables in Vercel before accepting live inquiries:
+Production runtime bindings for `sr-home-prod`:
 
 - `RESEND_API_KEY` — sends contact and risk-screen leads.
 - `CONTACT_TO` — destination mailbox; defaults to `contact@sourcerating.com`.
 - `DEEPSEEK_API_KEY` — optional AI assessment for the free risk screen. The rules-based screen remains available without it.
 - `DEEPSEEK_MODEL` — optional model override.
-- `NEXT_PUBLIC_GA_MEASUREMENT_ID` (or legacy `NEXT_PUBLIC_GA_ID`) — optional Google Analytics property. Vercel Web Analytics and Speed Insights are included independently.
-- `NEXT_PUBLIC_SUBSCRIBE_ENABLED=1` — shows the newsletter form in the Vercel production build. Do **not** use `NEXT_PUBLIC_STATIC_PREVIEW=1` in production.
-- `SUBSCRIBE_UPSTREAM` — origin of the dedicated Cloudflare subscription Worker (`cloudflare/subscribe-worker`), e.g. `https://sr-home-subscribe.<account>.workers.dev`.
-- `SUBSCRIBE_PROXY_SECRET` — server-only shared secret matching `EDGE_PROXY_SECRET` on that Worker; used for trusted client-IP forwarding and per-visitor rate limits.
-- `CF_ACCOUNT_ID` and `CF_REGISTRAR_READ_TOKEN` — optional read-only Cloudflare Registrar credentials for `/api/domains/search` and `/api/domains/check`. Without them the endpoints answer `configured: false` and the UI falls back to a typed web address.
+- `CF_ACCOUNT_ID` and `CF_REGISTRAR_READ_TOKEN` — read-only Cloudflare Registrar credentials for `/api/domains/search` and `/api/domains/check`; without them the endpoints answer `configured: false` and the UI falls back to a typed web address.
+- `SUBSCRIBERS_DB` — D1 binding to `sr-home-prod-subscribers` (migration: `cloudflare/site-preview/migrations/0001_subscribers.sql`).
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` (or legacy `NEXT_PUBLIC_GA_ID`) — optional build-time Google Analytics ID.
+- `prod:site:build` sets `NEXT_PUBLIC_SUBSCRIBE_ENABLED=1` and `NEXT_PUBLIC_STUDIO_MANUAL_INTAKE=1`; production must **never** set `NEXT_PUBLIC_STATIC_PREVIEW=1`.
 
-The Vercel site keeps `/api/contact`, `/api/risk-screen`, `/api/studio/*`, `/api/domains/*`, `/api/subscribe` and `/api/unsubscribe` on the same origin; `/api/subscribe` and `/api/unsubscribe` proxy to the dedicated Cloudflare Worker and its production D1 (`cloudflare/site-preview/migrations/0001_subscribers.sql`). DNS and the existing `dashboard.sourcerating.com` are not changed by this setup.
+Cloudflare Pages Functions provide `/api/contact`, `/api/risk-screen`, `/api/domains/search`, `/api/domains/check`, `/api/subscribe`, `/api/unsubscribe` and the video byte-range route. `/api/studio/*` is fail-closed because public Studio enquiries use email. The same static export is host-aware: `*.pages.dev` is `noindex` with `Disallow: /`, while `www.sourcerating.com` / `sourcerating.com` keep `index, follow` and production canonicals. Filtered `/blog?q=` / `?topic=` responses carry `X-Robots-Tag: noindex, follow`; sample pages stay `noindex`.
+
+For non-Cloudflare previews, the Next `/api/subscribe` route can still proxy to a configured `SUBSCRIBE_UPSTREAM` with `SUBSCRIBE_PROXY_SECRET`; production Cloudflare does not use that proxy or the retired `cloudflare/subscribe-worker` folder.
 
 All public forms apply same-origin checks, payload limits, honeypots, throttling, and structured logs without lead PII. After changing form or email configuration, verify the full browser → API → mailbox path with a clearly marked internal test.
 
