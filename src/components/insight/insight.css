@@ -71,6 +71,10 @@
 .ins-lib .editorial-card h2 a:focus-visible{outline:0}
 .editorial-card h2 a:focus-visible::after{outline:2px solid var(--ins-blue);outline-offset:-3px}
 .ins-date{font-size:13px;color:var(--ins-mute)}
+.ins-tender-meta{display:block;min-width:0;font-size:12px;line-height:1.45;color:var(--ins-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins-tender-meta .ins-tender-status{font-weight:700;color:var(--ins-fg)}
+.ins-tender-meta[data-tender-status="open"] .ins-tender-status{color:var(--ins-blue)}
+.ins-tender-meta[data-tender-status="closed"] .ins-tender-status,.ins-tender-meta[data-tender-status="archived"] .ins-tender-status{color:var(--ins-mute)}
 .editorial-card[data-lead]{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,9fr);margin-bottom:20px}
 .editorial-card[data-lead] .ins-shot{aspect-ratio:16/10;height:100%}
 .editorial-card[data-lead] .ins-text{justify-content:center;gap:14px;padding:32px 36px}

@@ -1,5 +1,7 @@
 import { hdgInspectionPost } from "@/content/blog/hot-dip-galvanized-steel-china-astm-a123-inspection";
 
+import type { TenderMeta } from "@/lib/tenders";
+
 export type BlogPostBlock =
   | { type: "heading"; text: string }
   | { type: "paragraph"; text: string }
@@ -14,6 +16,7 @@ export interface BlogPostInsightOverrides {
   tier?: "A" | "B" | "C";
   kind?: "guide" | "news" | "tender";
   archived?: boolean;
+  tender?: TenderMeta;
   format?: "buyer-guide" | "field-note" | "checklist" | "playbook" | "case-note";
   author?: string;
   cta?: {
@@ -33,6 +36,7 @@ export interface BlogPost {
   seoTitle?: string;
   layout?: "editorial" | "guide";
   insights?: BlogPostInsightOverrides;
+  tender?: TenderMeta;
   excerpt: string;
   date: string;
   dateModified?: string;

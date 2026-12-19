@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import type { FeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
+import { tenderStatusLabel, tenderStatusRank } from "@/lib/tenders";
 import { TENDERS_TOPIC } from "@/lib/topics";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -9,6 +10,10 @@ const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateSt
 // Picture, topic, title, date: no summaries in the library. A plain function, not a component,
 // so the <article> elements are part of the feed's own tree.
 function card(p: FeedPost, lead = false) {
+  const tender = p.kind === "tender" ? p.tender : undefined;
+  const tenderLine = tender
+    ? `${tender.country} · ${tender.status === "open" ? "Closes" : "Deadline"} ${shortDate(tender.deadline)} · ${tenderStatusLabel(tender.status)}`
+    : undefined;
   return (
     <article className="editorial-card" key={p.slug} data-lead={lead || undefined}>
       {p.coverImage && (
@@ -19,7 +24,17 @@ function card(p: FeedPost, lead = false) {
       <div className="ins-text">
         <span className="ins-kicker">{p.topic}</span>
         <h2><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
-        <time className="ins-date" dateTime={p.date}>{shortDate(p.date)}</time>
+        {tender ? (
+          <p className="ins-tender-meta" data-tender-status={tender.status} title={tenderLine}>
+            <span>{tender.country}</span>
+            <span aria-hidden="true"> · </span>
+            <time dateTime={tender.deadline}>{tender.status === "open" ? "Closes" : "Deadline"} {shortDate(tender.deadline)}</time>
+            <span aria-hidden="true"> · </span>
+            <span className="ins-tender-status">{tenderStatusLabel(tender.status)}</span>
+          </p>
+        ) : (
+          <time className="ins-date" dateTime={p.date}>{shortDate(p.date)}</time>
+        )}
       </div>
     </article>
   );
@@ -45,9 +60,17 @@ export function ArticleFeed({
   const filter = normalizeArticleFeedParams({ topic, q: query });
   // Search and topics always cover the whole library; pagination only splits the result.
   const tenders = filter.topic === TENDERS_TOPIC;
-  const matches = posts.filter((p) => p.inFeed !== false).filter((p) =>
-    (filter.topic === "All" || (tenders ? p.kind === "tender" : p.topic === filter.topic)) &&
-    `${p.title} ${p.excerpt} ${p.topic}`.toLowerCase().includes(filter.query.toLowerCase()));
+  const matches = posts
+    .filter((p) => (tenders ? p.kind === "tender" : p.inFeed !== false))
+    .filter((p) =>
+      (filter.topic === "All" || tenders || p.topic === filter.topic) &&
+      `${p.title} ${p.excerpt} ${p.topic}`.toLowerCase().includes(filter.query.toLowerCase()));
+  if (tenders) {
+    matches.sort((a, b) => {
+      const rank = tenderStatusRank(a.tender?.status) - tenderStatusRank(b.tender?.status);
+      return rank || b.date.localeCompare(a.date) || a.title.localeCompare(b.title);
+    });
+  }
   const pages = feedPageCount(matches.length);
   const current = normalizeFeedPage(page, pages);
   const shown = feedPageSlice(matches, current);

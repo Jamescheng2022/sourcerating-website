@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -69,6 +70,7 @@ const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/i
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
+const { tenderDedupPreimage, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
 const sitemap = load("src/app/sitemap.ts").default;
 const { feedPageCount } = load("src/lib/article-feed-params.ts");
@@ -128,6 +130,38 @@ test("every article has the unified Insights schema, normalized body and usable 
     assert.equal(post.category, post.topic);
     assert.ok(["guide", "news", "tender"].includes(post.kind), `${post.slug}: kind`);
     assert.equal(typeof post.archived, "boolean", `${post.slug}: archived flag`);
+    if (post.kind === "tender") {
+      assert.ok(post.tender, `${post.slug}: tender metadata`);
+      assert.deepEqual(
+        JSON.parse(JSON.stringify(validateTenderMeta(post.tender))),
+        JSON.parse(JSON.stringify(post.tender)),
+        `${post.slug}: normalized tender metadata`,
+      );
+      assert.equal(post.tender.title, post.title, `${post.slug}: tender title`);
+      assert.equal(post.tender.publish_date, post.date, `${post.slug}: tender publish date`);
+      assert.equal(
+        createHash("sha256").update(tenderDedupPreimage(post.tender)).digest("hex"),
+        post.tender.dedup_hash,
+        `${post.slug}: deterministic dedup hash`,
+      );
+      if (post.tender.status === "open") {
+        assert.notEqual(post.tier, "C");
+        assert.equal(post.archived, false);
+        assert.equal(post.indexable, true);
+        assert.equal(post.inFeed, true);
+        assert.equal(post.inSitemap, true);
+        assert.ok(post.cta);
+      } else {
+        assert.equal(post.tier, "C");
+        assert.equal(post.archived, true);
+        assert.equal(post.indexable, false);
+        assert.equal(post.inFeed, false);
+        assert.equal(post.inSitemap, false);
+        assert.equal(post.cta, undefined);
+      }
+    } else {
+      assert.equal(post.tender, undefined, `${post.slug}: tender metadata requires tender kind`);
+    }
     assert.equal(post.canonicalPath, `/blog/${post.slug}`);
     assert.match(post.dateModified, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(post.readTime, /^[1-9]\d* min read$/);
@@ -186,6 +220,35 @@ test("the Tenders filter maps to tender articles and shows a clear empty state",
   const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: [tender], topic: "Tenders" }));
   assert.equal((html.match(/class="editorial-card"/g) || []).length, 1);
   assert.match(html, /Tender Filter Check/);
+});
+
+test("static Tenders samples sort open first, show one-line meta and keep closed/archived demoted", async () => {
+  const tenders = blogPosts.filter((post) => post.kind === "tender");
+  assert.ok(tenders.length >= 3, "static tender samples exist");
+  const open = tenders.filter((post) => post.tender.status === "open");
+  const demoted = tenders.filter((post) => post.tender.status !== "open");
+  assert.ok(open.length >= 1 && demoted.length >= 2);
+  for (const post of open) assert.equal(post.tier, "B");
+  for (const post of demoted) assert.equal(post.tier, "C");
+
+  const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders" }));
+  assert.equal((html.match(/class="ins-tender-meta"/g) || []).length, tenders.length);
+  assert.match(html, /Netherlands/);
+  assert.match(html, /Closes Feb 28, 2027/);
+  assert.match(html, /Open/);
+  assert.match(html, /Poland/);
+  assert.match(html, /Closed/);
+  assert.match(html, /Archived/);
+  const statuses = [...html.matchAll(/data-tender-status="(open|closed|archived)"/g)].map((match) => match[1]);
+  assert.deepEqual(statuses, [...statuses].sort((a, b) => tenderStatusRank(a) - tenderStatusRank(b)));
+
+  for (const post of tenders) {
+    const metadata = await articlePage.generateMetadata({ params: Promise.resolve({ slug: post.slug }) });
+    assert.equal(metadata.robots.index, post.tender.status === "open", `${post.slug}: tender indexability`);
+  }
+  const sitemapUrls = new Set(sitemap().map((entry) => entry.url));
+  assert.ok(sitemapUrls.has(`https://www.sourcerating.com/blog/${open[0].slug}`));
+  for (const post of demoted) assert.ok(!sitemapUrls.has(`https://www.sourcerating.com/blog/${post.slug}`));
 });
 
 test("C-tier pages are noindex 200-ready while A/B pages stay indexable with preserved canonicals", async () => {
@@ -341,13 +404,39 @@ test("incremental migration preserves baseline overrides and supports new defaul
   assert.equal(newsEntry.kind, "news");
   assert.equal(newsEntry.archived, undefined);
 
-  const archivedTender = buildBlueprint([...rawPosts, synthetic], {
-    [synthetic.slug]: { topic: "Packaging & Logistics", tier: "B", kind: "tender", archived: true },
+  const tenderMeta = {
+    tender_id: "SR-TND-2027-099",
+    source: "SR Insight local static sample",
+    title: synthetic.title,
+    buyer: "Sample Test Buyer",
+    country: "Thailand",
+    category: "Packaging",
+    publish_date: "2026-12-17",
+    deadline: "2027-01-15",
+    status: "open",
+    source_url: `https://www.sourcerating.com/blog/${synthetic.slug}`,
+    dedup_hash: "a".repeat(64),
+  };
+  const openTender = buildBlueprint([...rawPosts, synthetic], {
+    [synthetic.slug]: { topic: "Packaging & Logistics", tier: "B", kind: "tender", tender: tenderMeta },
   });
-  const archivedTenderEntry = archivedTender.articles.find((article) => article.slug === synthetic.slug);
-  assert.equal(archivedTenderEntry.kind, "tender");
-  assert.equal(archivedTenderEntry.archived, true);
-  assert.equal(archivedTenderEntry.cta, null);
+  const openTenderEntry = openTender.articles.find((article) => article.slug === synthetic.slug);
+  assert.equal(openTenderEntry.kind, "tender");
+  assert.equal(openTenderEntry.tier, "B");
+  assert.equal(openTenderEntry.indexable, true);
+  assert.equal(openTenderEntry.cta.type, "inspection");
+
+  const closedTender = buildBlueprint([...rawPosts, synthetic], {
+    [synthetic.slug]: { topic: "Packaging & Logistics", tier: "B", kind: "tender", tender: { ...tenderMeta, status: "closed" } },
+  });
+  const closedTenderEntry = closedTender.articles.find((article) => article.slug === synthetic.slug);
+  assert.equal(closedTenderEntry.kind, "tender");
+  assert.equal(closedTenderEntry.tier, "C");
+  assert.equal(closedTenderEntry.archived, true);
+  assert.equal(closedTenderEntry.indexable, false);
+  assert.equal(closedTenderEntry.inFeed, false);
+  assert.equal(closedTenderEntry.inSitemap, false);
+  assert.equal(closedTenderEntry.cta, null);
 
   const hidden = buildBlueprint([...rawPosts, synthetic], {
     [synthetic.slug]: { tier: "C" },

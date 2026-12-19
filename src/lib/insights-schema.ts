@@ -1,5 +1,6 @@
 import rawBlueprint from "@/content/blog/insights-phase1.json";
 import type { BlogPost as RawBlogPost, BlogPostBlock } from "@/content/blog/legacy-posts";
+import { validateTenderMeta, type TenderMeta } from "@/lib/tenders";
 
 export const INSIGHT_TOPICS = [
   "Supplier & Factory",
@@ -63,6 +64,7 @@ export interface InsightPost extends Omit<RawBlogPost, "category" | "date" | "da
   photoSections: [];
   sections: [];
   cta?: InsightCta;
+  tender?: TenderMeta;
 }
 
 interface BlueprintArticle {
@@ -85,6 +87,7 @@ interface BlueprintArticle {
   inSitemap: boolean;
   mobileCover: { src: string; width: number; height: number };
   cta: InsightCta | null;
+  tender?: TenderMeta;
 }
 
 interface BlueprintFile {
@@ -141,6 +144,31 @@ export function applyInsightsSchema(post: RawBlogPost): InsightPost {
   const kind = article.kind ?? post.insights?.kind ?? "guide";
   if (!INSIGHT_KINDS.includes(kind)) throw new Error(`insights-schema: invalid kind for ${post.slug}`);
   const archived = article.archived === true || post.insights?.archived === true;
+  const tenderSource = article.tender ?? post.tender ?? post.insights?.tender;
+  let tender: TenderMeta | undefined;
+  if (kind === "tender") {
+    if (!tenderSource) throw new Error(`insights-schema: tender ${post.slug} has no tender metadata`);
+    try {
+      tender = validateTenderMeta(tenderSource);
+    } catch (error) {
+      throw new Error(`insights-schema: ${post.slug}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (tender.title !== post.title) throw new Error(`insights-schema: tender title mismatch for ${post.slug}`);
+    if (tender.publish_date !== article.date) throw new Error(`insights-schema: tender publish_date mismatch for ${post.slug}`);
+    if (tender.status === "open") {
+      if (article.tier === "C" || !article.indexable || !article.inFeed || !article.inSitemap || !article.cta) {
+        throw new Error(`insights-schema: open tender ${post.slug} must be indexable with a CTA`);
+      }
+      if (archived) throw new Error(`insights-schema: open tender ${post.slug} cannot be archived`);
+    } else {
+      if (article.tier !== "C" || article.indexable || article.inFeed || article.inSitemap || article.cta) {
+        throw new Error(`insights-schema: closed/archived tender ${post.slug} must be noindex and unlisted`);
+      }
+      if (!archived) throw new Error(`insights-schema: closed/archived tender ${post.slug} must be marked archived`);
+    }
+  } else if (tenderSource) {
+    throw new Error(`insights-schema: ${post.slug} has tender metadata without kind "tender"`);
+  }
   if (article.tier === "C" && (article.indexable || article.inFeed || article.inSitemap || article.cta)) {
     throw new Error(`insights-schema: C-tier ${post.slug} must be noindex and unlisted`);
   }
@@ -183,5 +211,6 @@ export function applyInsightsSchema(post: RawBlogPost): InsightPost {
     photoSections: [],
     sections: [],
     ...(article.cta ? { cta: article.cta } : {}),
+    ...(tender ? { tender } : {}),
   };
 }

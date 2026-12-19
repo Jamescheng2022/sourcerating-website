@@ -160,6 +160,34 @@ for (const article of insights.articles) {
   if (!expectedTopics.includes(article.topic)) fail(`${article.slug} has an invalid Insights topic: ${article.topic}`);
   if (!["A", "B", "C"].includes(article.tier)) fail(`${article.slug} has an invalid Insights tier`);
   if (!["guide", "news", "tender"].includes(article.kind ?? "guide")) fail(`${article.slug} has an invalid Insights kind`);
+  if (article.kind === "tender") {
+    const tender = article.tender;
+    if (
+      !tender ||
+      !/^[A-Z0-9][A-Z0-9_-]{3,63}$/.test(tender.tender_id ?? "") ||
+      !tender.source || !tender.title || !tender.buyer || !tender.country || !tender.category ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(tender.publish_date ?? "") ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(tender.deadline ?? "") ||
+      tender.deadline < tender.publish_date ||
+      !/^https:\/\//.test(tender.source_url ?? "") ||
+      !/^[a-f0-9]{64}$/i.test(tender.dedup_hash ?? "")
+    ) {
+      fail(`${article.slug} has incomplete Tender metadata`);
+    }
+    if (tender.status === "open") {
+      if (article.tier === "C" || article.archived || !article.indexable || !article.inFeed || !article.inSitemap || !article.cta) {
+        fail(`${article.slug} open tender must be indexable and promoted`);
+      }
+    } else if (tender.status === "closed" || tender.status === "archived") {
+      if (article.tier !== "C" || !article.archived || article.indexable || article.inFeed || article.inSitemap || article.cta) {
+        fail(`${article.slug} closed/archived tender must be noindex and demoted`);
+      }
+    } else {
+      fail(`${article.slug} has an invalid Tender status: ${tender.status}`);
+    }
+  } else if (article.tender) {
+    fail(`${article.slug} has Tender metadata without kind "tender"`);
+  }
   if (!article.mobileCover?.src || article.canonicalPath !== `/blog/${article.slug}`) {
     fail(`${article.slug} is missing its canonical path or mobile cover fallback`);
   }
@@ -220,6 +248,29 @@ if (
   /data-insight-slot="(inline|aside|footer)"/.test(insightCHtml)
 ) {
   fail(`${sampleInsightC.slug} must stay noindex without promotional slots`);
+}
+const sampleOpenTender = insights.articles.find((article) => article.kind === "tender" && article.tender?.status === "open");
+const sampleDemotedTender = insights.articles.find((article) => article.kind === "tender" && article.tender?.status !== "open");
+if (!sampleOpenTender || !sampleDemotedTender) fail("Insights Tenders samples are missing");
+const openTenderHtml = readOut(`blog/${sampleOpenTender.slug}.html`);
+const demotedTenderHtml = readOut(`blog/${sampleDemotedTender.slug}.html`);
+const openTenderSlots = [...openTenderHtml.matchAll(/data-insight-slot="(inline|aside|footer)"/g)].map((match) => match[1]);
+if (
+  !/content="index, follow"/.test(openTenderHtml) ||
+  !openTenderHtml.includes('data-insight-kind="tender"') ||
+  !openTenderHtml.includes("data-insight-cta=") ||
+  openTenderSlots.includes("inline") ||
+  !openTenderSlots.includes("aside") ||
+  !openTenderSlots.includes("footer")
+) {
+  fail(`${sampleOpenTender.slug} open tender must be indexable with Tender soft-routing slots`);
+}
+if (
+  !/content="noindex, follow"/.test(demotedTenderHtml) ||
+  demotedTenderHtml.includes("data-insight-cta=") ||
+  /data-insight-slot="(inline|aside|footer)"/.test(demotedTenderHtml)
+) {
+  fail(`${sampleDemotedTender.slug} closed/archived tender must stay noindex without slots`);
 }
 
 if (existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });

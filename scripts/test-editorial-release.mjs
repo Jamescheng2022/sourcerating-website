@@ -201,6 +201,13 @@ test('Tenders filter maps to tender articles and renders a safe empty state',()=
   const tenderHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:[tender],topic:'Tenders'}));
   assert.equal((tenderHtml.match(/class="editorial-card"/g)||[]).length,1);
   assert.match(tenderHtml,/Tender Notice Check/);
+  const samples=blogPosts.filter((post)=>post.kind==='tender');
+  const samplesHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,topic:'Tenders'}));
+  assert.ok(samples.length>=3);
+  assert.equal((samplesHtml.match(/class="ins-tender-meta"/g)||[]).length,samples.length);
+  assert.match(samplesHtml,/Closes Feb 28, 2027/);
+  assert.match(samplesHtml,/Closed/);
+  assert.match(samplesHtml,/Archived/);
 });
 test('Insight masthead carries each channel name once and keeps both destinations',()=>{
   const {InsightHeader}=load('src/components/insight/InsightHeader.tsx');

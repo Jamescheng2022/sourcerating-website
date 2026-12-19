@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { InsightToolbar } from "@/components/blog/InsightToolbar";
 import { ArticleFeed } from "@/components/editorial/ArticleFeed";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
-import { indexableBlogPosts } from "@/data/blog";
+import { feedLibraryPosts } from "@/data/blog";
 import { toFeedPost } from "@/lib/feed-post";
 
 export function InsightsHome({
@@ -14,7 +14,7 @@ export function InsightsHome({
   query?: string;
   page?: string | string[];
 } = {}) {
-  const posts = indexableBlogPosts.map(toFeedPost);
+  const posts = feedLibraryPosts.map(toFeedPost);
 
   return (
     <div className="ins-home">

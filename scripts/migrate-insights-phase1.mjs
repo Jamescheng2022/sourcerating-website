@@ -19,6 +19,19 @@ import ts from "typescript";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "src/content/blog/insights-phase1.json");
 
+function loadTendersModule() {
+  const source = fs.readFileSync(path.join(ROOT, "src/lib/tenders.ts"), "utf8");
+  const output = ts.transpileModule(source, {
+    fileName: "src/lib/tenders.ts",
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const mod = { exports: {} };
+  vm.runInNewContext(output, { module: mod, exports: mod.exports }, { filename: "src/lib/tenders.ts", timeout: 5000 });
+  return mod.exports;
+}
+
+const { validateTenderMeta } = loadTendersModule();
+
 export const INSIGHT_TOPICS = [
   "Supplier & Factory",
   "Production & Products",
@@ -485,6 +498,24 @@ function archivedFor(post, override = {}) {
   return archived;
 }
 
+function tenderFor(post, kind, override = {}, date) {
+  const raw = post.tender ?? override.tender;
+  if (kind !== "tender") {
+    if (raw !== undefined) fail(`${post.slug}: tender metadata requires kind "tender"`);
+    return null;
+  }
+  if (!raw) fail(`${post.slug}: tender kind requires tender metadata`);
+  let tender;
+  try {
+    tender = JSON.parse(JSON.stringify(validateTenderMeta(raw)));
+  } catch (error) {
+    fail(`${post.slug}: ${error.message}`);
+  }
+  if (tender.title !== post.title) fail(`${post.slug}: tender title must match post title`);
+  if (tender.publish_date !== date) fail(`${post.slug}: tender publish_date must match post date`);
+  return tender;
+}
+
 function authorFor(post, override = {}) {
   if (BASELINE_SLUGS.has(post.slug)) return "James Cheng";
   const author = override.author ?? "James Cheng";
@@ -539,7 +570,6 @@ export function buildBlueprint(posts, overrides = loadOverrides()) {
       : override.topic !== undefined
         ? validateTopic(override.topic, post.slug)
         : inferTopic(post);
-    const tier = tierFor(post, override);
     const cover = post.coverImage;
     if (!cover?.src || !Number.isFinite(cover.width) || !Number.isFinite(cover.height)) {
       fail(`${post.slug}: coverImage is required`);
@@ -554,14 +584,22 @@ export function buildBlueprint(posts, overrides = loadOverrides()) {
     const readTime = `${Math.max(1, Math.ceil(words / 220))} min read`;
     const date = normalizeDate(post.date, post.slug);
     const dateModified = normalizeDate(post.dateModified ?? post.date, post.slug);
-    const isIndexable = tier !== "C";
     const kind = kindFor(post, isBaseline ? {} : override);
-    const archived = archivedFor(post, isBaseline ? {} : override);
+    const requestedTier = tierFor(post, override);
+    const tender = tenderFor(post, kind, isBaseline ? {} : override, date);
+    const explicitArchived = archivedFor(post, isBaseline ? {} : override);
+    if (tender?.status === "open" && (requestedTier === "C" || explicitArchived)) {
+      fail(`${post.slug}: open tender must not be tier C or archived`);
+    }
+    const archived = explicitArchived || (tender ? tender.status !== "open" : false);
+    const tier = tender && tender.status !== "open" ? "C" : requestedTier;
+    const isIndexable = tier !== "C";
     return {
       slug: post.slug,
       topic,
       ...(kind !== "guide" ? { kind } : {}),
       ...(archived ? { archived: true } : {}),
+      ...(tender ? { tender } : {}),
       format: formatFor(post, isBaseline ? {} : override),
       tier,
       originalCategory: post.category,

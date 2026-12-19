@@ -204,6 +204,31 @@ async function verifyPost(post, slugs) {
   assert(["A", "B", "C"].includes(post.tier), label + ": editorial tier is set");
   assert(["guide", "news", "tender"].includes(post.kind), label + ": Insights content kind is set");
   assert(typeof post.archived === "boolean", label + ": archive flag is normalized");
+  if (post.kind === "tender") {
+    const t = post.tender;
+    assert(
+      t && /^[A-Z0-9][A-Z0-9_-]{3,63}$/.test(t.tender_id) &&
+      typeof t.source === "string" && t.source.length >= 2 &&
+      typeof t.title === "string" && t.title.length >= 16 &&
+      typeof t.buyer === "string" && t.buyer.length >= 2 &&
+      typeof t.country === "string" && t.country.length >= 2 &&
+      typeof t.category === "string" && t.category.length >= 2 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(t.publish_date) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(t.deadline) && t.deadline >= t.publish_date &&
+      ["open", "closed", "archived"].includes(t.status) &&
+      /^https:\/\//.test(t.source_url) && /^[a-f0-9]{64}$/i.test(t.dedup_hash),
+      label + ": complete tender schema fields",
+    );
+    if (t?.status === "open") {
+      assert(post.indexable && post.inFeed && post.inSitemap && post.cta && !post.archived,
+        label + ": open tender is indexable with a CTA");
+    } else {
+      assert(post.tier === "C" && !post.indexable && !post.inFeed && !post.inSitemap && !post.cta && post.archived,
+        label + ": closed/archived tender is noindex, demoted and unpromoted");
+    }
+  } else {
+    assert(!post.tender, label + ": tender metadata requires kind tender");
+  }
   assert(typeof post.dateModified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(post.dateModified),
     label + ": normalized update date");
   assert(typeof post.readTime === "string" && /^[1-9]\d* min read$/.test(post.readTime),

@@ -38,6 +38,7 @@ import { containerMassPost } from "@/content/blog/packing-list-weight-container-
 import { tariffCodePost } from "@/content/blog/supplier-hs-code-destination-import-classification";
 import { epdComparisonPost } from "@/content/blog/epd-carbon-comparison-functional-unit-boundary";
 import { weldEvidencePost } from "@/content/blog/weld-photo-not-joint-release-evidence";
+import { sampleTenderPosts } from "@/content/tenders/sample-tenders";
 
 export type { BlogPost } from "@/content/blog/legacy-posts";
 export type { InsightPost } from "@/lib/insights-schema";
@@ -82,11 +83,15 @@ export const blogPosts: InsightPost[] = ([
   epdComparisonPost,
   acceptanceSamplingPost,
   ...existingPosts,
-] as BlogPost[]).map(applyEditorialMedia).map(applyInsightsSchema);
+  ...sampleTenderPosts,
+] as BlogPost[]).map(applyEditorialMedia).map(applyInsightsSchema).sort((a, b) => b.date.localeCompare(a.date));
 
 // Only indexable A/B articles appear in the library and sitemap. C-tier posts
 // remain reachable at their original /blog/<slug> URLs with noindex metadata.
 export const indexableBlogPosts = blogPosts.filter((post) => post.inFeed && post.inSitemap);
+// The feed keeps demoted tenders available only under the dedicated Tenders
+// filter; closed/archived tenders never enter the unfiltered feed.
+export const feedLibraryPosts = blogPosts.filter((post) => post.inFeed || post.kind === "tender");
 
 export function getBlogPost(slug: string): InsightPost | undefined {
   return blogPosts.find((post) => post.slug === slug);
