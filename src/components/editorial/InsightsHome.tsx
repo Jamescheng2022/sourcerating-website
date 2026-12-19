@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { InsightToolbar } from "@/components/blog/InsightToolbar";
 import { ArticleFeed } from "@/components/editorial/ArticleFeed";
@@ -25,16 +24,6 @@ export function InsightsHome({
           <div className="ins-home-actions">
             <a href="#newsletter" className="ins-home-link">
               Subscribe to new guides
-              <ArrowRight size={14} aria-hidden="true" />
-            </a>
-            <Link href="/contact" className="ins-home-link">
-              Ask about a supplier
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-            {/* A full page load keeps SR Studio's document styles isolated from SR Insight. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/studio/en/v2" className="ins-home-link">
-              SR Studio
               <ArrowRight size={14} aria-hidden="true" />
             </a>
           </div>

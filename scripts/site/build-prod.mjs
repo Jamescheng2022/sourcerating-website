@@ -89,8 +89,14 @@ if (!indexMain.includes('class="ins-filter"') || !indexMain.includes('class="edi
 if (!indexMain.includes('href="/?topic=Tenders"') || !indexMain.includes('href="/?page=2"')) {
   fail("production / filter bar must expose Tenders and keep pagination on /");
 }
-if (!indexMain.includes('href="#newsletter"') || !indexMain.includes('href="/contact"')) {
-  fail("production / home is missing its core front-page anchors");
+if (/ins-more-menu|<summary>More<\/summary>/.test(indexMain) || !indexMain.includes('href="/?topic=Markets"')) {
+  fail("production / filter bar must use flat horizontal tabs without a More menu");
+}
+if (!indexMain.includes('href="#newsletter"')) {
+  fail("production / home is missing its subscribe anchor");
+}
+if (/href="\/contact"|href="\/studio\/en\/v2"/.test(indexMain)) {
+  fail("production / home must not duplicate inquiry or Studio links in the masthead");
 }
 if (/href="\/risk-screen"/.test(indexMain)) fail("production / main must not promote /risk-screen above the footer");
 if (!indexHtml.includes('href="/risk-screen"')) fail("production footer must keep the small /risk-screen entry");
@@ -105,6 +111,9 @@ for (const [route, html] of [["/", indexHtml], ["/blog", blogHtml], ["/risk-scre
 if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
 if (!blogHtml.includes('class="ins-filter"') || !blogHtml.includes('class="editorial-card"') || !blogHtml.includes("editorial-pager")) {
   fail("production /blog must remain the paginated article library");
+}
+if (/ins-more-menu|<summary>More<\/summary>/.test(blogHtml) || !blogHtml.includes('href="/blog?topic=Markets"')) {
+  fail("production /blog filter bar must use flat horizontal tabs without a More menu");
 }
 if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");
 if (!/content="noindex, nofollow"/.test(sampleHtml)) fail("sample pages must remain noindex");

@@ -19,13 +19,11 @@ export function InsightToolbar({ query, topic, basePath = "/blog" }: { query: st
   return (
     <div className="ins-filter">
       <div className="ins-filter-in">
-        <nav aria-label="Article topics" className="ins-chips" ref={chips}>
+        <nav aria-label="Article filters" className="ins-chips" ref={chips}>
           {filterTopics.map((t) => (
             <Link key={t} href={hrefFor(t)} aria-current={t === topic && !query ? "page" : undefined}>{t}</Link>
           ))}
-
         </nav>
-          <details className="ins-more-menu"><summary>More</summary><div>{filterTopics.slice(3).map((t) => <Link key={t} href={hrefFor(t)}>{t}</Link>)}</div></details>
         <form action={basePath} role="search" className="ins-search">
           <button type="submit" aria-label="Search articles"><Search size={17} aria-hidden="true" /></button>
           <label htmlFor="site-search" className="sr-only">Search articles</label>

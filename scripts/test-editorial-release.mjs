@@ -171,13 +171,25 @@ test('home reuses the SR Insight filter and article feed',async()=>{
   assert.match(html,/href="\/\?topic=Tenders"/);
   assert.match(html,/href="\/\?page=2"/);
   assert.match(html,/href="\/"/);
-  assert.match(html,/href="\/contact"/);
   assert.match(html,/href="#newsletter"/);
   assert.match(html,/id="newsletter"/);
-  assert.match(html,/href="\/studio\/en\/v2"/);
   assert.match(html,/Practical buyer guides for industrial sourcing, inspection and supplier risk\./);
   assert.doesNotMatch(html,/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)|class="ins-front"|class="ins-home-topics"/);
+  assert.doesNotMatch(html,/href="\/contact"|href="\/studio\/en\/v2"/);
   assert.doesNotMatch(html,/href="\/risk-screen"/);
+  assert.doesNotMatch(html,/ins-more-menu|<summary>More<\/summary>/);
+  for(const topic of ['Supplier%20%26%20Factory','Production%20%26%20Products','Quality%20%26%20Inspection','Pricing%20%26%20Negotiation','Packaging%20%26%20Logistics','Policy%20%26%20Customs','Contracts%20%26%20Payment','Markets']){
+    assert.ok(html.includes(`href="/?topic=${topic}"`),topic);
+  }
+});
+test('shared filter bar uses flat horizontal tabs without a More menu',()=>{
+  const {InsightToolbar}=load('src/components/blog/InsightToolbar.tsx');
+  const html=renderToStaticMarkup(React.createElement(InsightToolbar,{topic:'All',query:'',basePath:'/blog'}));
+  assert.equal((html.match(/class="ins-chips"/g)||[]).length,1);
+  assert.equal((html.match(/<a /g)||[]).length,10);
+  assert.doesNotMatch(html,/ins-more-menu|<summary>More<\/summary>/);
+  assert.ok(html.includes('href="/blog?topic=Tenders"'));
+  assert.ok(html.includes('href="/blog?topic=Markets"'));
 });
 test('Tenders filter maps to tender articles and renders a safe empty state',()=>{
   const guides=blogPosts.filter((post)=>post.kind!=='tender');
