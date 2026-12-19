@@ -78,6 +78,10 @@ const robots = readOut("robots.txt");
 const sitemap = readOut("sitemap.xml");
 
 if (!/content="index, follow"/.test(indexHtml)) fail("production / is not indexable");
+if (!indexHtml.includes('class="ins-home"') || !indexHtml.includes('href="/studio/en/v2"')) {
+  fail("production / must render the SR Insight home with its SR Studio entry");
+}
+if (!indexHtml.includes('class="ins-top"')) fail("production / must use the SR Insight chrome");
 if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
 if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");
 if (!/content="noindex, nofollow"/.test(sampleHtml)) fail("sample pages must remain noindex");

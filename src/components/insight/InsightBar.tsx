@@ -28,7 +28,7 @@ export function InsightBar() {
         </li>
         <li className="ins-bar-primary">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/"><ArrowUpRight size={21} aria-hidden="true" /><span>Studio</span></a>
+          <a href="/studio/en/v2"><ArrowUpRight size={21} aria-hidden="true" /><span>Studio</span></a>
         </li>
       </ul>
     </nav>

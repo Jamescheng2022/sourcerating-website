@@ -9,8 +9,6 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 const nativeRequire=createRequire(import.meta.url), cache=new Map();
-// "/" is composed of the Studio layout and page, which have their own suites (test:studio).
-const homeStubs={'./studio/layout':function StudioLayout(){return null;},'./studio/[locale]/v2/page':function StudioV2Page(){return null;}};
 function load(file) {
   if(cache.has(file))return cache.get(file).exports;
   if(file.endsWith('.json'))return JSON.parse(fs.readFileSync(file,'utf8'));
@@ -18,7 +16,6 @@ function load(file) {
   const code=ts.transpileModule(source,{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
   const mod={exports:{}};cache.set(file,mod);
   const requireLocal=id=>{
-    if(id in homeStubs)return {__esModule:true,default:homeStubs[id]};
     if(id==='next/link')return {__esModule:true,default:({children,...props})=>React.createElement('a',props,children)};
     if(!id.startsWith('@/'))return nativeRequire(id);
     const base='src/'+id.slice(2);
@@ -32,6 +29,7 @@ const {ArticleFeed}=load('src/components/editorial/ArticleFeed.tsx');
 const {blogPosts}=load('src/data/blog.ts');
 const visiblePosts=blogPosts.filter((post)=>post.inFeed);
 const home=load('src/app/page.tsx'), blog=load('src/app/blog/page.tsx'), about=load('src/app/about/page.tsx');
+const {InsightsHome}=load('src/components/editorial/InsightsHome.tsx');
 const {ArticleViews}=load('src/components/editorial/ArticleViews.tsx');
 
 test('visually reviewed crate geometry and IPPC-mark bytes retain correct caption/source mapping',()=>{
@@ -158,11 +156,17 @@ test('unfiltered pages are their own canonical; filtered pages stay noindex on /
   const filtered=await meta({topic:'Markets',page:'2'});
   assert.equal(filtered.alternates.canonical,'https://www.sourcerating.com/blog');assert.equal(filtered.robots.index,false);
 });
-test('home is SR Studio: the English v2 page inside the Studio chrome',async()=>{
+test('home is SR Insight: practical guides lead, with SR Studio as a secondary channel',async()=>{
   const tree=home.default();
-  assert.equal(tree.type,homeStubs['./studio/layout']);
-  assert.equal(tree.props.children.type,homeStubs['./studio/[locale]/v2/page']);
-  assert.equal((await tree.props.children.props.params).locale,'en');
+  assert.equal(tree.type,InsightsHome);
+  const html=renderToStaticMarkup(React.createElement(InsightsHome));
+  assert.match(html,/class="ins-home"/);
+  assert.match(html,/class="ins-home-topics"/);
+  assert.match(html,/href="\/blog"/);
+  assert.match(html,/href="\/risk-screen"/);
+  assert.match(html,/href="#newsletter"/);
+  assert.match(html,/id="newsletter"/);
+  assert.match(html,/href="\/studio\/en\/v2"/);
 });
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
   assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');
@@ -200,7 +204,7 @@ if(origin){
       assert.ok(renderedCanonical && renderedOgUrl,route+' missing canonical/OG URL');
       assert.equal(new URL(renderedCanonical).href,new URL(canonical).href,route+' canonical');
       assert.equal(new URL(renderedOgUrl).href,new URL(canonical).href,route+' og:url');
-      if(route==='/'){assert.match(html,/class="v2-logo"/);assert.match(html,/href="\/blog"/);assert.doesNotMatch(html,/class="editorial-header"/);}
+      if(route==='/'){assert.match(html,/class="ins-home"/);assert.match(html,/class="ins-top"/);assert.match(html,/href="\/studio\/en\/v2"/);assert.doesNotMatch(html,/class="v2-logo"/);}
       if(route.includes('q=calib')||route.includes('topic=Markets'))assert.match(head,/<meta name="robots" content="noindex, follow"/);
       if(route==='/about'){assert.match(head,/<title>About James Cheng \| SourceRating<\/title>/);assert.match(head,/name="description" content="Meet James Cheng/);}
       console.log('SSR 200 + canonical/OG/robots verified: '+route);

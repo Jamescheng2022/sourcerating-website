@@ -13,10 +13,10 @@ export function Header() {
           SourceRating
         </Link>
         <nav aria-label="Main" className="site-nav">
+          <Link href="/" aria-current={path === "/" || path.startsWith("/blog") ? "page" : undefined}>SR Insight</Link>
           {/* A full page load, so Studio's document styles never carry back to this site. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/">SR Studio</a>
-          <Link href="/blog" aria-current={path.startsWith("/blog") ? "page" : undefined}>SR Insight</Link>
+          <a href="/studio/en/v2">SR Studio</a>
         </nav>
       </div>
     </header>

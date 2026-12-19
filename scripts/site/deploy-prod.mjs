@@ -115,7 +115,7 @@ for (const path of ["/", "/blog", "/studio/en/v2", "/studio/en/v2/sample/trading
       const noindex = /noindex/i.test(res.headers.get("x-robots-tag") || "");
       const htmlOk = path === "/studio/en/v2/sample/trading"
         ? /content="noindex, nofollow"/.test(html)
-        : /content="index, follow"/.test(html);
+        : /content="index, follow"/.test(html) && (path !== "/" || html.includes('class="ins-home"'));
       if (noindex && htmlOk) {
         verified = true;
         console.log(`deploy-prod: 200 candidate-noindex ${URL}${path}`);

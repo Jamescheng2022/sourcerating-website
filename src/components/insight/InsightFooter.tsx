@@ -9,7 +9,7 @@ export function InsightFooter() {
     <>
       <footer className="ins-foot">
         <div className="ins-foot-in">
-          <Link href="/blog" className="ins-logo" aria-label="SR Insight">
+          <Link href="/" className="ins-logo" aria-label="SR Insight home">
             <SrStudioMark size={34} className="ins-logo-mark" />
             <span className="ins-logo-word" aria-hidden="true">
               <span className="ins-logo-sr">SR</span>
@@ -17,7 +17,8 @@ export function InsightFooter() {
             </span>
           </Link>
           <nav aria-label="SourceRating">
-            <Link href="/">SourceRating</Link>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/studio/en/v2">SR Studio</a>
             <Link href="/about">About the author</Link>
             <a href={`mailto:${email}`}>Contact</a>
             <Link href="/privacy">Privacy</Link>
