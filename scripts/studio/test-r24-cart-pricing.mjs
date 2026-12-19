@@ -460,3 +460,18 @@ test("R24-18: the preview deploy ships the functions and the isolation stays in 
   assert.match(ops, /CF_REGISTRAR_READ_TOKEN/);
   assert.match(ops, /read-only/i);
 });
+
+test("R24-19: production Next routes serve /api/domains from the shared read-only lookup", () => {
+  const searchRoute = read("src/app/api/domains/search/route.ts");
+  const checkRoute = read("src/app/api/domains/check/route.ts");
+  assert.match(searchRoute, /functions\/api\/domains\/search/);
+  assert.match(checkRoute, /functions\/api\/domains\/check/);
+  for (const [name, route] of [["search", searchRoute], ["check", checkRoute]]) {
+    assert.match(route, /export const dynamic = "force-dynamic"/, name);
+    assert.match(route, /export function GET/, name);
+    assert.match(route, /export function OPTIONS/, name);
+    assert.match(route, /export function POST/, name);
+    assert.match(route, /X-Robots-Tag": "noindex, nofollow"/, name);
+  }
+  assert.doesNotMatch(read("next.config.ts"), /sr-studio-preview\.pages\.dev/, "production/preview do not depend on the isolated preview host");
+});

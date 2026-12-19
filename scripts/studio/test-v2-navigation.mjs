@@ -197,9 +197,12 @@ test("N-10: the site header and footer are hidden without :has()", () => {
   assert.match(read("src/app/studio/[locale]/v2/page.tsx"), /html\{background:#f6f4ef\}/, "canvas colour before hydration");
 });
 
-test("N-11: isolation is unchanged: noindex, preview-only deploy, no external URLs added", () => {
-  assert.match(read("src/app/studio/[locale]/v2/page.tsx"), /robots: \{ index: false, follow: false \}/);
+test("N-11: the main entry is indexable in production, previews stay noindex, no external URLs added", () => {
+  const page = read("src/app/studio/[locale]/v2/page.tsx");
+  assert.match(page, /robots: \{ index: !STUDIO_PREVIEW_BUILD, follow: !STUDIO_PREVIEW_BUILD \}/);
+  assert.match(page, /STUDIO_PREVIEW_BUILD/);
   assert.match(read("scripts/studio/deploy-pages.mjs"), /PROJECT = "sr-studio-preview"/);
+  assert.match(read("scripts/studio/preview-isolation.mjs"), /X-Robots-Tag: noindex/);
   assert.doesNotMatch(back + deck, /https?:\/\//);
   assert.match(read("package.json"), /test-v2-navigation\.mjs/);
 });

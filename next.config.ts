@@ -26,11 +26,6 @@ const base: NextConfig = staticExport
         destination: "/blog",
         permanent: false,
       })),
-      // Vercel previews only: the domain lookup is a Cloudflare Pages Function,
-      // so borrow the one on the isolated Studio preview. Production is unset.
-      rewrites: async () => process.env.VERCEL_ENV === "preview"
-        ? [{ source: "/api/domains/:path*", destination: "https://sr-studio-preview.pages.dev/api/domains/:path*" }]
-        : [],
       headers: async () => [
         {
           source: "/(.*)",

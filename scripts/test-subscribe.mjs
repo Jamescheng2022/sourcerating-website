@@ -12,6 +12,8 @@ import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
 import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
 import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
+import subscribeWorker from "../cloudflare/subscribe-worker/index.ts";
+import { proxySubscription } from "../src/lib/subscribe-proxy.ts";
 
 const require = createRequire(import.meta.url);
 const ORIGIN = "https://sr-home-test.pages.dev";
@@ -177,6 +179,118 @@ test("the mailer hears about new subscriptions only, and cannot fail one", async
   assert.equal(rows(db).length, 2);
 });
 
+test("the dedicated subscription worker exposes only subscribe and unsubscribe", async () => {
+  const db = database();
+  const env = { SUBSCRIBERS_DB: db, SITE_ORIGIN: ORIGIN };
+  const ctx = { waitUntil: () => {} };
+  const call = (path = "/", init = {}) => subscribeWorker.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
+  assert.equal((await call("/api/subscribe")).status, 405);
+  const created = await call("/api/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": "203.0.113.30" },
+    body: JSON.stringify({ email: "worker@example.com", path: "/blog" }),
+  });
+  assert.equal(created.status, 200);
+  assert.equal(rows(db).length, 1);
+  const missing = await call("/");
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers.get("x-robots-tag"), /noindex/);
+});
+
+test("the subscribe edge honors the configured site origin and trusted proxy client IP", async () => {
+  const db = database();
+  const env = { SUBSCRIBERS_DB: db, SITE_ORIGIN: "https://www.sourcerating.com", EDGE_PROXY_SECRET: "proxy-secret" };
+  const call = (origin, headers, email) =>
+    subscribe({
+      request: new Request(`${ORIGIN}/api/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: origin, "CF-Connecting-IP": "198.51.100.9", ...headers },
+        body: JSON.stringify({ email }),
+      }),
+      env,
+      waitUntil: () => {},
+    });
+  const trusted = { "x-sr-proxy-secret": "proxy-secret" };
+  assert.equal((await call("https://www.sourcerating.com", { ...trusted, "x-sr-client-ip": "203.0.113.50" }, "a@example.com")).status, 200);
+  assert.equal((await call("https://www.sourcerating.com", { ...trusted, "x-sr-client-ip": "203.0.113.51" }, "b@example.com")).status, 200);
+  assert.equal(db.query("SELECT client FROM subscribe_attempts").length, 3, "two forwarded clients plus the global bucket");
+  const before = db.query("SELECT count(*) AS n FROM subscribe_attempts")[0].n;
+  assert.equal((await call("https://www.sourcerating.com", { "x-sr-client-ip": "203.0.113.52" }, "c@example.com")).status, 200);
+  assert.equal((await call("https://www.sourcerating.com", { "x-sr-client-ip": "203.0.113.53" }, "d@example.com")).status, 200);
+  assert.equal(db.query("SELECT count(*) AS n FROM subscribe_attempts")[0].n, before + 1, "an untrusted forwarded IP shares the real edge bucket");
+  assert.equal((await call("https://evil.example", { ...trusted, "x-sr-client-ip": "203.0.113.54" }, "e@example.com")).status, 403);
+});
+
+test("the Next/Vercel subscribe proxy keeps the edge contract and requires configuration", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldUpstream = process.env.SUBSCRIBE_UPSTREAM;
+  const oldSecret = process.env.SUBSCRIBE_PROXY_SECRET;
+  try {
+    delete process.env.SUBSCRIBE_UPSTREAM;
+    delete process.env.SUBSCRIBE_PROXY_SECRET;
+    const unconfigured = await proxySubscription(new Request("https://www.sourcerating.com/api/subscribe"), "subscribe");
+    assert.equal(unconfigured.status, 503);
+    assert.equal(unconfigured.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal(unconfigured.headers.get("cache-control"), "no-store");
+
+    process.env.SUBSCRIBE_UPSTREAM = "https://subscribe.example.test";
+    process.env.SUBSCRIBE_PROXY_SECRET = "server-secret";
+    let seen;
+    globalThis.fetch = async (url, init) => {
+      seen = { url: String(url), init };
+      return new Response(JSON.stringify({ ok: true, status: "subscribed", notification: "off" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-Robots-Tag": "noindex, nofollow" },
+      });
+    };
+    const payload = JSON.stringify({ email: "ok@example.com", path: "/blog" });
+    const proxied = await proxySubscription(new Request("https://www.sourcerating.com/api/subscribe", {
+      method: "POST",
+      headers: {
+        Origin: "https://www.sourcerating.com",
+        "Content-Type": "application/json",
+        "x-forwarded-for": "203.0.113.8, 10.0.0.1",
+      },
+      body: payload,
+    }), "subscribe");
+    assert.equal(proxied.status, 200);
+    assert.equal(proxied.headers.get("cache-control"), "no-store");
+    assert.equal(proxied.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.deepEqual(await proxied.json(), { ok: true, status: "subscribed", notification: "off" });
+    assert.equal(seen.url, "https://subscribe.example.test/api/subscribe");
+    assert.equal(seen.init.method, "POST");
+    assert.equal(seen.init.headers.get("origin"), "https://www.sourcerating.com");
+    assert.equal(seen.init.headers.get("x-sr-proxy-secret"), "server-secret");
+    assert.equal(seen.init.headers.get("x-sr-client-ip"), "203.0.113.8");
+    assert.equal(seen.init.body, payload);
+
+    const badOrigin = await proxySubscription(new Request("https://www.sourcerating.com/api/subscribe", {
+      method: "POST",
+      headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
+      body: "{}",
+    }), "subscribe");
+    assert.equal(badOrigin.status, 403);
+    const badType = await proxySubscription(new Request("https://www.sourcerating.com/api/subscribe", {
+      method: "POST",
+      headers: { Origin: "https://www.sourcerating.com", "Content-Type": "text/plain" },
+      body: "{}",
+    }), "subscribe");
+    assert.equal(badType.status, 415);
+    const tooBig = await proxySubscription(new Request("https://www.sourcerating.com/api/subscribe", {
+      method: "POST",
+      headers: { Origin: "https://www.sourcerating.com", "Content-Type": "application/json" },
+      body: JSON.stringify({ pad: "x".repeat(3000) }),
+    }), "subscribe");
+    assert.equal(tooBig.status, 413);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldUpstream === undefined) delete process.env.SUBSCRIBE_UPSTREAM;
+    else process.env.SUBSCRIBE_UPSTREAM = oldUpstream;
+    if (oldSecret === undefined) delete process.env.SUBSCRIBE_PROXY_SECRET;
+    else process.env.SUBSCRIBE_PROXY_SECRET = oldSecret;
+  }
+});
+
 test("the relay sends only its own two messages, from its own settings", async () => {
   const sent = [];
   const env = { EMAIL: { send: async (m) => sent.push(m) }, MAIL_FROM: "insight@example.org", MAIL_ADMIN: "admin@example.org", SITE_ORIGIN: ORIGIN };
@@ -215,4 +329,5 @@ test("the form is built only where /api/subscribe exists", () => {
   };
   assert.equal(render({}), "");
   assert.match(render({ NEXT_PUBLIC_STATIC_PREVIEW: "1" }), /sr-subscribe/);
+  assert.match(render({ NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1" }), /sr-subscribe/);
 });

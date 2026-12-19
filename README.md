@@ -26,9 +26,15 @@ Configure these variables in Vercel before accepting live inquiries:
 - `CONTACT_TO` — destination mailbox; defaults to `contact@sourcerating.com`.
 - `DEEPSEEK_API_KEY` — optional AI assessment for the free risk screen. The rules-based screen remains available without it.
 - `DEEPSEEK_MODEL` — optional model override.
-- `NEXT_PUBLIC_GA_ID` — optional Google Analytics property. Vercel Web Analytics and Speed Insights are included independently.
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` (or legacy `NEXT_PUBLIC_GA_ID`) — optional Google Analytics property. Vercel Web Analytics and Speed Insights are included independently.
+- `NEXT_PUBLIC_SUBSCRIBE_ENABLED=1` — shows the newsletter form in the Vercel production build. Do **not** use `NEXT_PUBLIC_STATIC_PREVIEW=1` in production.
+- `SUBSCRIBE_UPSTREAM` — origin of the dedicated Cloudflare subscription Worker (`cloudflare/subscribe-worker`), e.g. `https://sr-home-subscribe.<account>.workers.dev`.
+- `SUBSCRIBE_PROXY_SECRET` — server-only shared secret matching `EDGE_PROXY_SECRET` on that Worker; used for trusted client-IP forwarding and per-visitor rate limits.
+- `CF_ACCOUNT_ID` and `CF_REGISTRAR_READ_TOKEN` — optional read-only Cloudflare Registrar credentials for `/api/domains/search` and `/api/domains/check`. Without them the endpoints answer `configured: false` and the UI falls back to a typed web address.
 
-Both public forms apply same-origin checks, payload limits, a honeypot, best-effort per-IP throttling, and structured logs without lead PII. After changing form or email configuration, verify the full browser → API → mailbox path with a clearly marked internal test.
+The Vercel site keeps `/api/contact`, `/api/risk-screen`, `/api/studio/*`, `/api/domains/*`, `/api/subscribe` and `/api/unsubscribe` on the same origin; `/api/subscribe` and `/api/unsubscribe` proxy to the dedicated Cloudflare Worker and its production D1 (`cloudflare/site-preview/migrations/0001_subscribers.sql`). DNS and the existing `dashboard.sourcerating.com` are not changed by this setup.
+
+All public forms apply same-origin checks, payload limits, honeypots, throttling, and structured logs without lead PII. After changing form or email configuration, verify the full browser → API → mailbox path with a clearly marked internal test.
 
 ## Push to GitHub
 

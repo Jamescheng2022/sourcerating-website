@@ -31,7 +31,7 @@ const page = read("src/app/studio/[locale]/v2/page.tsx");
 test("V2-1: an independent route per locale; the classic routes are not replaced", () => {
   assert.ok(existsSync(new URL("src/app/studio/[locale]/v2/page.tsx", root)));
   assert.match(page, /export function generateStaticParams\(\) \{\s*return LOCALES\.map\(\(l\) => \(\{ locale: l\.code \}\)\);/);
-  assert.match(page, /robots: \{ index: false, follow: false \}/);
+  assert.match(page, /robots: \{ index: !STUDIO_PREVIEW_BUILD, follow: !STUDIO_PREVIEW_BUILD \}/);
   assert.match(page, /if \(!isLocale\(locale\)\) notFound\(\)/);
   assert.equal(v2Path("en"), "/studio/en/v2");
   assert.equal(v2Path("ar"), "/studio/ar/v2");
@@ -382,6 +382,18 @@ test("V2-24: SR Studio and SR Insight link to each other, and \"/\" is Studio's 
   assert.match(read("src/components/insight/InsightHeader.tsx"), /<a href="\/">SR Studio<\/a>/);
   assert.match(read("src/components/insight/InsightBar.tsx"), /<a href="\/">/);
   assert.match(read("src/components/studio/LocaleSwitcher.tsx"), /if \(!parts\.length\) return target === "en" \? "\/" : `\/studio\/\$\{target\}\/v2`;/);
+});
+
+test("V2-26: the production V2 entry is indexable with canonical; samples and previews stay noindex", () => {
+  assert.match(page, /STUDIO_PREVIEW_BUILD/);
+  assert.match(page, /robots: \{ index: !STUDIO_PREVIEW_BUILD, follow: !STUDIO_PREVIEW_BUILD \}/);
+  assert.match(page, /const path = v2Path\(locale\)/);
+  assert.match(page, /alternates: studioAlternates\(path, studioLanguageAlternates\(LOCALES, "\/v2"\)\)/);
+  assert.match(page, /url: studioAbsoluteUrl\(path\)/);
+  assert.match(read("src/app/sitemap.ts"), /`\$\{siteConfig\.url\}\/studio\/\$\{locale\.code\}\/v2`/);
+  const sample = read("src/app/studio/[locale]/v2/sample/[...path]/page.tsx");
+  assert.match(sample, /robots: \{ index: false, follow: false \}/);
+  assert.match(read("src/lib/studio/seo.ts"), /STUDIO_PREVIEW_BUILD = process\.env\.STUDIO_STATIC_EXPORT === "true"/);
 });
 
 test("V2-25: localized industrial headings keep real text in all 13 locales", () => {

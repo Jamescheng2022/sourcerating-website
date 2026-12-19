@@ -25,6 +25,30 @@ interface Context {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+function safeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function allowedOrigin(request: Request, env: SubscribeEnv): string | null {
+  const configured = env.SITE_ORIGIN?.trim();
+  if (!configured) return new URL(request.url).origin;
+  try {
+    return new URL(configured).origin;
+  } catch {
+    return null;
+  }
+}
+
+function clientAddress(request: Request, env: SubscribeEnv): string {
+  const presented = request.headers.get("x-sr-proxy-secret") || "";
+  const forwarded = request.headers.get("x-sr-client-ip")?.trim() || "";
+  if (forwarded && env.EDGE_PROXY_SECRET && safeEqual(presented, env.EDGE_PROXY_SECRET)) return forwarded.slice(0, 80);
+  return request.headers.get("CF-Connecting-IP") || "unknown";
+}
+
 /** 405 only when the database and its tables are there; the deploy check relies on it. */
 async function refuseGet(env: SubscribeEnv): Promise<Response> {
   try {
@@ -43,7 +67,8 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
   // Only this site's own form: a browser names the page's origin on every POST,
   // and a JSON content type cannot be sent cross-origin without a preflight.
   const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) return refuse(403, "Please subscribe from the SourceRating site.");
+  const expectedOrigin = allowedOrigin(request, env);
+  if (origin && (!expectedOrigin || origin !== expectedOrigin)) return refuse(403, "Please subscribe from the SourceRating site.");
   if (!/^application\/json\b/i.test(request.headers.get("Content-Type") || "")) return refuse(415, "Send JSON.");
 
   if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY_BYTES) return refuse(413, "That request is too large.");
@@ -66,7 +91,7 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
   const db = env.SUBSCRIBERS_DB;
   if (!db) return refuse(503, UNAVAILABLE);
   try {
-    if (!(await withinRateLimit(db, request.headers.get("CF-Connecting-IP") || "unknown"))) {
+    if (!(await withinRateLimit(db, clientAddress(request, env)))) {
       return refuse(429, "Too many attempts. Please try again in an hour.", { "Retry-After": "3600" });
     }
     const saved = await saveSubscriber(db, email, sourcePath);

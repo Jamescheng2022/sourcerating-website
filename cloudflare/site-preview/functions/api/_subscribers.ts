@@ -22,6 +22,8 @@ export interface Mailer {
 export interface SubscribeEnv {
   SUBSCRIBERS_DB?: D1Like;
   MAILER?: Mailer;
+  SITE_ORIGIN?: string;
+  EDGE_PROXY_SECRET?: string;
 }
 
 export const MAX_BODY_BYTES = 2048;

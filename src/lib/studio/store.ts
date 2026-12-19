@@ -21,13 +21,13 @@ function jobPath(jobId: string): string {
 }
 
 export async function saveJob(job: StudioJob): Promise<void> {
-  await fs.mkdir(dataDir(), { recursive: true });
-  await fs.writeFile(jobPath(job.id), JSON.stringify(job, null, 2), "utf8");
+  await fs.mkdir(/* turbopackIgnore: true */ dataDir(), { recursive: true });
+  await fs.writeFile(/* turbopackIgnore: true */ jobPath(job.id), JSON.stringify(job, null, 2), "utf8");
 }
 
 export async function loadJob(jobId: string): Promise<StudioJob | null> {
   try {
-    const raw = await fs.readFile(jobPath(jobId), "utf8");
+    const raw = await fs.readFile(/* turbopackIgnore: true */ jobPath(jobId), "utf8");
     return JSON.parse(raw) as StudioJob;
   } catch {
     return null;
@@ -36,11 +36,11 @@ export async function loadJob(jobId: string): Promise<StudioJob | null> {
 
 export async function listJobs(): Promise<StudioJob[]> {
   try {
-    const files = await fs.readdir(dataDir());
+    const files = await fs.readdir(/* turbopackIgnore: true */ dataDir());
     const jobs: StudioJob[] = [];
     for (const file of files.filter((f) => /^job-[a-zA-Z0-9-]+\.json$/.test(f)).sort()) {
       try {
-        const parsed = JSON.parse(await fs.readFile(path.join(dataDir(), file), "utf8")) as StudioJob;
+        const parsed = JSON.parse(await fs.readFile(path.join(/* turbopackIgnore: true */ dataDir(), file), "utf8")) as StudioJob;
         if (parsed && typeof parsed === "object" && parsed.renderModel && parsed.id) jobs.push(parsed);
       } catch {
         // Skip corrupt entries; the dashboard surfaces only readable jobs.
@@ -54,12 +54,12 @@ export async function listJobs(): Promise<StudioJob[]> {
 
 export async function deleteJob(jobId: string): Promise<boolean> {
   try {
-    await fs.unlink(jobPath(jobId));
+    await fs.unlink(/* turbopackIgnore: true */ jobPath(jobId));
   } catch {
     return false;
   }
   try {
-    await fs.rm(path.join(dataDir(), "files", jobId.replace(/[^a-zA-Z0-9-]/g, "")), { recursive: true, force: true });
+    await fs.rm(/* turbopackIgnore: true */ path.join(dataDir(), "files", jobId.replace(/[^a-zA-Z0-9-]/g, "")), { recursive: true, force: true });
   } catch { /* files cleanup best-effort */ }
   return true;
 }
@@ -77,15 +77,15 @@ function jobFilesDir(jobId: string): string {
 // behind the same interface; never a public bucket).
 export async function saveJobFile(jobId: string, name: string, bytes: Uint8Array): Promise<string> {
   const dir = jobFilesDir(jobId);
-  await fs.mkdir(dir, { recursive: true });
+  await fs.mkdir(/* turbopackIgnore: true */ dir, { recursive: true });
   const safe = safeFileName(name);
-  await fs.writeFile(path.join(dir, safe), bytes);
+  await fs.writeFile(/* turbopackIgnore: true */ path.join(dir, safe), bytes);
   return safe;
 }
 
 export async function readJobFile(jobId: string, name: string): Promise<Uint8Array | null> {
   try {
-    return new Uint8Array(await fs.readFile(path.join(jobFilesDir(jobId), safeFileName(name))));
+    return new Uint8Array(await fs.readFile(/* turbopackIgnore: true */ path.join(jobFilesDir(jobId), safeFileName(name))));
   } catch {
     return null;
   }
@@ -93,7 +93,7 @@ export async function readJobFile(jobId: string, name: string): Promise<Uint8Arr
 
 export async function listJobFiles(jobId: string): Promise<string[]> {
   try {
-    return (await fs.readdir(jobFilesDir(jobId))).sort();
+    return (await fs.readdir(/* turbopackIgnore: true */ jobFilesDir(jobId))).sort();
   } catch {
     return [];
   }
@@ -105,6 +105,6 @@ export async function findJobByMessageId(messageId: string): Promise<StudioJob |
 }
 
 export async function appendOutboxLog(entry: unknown): Promise<void> {
-  await fs.mkdir(dataDir(), { recursive: true });
-  await fs.appendFile(path.join(dataDir(), "outbox-log.jsonl"), JSON.stringify(entry) + "\n", "utf8");
+  await fs.mkdir(/* turbopackIgnore: true */ dataDir(), { recursive: true });
+  await fs.appendFile(/* turbopackIgnore: true */ path.join(dataDir(), "outbox-log.jsonl"), JSON.stringify(entry) + "\n", "utf8");
 }

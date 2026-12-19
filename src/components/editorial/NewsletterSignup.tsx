@@ -6,8 +6,9 @@ type State = { tone: "idle" | "busy" | "done" | "error"; message: string };
 
 const FAILED = "Could not subscribe. Please try again.";
 
-// /api/subscribe exists only on the Cloudflare Pages build. A build without it
-// (Vercel) shows no form instead of one that always fails.
+// The production Next/Vercel route proxies to the D1-backed Cloudflare worker.
+// Deployments without that backend keep the form hidden instead of showing a
+// form that can only fail.
 const AVAILABLE = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" || process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED === "1";
 
 /** One line: email and button. The address goes only to this site's /api/subscribe. */

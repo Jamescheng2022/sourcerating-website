@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { blogPosts } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
 import { studioEnabled } from "@/lib/studio/availability";
+import { LOCALES } from "@/lib/studio/i18n";
 
 // Metadata routes are generated at build time; declaring them static keeps the
 // same file valid for the staging static export (`output: "export"`).
@@ -48,5 +49,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...pages, ...posts];
+  // The main V2 entry is indexable in production under the layered release
+  // policy; interactive sample pages stay noindex and are never listed here.
+  const v2Pages: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+    url: `${siteConfig.url}/studio/${locale.code}/v2`,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
+  return [...pages, ...v2Pages, ...posts];
 }
