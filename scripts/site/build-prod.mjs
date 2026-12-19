@@ -81,6 +81,12 @@ if (!/content="index, follow"/.test(indexHtml)) fail("production / is not indexa
 if (!indexHtml.includes('class="ins-home"') || !indexHtml.includes('href="/studio/en/v2"')) {
   fail("production / must render the SR Insight home with its SR Studio entry");
 }
+if (!indexHtml.includes('href="#newsletter"') || !indexHtml.includes('href="/contact"')) {
+  fail("production / home is missing its core front-page anchors");
+}
+if (/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/.test(indexHtml)) {
+  fail("production / home must stay compact");
+}
 if (!indexHtml.includes('class="ins-top"')) fail("production / must use the SR Insight chrome");
 if (!/content="index, follow"/.test(blogHtml)) fail("production /blog is not indexable");
 if (!/content="index, follow"/.test(v2Html)) fail("production /studio/en/v2 is not indexable");

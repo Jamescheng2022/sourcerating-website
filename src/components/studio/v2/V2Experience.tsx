@@ -221,10 +221,10 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           </Link>
           {STUDIO_HAS_SITE && (
             <nav aria-label={`${INSIGHT.channel} · ${STUDIO}`} className="v2-switch">
+              {/* The Studio channel is the masthead; this links to the other surface without repeating it. */}
               {/* Full page loads, so Studio's document styles never carry over to SR Insight. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a href="/">{INSIGHT.channel}</a>
-              <a href={home} aria-current="page">{STUDIO}</a>
             </nav>
           )}
           <div className="v2-top-actions">

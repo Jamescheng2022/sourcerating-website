@@ -163,10 +163,21 @@ test('home is SR Insight: practical guides lead, with SR Studio as a secondary c
   assert.match(html,/class="ins-home"/);
   assert.match(html,/class="ins-home-topics"/);
   assert.match(html,/href="\/blog"/);
-  assert.match(html,/href="\/risk-screen"/);
+  assert.match(html,/href="\/contact"/);
   assert.match(html,/href="#newsletter"/);
   assert.match(html,/id="newsletter"/);
   assert.match(html,/href="\/studio\/en\/v2"/);
+  assert.match(html,/Practical buyer guides for industrial sourcing, inspection and supplier risk\./);
+  assert.doesNotMatch(html,/class="ins-home-(deck|latest|topics-note|topics-subscribe|conversion)"/);
+});
+test('Insight masthead carries each channel name once and keeps both destinations',()=>{
+  const {InsightHeader}=load('src/components/insight/InsightHeader.tsx');
+  const html=renderToStaticMarkup(React.createElement(InsightHeader));
+  const text=html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  assert.equal((text.match(/SR Insight/g)||[]).length,1);
+  assert.equal((text.match(/SR Studio/g)||[]).length,1);
+  assert.equal((html.match(/href="\/"/g)||[]).length,1);
+  assert.equal((html.match(/href="\/studio\/en\/v2"/g)||[]).length,1);
 });
 test('home/blog clean canonicals, independent About metadata and noindex/follow filtered variants',async()=>{
   assert.equal(home.metadata.alternates.canonical,'https://www.sourcerating.com/');

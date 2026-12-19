@@ -374,12 +374,17 @@ test("the promo video is served in byte ranges, which iPhone Safari needs", asyn
   assert.equal((await get(null, "POST")).status, 405);
 });
 
-test("V2-24: SR Studio and SR Insight link to each other, with \"/\" as the SR Insight home", () => {
+test("V2-24: SR Studio and SR Insight link to each other without repeating the current channel", () => {
   const header = exp.slice(exp.indexOf('<header className="v2-top">'), exp.indexOf("</header>"));
-  assert.match(header, /className="v2-switch">[\s\S]*<a href="\/">[\s\S]*<a href=\{home\} aria-current="page">/);
+  const channelNav = header.slice(header.indexOf('className="v2-switch"'), header.indexOf("</nav>", header.indexOf('className="v2-switch"')));
+  assert.match(channelNav, /<a href="\/">\{INSIGHT\.channel\}<\/a>/);
+  assert.doesNotMatch(channelNav, /aria-current="page"|\{STUDIO\}/);
   assert.match(exp, /const home = v2Path\(locale\);/);
   assert.match(css, /@media\(min-width:700px\)\{\s*\.v2-switch\{display:flex\}\s*\.v2-bar li\.v2-bar-insight\{display:none\}/);
-  assert.match(read("src/components/insight/InsightHeader.tsx"), /<a href="\/studio\/en\/v2">SR Studio<\/a>/);
+  assert.doesNotMatch(css, /\.v2-switch a\[aria-current="page"\]/);
+  const insightHeader = read("src/components/insight/InsightHeader.tsx");
+  assert.match(insightHeader, /<a href="\/studio\/en\/v2">SR Studio<\/a>/);
+  assert.doesNotMatch(insightHeader, /<Link href="\/" aria-current="page">SR Insight<\/Link>/);
   assert.match(read("src/components/insight/InsightBar.tsx"), /<a href="\/studio\/en\/v2">/);
   assert.match(read("src/components/studio/LocaleSwitcher.tsx"), /if \(!parts\.length\) return `\/studio\/\$\{target\}\/v2`;/);
 });
