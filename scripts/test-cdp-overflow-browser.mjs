@@ -7,11 +7,14 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildGeometryScript, resolveChromePath } from './cdp-capture-harness.mjs';
 
-const css = fs.readFileSync('src/app/globals.css', 'utf8');
+const css = fs.readFileSync('src/app/globals.css', 'utf8') + fs.readFileSync('src/components/insight/insight.css', 'utf8');
 const topicsSource = fs.readFileSync('src/lib/topics.ts', 'utf8');
 const topics = JSON.parse(topicsSource.match(/export const topics = (\[.*?\]);/s)[1]);
+const tenderTopic = topicsSource.match(/export const TENDERS_TOPIC = "([^"]+)"/)[1];
+topics.splice(1, 0, tenderTopic);
 const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-const nav = `<header><nav aria-label="Article topics" class="editorial-topics">${topics.map((t, i) => `<a href="#topic-${i}">${escapeHtml(t)}</a>`).join('')}</nav></header>`;
+// Match InsightToolbar's current scroll container rather than the retired editorial-topics class.
+const nav = `<div class="ins-filter"><div class="ins-filter-in"><nav aria-label="Article filters" class="ins-chips">${topics.map((t, i) => `<a href="#topic-${i}">${escapeHtml(t)}</a>`).join('')}</nav></div></div>`;
 const fixture = `<style>*{box-sizing:border-box}body{margin:0}${css}</style>${nav}`;
 const script = `
   const results = [];
