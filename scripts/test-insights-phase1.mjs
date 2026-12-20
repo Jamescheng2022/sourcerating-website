@@ -44,6 +44,9 @@ function load(file) {
     if (id === "lucide-react") {
       return new Proxy({}, { get: () => (props) => React.createElement("svg", props) });
     }
+    if (id.startsWith("./") && id.endsWith(".ts")) {
+      return load(path.join(path.dirname(file), id));
+    }
     if (id.startsWith("@/")) {
       const base = "src/" + id.slice(2);
       if (base.endsWith(".json")) return load(base);
@@ -218,8 +221,11 @@ test("the Tenders filter maps to tender articles and shows a clear empty state",
   const empty = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: guidesOnly, topic: "Tenders" }));
   assert.equal((empty.match(/class="editorial-card"/g) || []).length, 0);
   assert.match(empty, /No tender notices published yet\./);
-  const tender = { ...blogPosts[0], slug: "tender-filter-check", title: "Tender Filter Check", kind: "tender" };
-  const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: [tender], topic: "Tenders" }));
+  const sample = blogPosts.find((post) => post.tender?.status === "open");
+  assert.ok(sample);
+  const tender = { ...sample, slug: "tender-filter-check", title: "Tender Filter Check" };
+  const now = new Date(`${sample.tender.publish_date}T00:00:00Z`);
+  const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: [tender], topic: "Tenders", now }));
   assert.equal((html.match(/class="editorial-card"/g) || []).length, 1);
   assert.match(html, /Tender Filter Check/);
 });
@@ -292,6 +298,26 @@ test("Tenders country/status filters sync with URL and stay hidden outside the T
 
   const invalid = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Atlantis", status: "invalid" }));
   assert.equal((invalid.match(/class="editorial-card"/g) || []).length, blogPosts.filter((post) => post.kind === "tender").length);
+});
+
+test("expired open notices are demoted in the public feed and excluded from every digest window", () => {
+  const open = blogPosts.find((post) => post.tender?.status === "open");
+  assert.ok(open);
+  const now = new Date("2027-03-01T00:00:00.000Z");
+  const render = (topic, status) => renderToStaticMarkup(React.createElement(ArticleFeed, {
+    posts: blogPosts, now, topic, status,
+  }));
+  assert.doesNotMatch(render("All"), /sample-tender-port-terminal-crane-prequalification/);
+  assert.doesNotMatch(render("Tenders", "open"), /sample-tender-port-terminal-crane-prequalification/);
+  const closed = render("Tenders", "closed");
+  assert.match(closed, /sample-tender-port-terminal-crane-prequalification/);
+  assert.doesNotMatch(closed, /data-lead|data-tender-status="open"/);
+  const defaults = normalizeTenderBucketPreferences({});
+  assert.equal(tenderMatchesBucket(open.tender, defaults, now), false);
+  assert.equal(tenderMatchesBucket(open.tender, { ...defaults, deadline: "30d" }, now), false);
+  const lastMoment = new Date(now.getTime() - 1);
+  assert.equal(tenderMatchesBucket(open.tender, defaults, lastMoment), true);
+  assert.equal(tenderMatchesBucket(open.tender, { ...defaults, deadline: "30d" }, lastMoment), true);
 });
 
 test("saved tender radar views normalize, deduplicate and delete safely", () => {

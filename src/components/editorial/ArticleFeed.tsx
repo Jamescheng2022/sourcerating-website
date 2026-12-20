@@ -4,7 +4,7 @@ import { TenderFilterBar } from "@/components/editorial/TenderFilterBar";
 import type { FeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
 import { tenderBucketOptions } from "@/lib/tender-buckets";
-import { tenderStatusLabel, tenderStatusRank } from "@/lib/tenders";
+import { effectiveTenderStatus, tenderStatusLabel, tenderStatusRank } from "@/lib/tenders";
 import { TENDERS_TOPIC } from "@/lib/topics";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -52,6 +52,7 @@ export function ArticleFeed({
   basePath = "/blog",
   hideHeading = false,
   showNewsletter = true,
+  now = new Date(),
 }: {
   posts: FeedPost[];
   topic?: QueryValue;
@@ -62,19 +63,23 @@ export function ArticleFeed({
   basePath?: FeedBasePath;
   hideHeading?: boolean;
   showNewsletter?: boolean;
+  now?: Date;
 }) {
   const filter = normalizeArticleFeedParams({ topic, q: query, country, status });
   // Search and topics always cover the whole library; pagination only splits the result.
   const tenders = filter.topic === TENDERS_TOPIC;
-  const tenderPosts = tenders ? posts.filter((p) => p.kind === "tender" && p.tender) : [];
+  const currentPosts = posts.map((post) => post.tender
+    ? { ...post, tender: { ...post.tender, status: effectiveTenderStatus(post.tender, now) } }
+    : post);
+  const tenderPosts = tenders ? currentPosts.filter((p) => p.kind === "tender" && p.tender) : [];
   const tenderOptions = tenders ? tenderBucketOptions(tenderPosts) : undefined;
   const countries = tenderOptions?.countries ?? [];
   const activeCountry = filter.country
     ? countries.find((option) => option.toLowerCase() === filter.country.toLowerCase()) ?? ""
     : "";
   const activeFilter = { ...filter, country: activeCountry };
-  const matches = posts
-    .filter((p) => (tenders ? p.kind === "tender" : p.inFeed !== false))
+  const matches = (tenders ? tenderPosts : currentPosts)
+    .filter((p) => tenders || (p.inFeed !== false && (!p.tender || p.tender.status === "open")))
     .filter((p) =>
       (filter.topic === "All" || tenders || p.topic === filter.topic) &&
       (!activeCountry || p.tender?.country.toLowerCase() === activeCountry.toLowerCase()) &&
@@ -93,8 +98,8 @@ export function ArticleFeed({
   const shown = feedPageSlice(matches, current);
   // Page 1 steps down: one lead, two large, three medium, then text rows. Later pages are medium cards.
   const first = current === 1;
-  const lead = first ? shown[0] : undefined;
-  const half = first ? shown.slice(1, 3) : [];
+  const lead = first && (!tenders || shown[0]?.tender?.status === "open") ? shown[0] : undefined;
+  const half = first ? shown.slice(lead ? 1 : 0, 3) : [];
   const third = first ? shown.slice(3, 6) : shown;
   const archive = first ? shown.slice(6) : [];
 
@@ -115,7 +120,7 @@ export function ArticleFeed({
         {lead && card(lead, true)}
         {half.length > 0 && <div className="ins-tier ins-half">{half.map((p) => card(p))}</div>}
         {third.length > 0 && <div className="ins-tier ins-third">{third.map((p) => card(p))}</div>}
-        {showNewsletter && shown.length > 0 && (
+        {showNewsletter && (shown.length > 0 || tenders) && (
           <div id="newsletter" className="ins-newsletter">
             <NewsletterSignup tenderOptions={tenderOptions} />
           </div>

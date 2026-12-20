@@ -1,3 +1,5 @@
+import { effectiveTenderStatus, type TenderStatus } from "./tenders.ts";
+
 export const TENDER_DEADLINE_WINDOWS = ["all", "30d", "60d", "90d"] as const;
 export type TenderDeadlineWindow = (typeof TENDER_DEADLINE_WINDOWS)[number];
 export const TENDER_DIGEST_FREQUENCY = "weekly" as const;
@@ -23,7 +25,7 @@ type TenderBucketTarget = {
   country: string;
   category: string;
   deadline: string;
-  status: string;
+  status: TenderStatus;
 };
 
 const COUNTRY = /^[\p{L}\p{N}][\p{L}\p{N} .&()_-]{0,47}$/u;
@@ -98,11 +100,11 @@ export function tenderMatchesBucket(
   preferences: TenderBucketPreferences,
   now = new Date(),
 ): boolean {
-  if (tender.status !== "open") return false;
+  if (effectiveTenderStatus(tender, now) !== "open") return false;
   if (preferences.country && tender.country.toLowerCase() !== preferences.country.toLowerCase()) return false;
   if (preferences.category && tender.category.toLowerCase() !== preferences.category.toLowerCase()) return false;
   if (preferences.deadline === "all") return true;
-  const deadline = Date.parse(`${tender.deadline}T23:59:59Z`);
+  const deadline = Date.parse(`${tender.deadline}T23:59:59.999Z`);
   const days = Number(preferences.deadline.slice(0, -1));
   return Number.isFinite(deadline) && deadline >= now.getTime() && deadline - now.getTime() <= days * 86_400_000;
 }

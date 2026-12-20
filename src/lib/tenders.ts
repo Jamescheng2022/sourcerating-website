@@ -81,6 +81,12 @@ export function tenderStatusRank(status?: TenderStatus): number {
   return 3;
 }
 
+export function effectiveTenderStatus(tender: Pick<TenderMeta, "status" | "deadline">, now: Date): TenderStatus {
+  return tender.status === "open" && tender.deadline < now.toISOString().slice(0, 10)
+    ? "closed"
+    : tender.status;
+}
+
 export function tenderStatusLabel(status: TenderStatus): string {
   return `${status[0].toUpperCase()}${status.slice(1)}`;
 }

@@ -43,6 +43,8 @@ const sources = [
   "src/lib/inquiry-store.ts",
   "src/lib/mail-delivery.ts",
   "src/lib/form-guard-core.ts",
+  "src/lib/tender-buckets.ts",
+  "src/lib/tenders.ts",
   "src/lib/studio/byte-range.ts",
   "src/lib/studio/cart.ts",
 ];
