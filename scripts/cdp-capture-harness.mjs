@@ -83,11 +83,11 @@ export const EXPECTED_ARTICLE = {
   title: "The Gauge Is Calibrated. Can It Decide This Tolerance?",
   metadata: {
     canonical: "https://www.sourcerating.com/blog/calibration-sticker-measurement-tolerance",
-    ogTitle: "The Gauge Is Calibrated. Can It Decide This Tolerance? | Source Rating",
+    ogTitle: "The Gauge Is Calibrated. Can It Decide This Tolerance? | SourceRating",
     ogUrl: "https://www.sourcerating.com/blog/calibration-sticker-measurement-tolerance",
     ogImage: "https://www.sourcerating.com/assets/photography/calibration-sticker-measurement-tolerance-cover.jpg",
     twitterCard: "summary_large_image",
-    twitterTitle: "The Gauge Is Calibrated. Can It Decide This Tolerance? | Source Rating",
+    twitterTitle: "The Gauge Is Calibrated. Can It Decide This Tolerance? | SourceRating",
     twitterImage: "https://www.sourcerating.com/assets/photography/calibration-sticker-measurement-tolerance-cover.jpg"
   },
   expectedFiguresCount: 3,
@@ -126,11 +126,11 @@ export const PLYWOOD_ARTICLE = {
   title: "The Crate Is Plywood. What Are the Skids Made Of?",
   metadata: {
     canonical: "https://www.sourcerating.com/blog/plywood-crate-solid-wood-skids-ispm15",
-    ogTitle: "The Crate Is Plywood. What Are the Skids Made Of? | Source Rating",
+    ogTitle: "The Crate Is Plywood. What Are the Skids Made Of? | SourceRating",
     ogUrl: "https://www.sourcerating.com/blog/plywood-crate-solid-wood-skids-ispm15",
     ogImage: "https://www.sourcerating.com/assets/photography/plywood-crate-solid-wood-skids-ispm15-cover.jpg",
     twitterCard: "summary_large_image",
-    twitterTitle: "The Crate Is Plywood. What Are the Skids Made Of? | Source Rating",
+    twitterTitle: "The Crate Is Plywood. What Are the Skids Made Of? | SourceRating",
     twitterImage: "https://www.sourcerating.com/assets/photography/plywood-crate-solid-wood-skids-ispm15-cover.jpg"
   },
   expectedFiguresCount: 3,
