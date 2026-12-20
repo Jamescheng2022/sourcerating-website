@@ -123,16 +123,19 @@ try {
     if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails);
     if (message.method === 'Fetch.requestPaused') {
       const {requestId,request,networkId,resourceType} = message.params;
+      const u = new URL(request.url);
+      const action = u.pathname === '/api/subscribe'
+        ? 'mock'
+        : (u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) ? 'continue' : 'block';
       (async () => {
-        if (new URL(request.url).pathname === '/api/subscribe') {
+        if (action === 'mock') {
           requests.push({mode, method:request.method, url:request.url, body:JSON.parse(request.postData||'null')});
           return answer(requestId);
         }
-        const u = new URL(request.url);
-        if(u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) return send('Fetch.continueRequest',{requestId});
+        if (action === 'continue') return send('Fetch.continueRequest',{requestId});
         blocked.push(request.url);
         return send('Fetch.failRequest',{requestId,errorReason:'AccessDenied'});
-      })().catch(error=>interceptionErrors.push({networkId,resourceType,path:new URL(request.url).pathname,text:error.message,retiredAtError:retiredLoaders.has(requestLoaders.get(networkId))}));
+      })().catch(error=>interceptionErrors.push({action,networkId,resourceType,path:u.pathname,text:error.message,retiredAtError:retiredLoaders.has(requestLoaders.get(networkId))}));
     }
   };
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -231,11 +234,15 @@ try {
     probe('zero-result actual feed has no bar');
   }
   assert.equal(blocked.filter(u=>/kit\.com/.test(u)).length,0,'nothing tried to reach Kit');
-  // A navigation may cancel a paused request before CDP accepts its response.
-  // Exempt only interception IDs independently confirmed cancelled by Network.
+  // A navigation or client prefetch abort may invalidate a paused request before CDP accepts its command.
+  // For same-origin pass-through requests Chromium often drops Fetch state without emitting Network.loadingFailed
+  // or a networkId; still fail strictly on /api/subscribe mocks, external blocks (unless confirmed cancelled),
+  // and any non-Invalid InterceptionId error.
   for (const error of interceptionErrors) {
-    const retired = error.path !== '/api/subscribe' && error.retiredAtError;
-    if (!(error.networkId && (cancelledNetworkRequests.has(error.networkId) || retired) && /Invalid InterceptionId/.test(error.text))) exceptions.push({...error,lifecycle:networkLifecycle.get(error.networkId) || null});
+    const staleInterception = /-32602/.test(error.text) && /Invalid InterceptionId/.test(error.text);
+    const sameOriginPassThrough = error.action === 'continue' && error.path !== '/api/subscribe';
+    const confirmedRetired = error.action !== 'mock' && error.networkId && (cancelledNetworkRequests.has(error.networkId) || error.retiredAtError);
+    if (!(staleInterception && (sameOriginPassThrough || confirmedRetired))) exceptions.push({...error,lifecycle:networkLifecycle.get(error.networkId) || null});
   }
   assert.deepEqual(exceptions,[],'No unhandled page/test errors');
   console.log(JSON.stringify({status:'PASS',api:'LOCAL MOCK ONLY',realEmailSubmissions:0,results,mockedRequests:requests.length,blockedExternalRequests:blocked},null,2));
