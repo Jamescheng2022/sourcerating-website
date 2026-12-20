@@ -19,6 +19,12 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-newsletter-test-'));
 const results = [], requests = [], blocked = [], exceptions = [];
 const component = fs.readFileSync('src/components/editorial/NewsletterSignup.tsx', 'utf8');
 fs.writeFileSync(path.join(scratch, 'component.js'), ts.transpileModule(component, {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText);
+// Compile the shared preference rules into the same isolated browser fixture.
+for (const name of ['tenders', 'tender-buckets']) {
+  const source = fs.readFileSync(`src/lib/${name}.ts`, 'utf8');
+  const js = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText.replaceAll('./tenders.ts', './tenders.js');
+  fs.writeFileSync(path.join(scratch, `${name}.js`), js);
+}
 fs.writeFileSync(path.join(scratch, 'entry.js'), `
 const React = require('react');
 const {createRoot} = require('react-dom/client');
@@ -70,7 +76,7 @@ const answer = (requestId) => {
 
 try {
   await new Promise((resolve,reject) => {
-    const compiler = webpack({plugins:[new webpack.DefinePlugin({'process.env.NEXT_PUBLIC_STATIC_PREVIEW':JSON.stringify('1'),'process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED':JSON.stringify('')})],mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')]},devtool:false});
+    const compiler = webpack({plugins:[new webpack.DefinePlugin({'process.env.NEXT_PUBLIC_STATIC_PREVIEW':JSON.stringify('1'),'process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED':JSON.stringify('')})],mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')],alias:{'@/lib/tender-buckets':path.join(scratch,'tender-buckets.js')}},devtool:false});
     compiler.run((error,stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || Error(stats.toString({all:false,errors:true}))) : resolve()));
   });
   const css = fs.readFileSync('src/app/globals.css','utf8');
