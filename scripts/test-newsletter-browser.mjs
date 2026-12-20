@@ -247,13 +247,22 @@ try {
   assert.deepEqual(exceptions,[],'No unhandled page/test errors');
   console.log(JSON.stringify({status:'PASS',api:'LOCAL MOCK ONLY',realEmailSubmissions:0,results,mockedRequests:requests.length,blockedExternalRequests:blocked},null,2));
 } finally {
+  // Prefer CDP Browser.close so Chrome shuts down helper subprocesses before profile cleanup.
+  if(chrome && !exited && socket?.readyState === WebSocket.OPEN){
+    await Promise.race([send('Browser.close').catch(()=>{}), pause(1000)]);
+    await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);
+  }
   socket?.close();
   for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Test closing'));}pending.clear();
-  if(chrome && !exited){chrome.kill();await Promise.race([once(chrome,'exit'),pause(5000)]);}
+  if(chrome && !exited){chrome.kill('SIGTERM');await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);}
+  if(chrome && !exited){chrome.kill('SIGKILL');await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);}
   if(server)await new Promise(resolve=>server.close(resolve));
   if(!chrome || exited){
     assert.equal(path.dirname(scratch),path.resolve(os.tmpdir()));
-    fs.rmSync(scratch,{recursive:true,force:true,maxRetries:10,retryDelay:150});
+    for(let attempt=1; attempt<=15; attempt++){
+      try{fs.rmSync(scratch,{recursive:true,force:true});break;}
+      catch(e){if(attempt===15 || !['ENOTEMPTY','EBUSY','EPERM'].includes(e?.code))throw e;await pause(150);}
+    }
   }
   else throw Error('Owned Chrome exit unconfirmed; retained '+scratch);
 }
