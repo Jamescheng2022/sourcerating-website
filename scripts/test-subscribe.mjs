@@ -12,6 +12,7 @@ import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
 import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
 import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
+import { runWeeklyDigest, weeklyMessage } from "../cloudflare/mail-relay/weekly.ts";
 import { proxySubscription } from "../src/lib/subscribe-proxy.ts";
 import {
   normalizeTenderBucketPreferences,
@@ -42,6 +43,34 @@ async function post(env, body, { headers = {}, ip = "203.0.113.7", method = "POS
   return { status: response.status, body: await response.json() };
 }
 const rows = (db) => db.query("SELECT * FROM subscribers").map((r) => ({ ...r }));
+
+test("weekly digest selects only active matches and claims each recipient once per week", async () => {
+  const db = database();
+  const sent = [];
+  const env = { SUBSCRIBERS_DB: db, MAIL_FROM: "test@example.org", EMAIL: { send: async (mail) => sent.push(mail) } };
+  const now = new Date("2026-12-20T02:00:00Z");
+  const sample = JSON.parse(readFileSync("src/content/blog/insights-phase1.json", "utf8")).articles.find(a => a.tender?.status === "open");
+  const path = "/tenders/radar/weekly/Netherlands/Port%20equipment/90d";
+  assert.match(weeklyMessage(path, [sample], now, true).subject, /^\[TEST\]/);
+  assert.equal(weeklyMessage(path, [sample], now), null);
+  assert.equal(weeklyMessage("/tenders/radar/weekly/%XX/all/all", [sample], now, true), null);
+  const notices = [{ slug: "fixture", tender: { ...sample.tender, source: "fixture", title: "Crane procurement" } }];
+  const prefs = { country: "Netherlands", category: "Port equipment", deadline: "90d" };
+  for (const [id, overrides] of Object.entries({ match: {}, country: { country: "Poland" }, category: { category: "Structural steel" }, deadline: { deadline: "30d" }, removed: {} })) {
+    const response = await post(env, { email: id + "@example.org", tender_bucket: { ...prefs, ...overrides } });
+    assert.equal(response.status, 200);
+  }
+  db.raw.exec("UPDATE subscribers SET status='unsubscribed' WHERE email='removed@example.org'");
+  await runWeeklyDigest(env, notices, now);
+  assert.equal(sent.length, 0);
+  env.DIGEST_ENABLED = "on";
+  await Promise.all([runWeeklyDigest(env, notices, now), runWeeklyDigest(env, notices, now)]);
+  assert.deepEqual(sent.map(m => m.to), ["match@example.org"]);
+  assert.match(sent[0].text, /Crane procurement/);
+  assert.ok(sent[0].headers["List-Unsubscribe"]);
+  await runWeeklyDigest(env, notices, new Date("2026-12-21T02:00:00Z"));
+  assert.equal(sent.length, 2);
+});
 
 test("a new address is stored with source, time, token and status", async () => {
   const db = database();
