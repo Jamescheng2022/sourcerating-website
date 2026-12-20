@@ -32,6 +32,7 @@ function loadRegistry({baseline=false,raw=false}={}) {
    if(id==='lucide-react')return new Proxy({},{get:(_,name)=>name});
    if(raw&&id==='@/lib/editorial-media')return {applyEditorialMedia:p=>p};
    if(raw&&id==='@/lib/insights-schema')return {applyInsightsSchema:p=>p};
+   if(id.startsWith('./')&&id.endsWith('.ts'))return load(path.join(path.dirname(file),id).split(path.sep).join('/'));
    assert.ok(id.startsWith('@/'),`Unexpected import ${id}`);
    const name='src/'+id.slice(2);return load(name.endsWith('.json')?name:fs.existsSync(path.join(root,name+'.ts'))?name+'.ts':name+'.tsx');
   }

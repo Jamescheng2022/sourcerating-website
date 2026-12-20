@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
@@ -18,6 +19,7 @@ function load(file) {
   const requireLocal=id=>{
     if(id==='next/link')return {__esModule:true,default:({children,...props})=>React.createElement('a',props,children)};
     if(id==='next/image')return {__esModule:true,default:({children,...props})=>React.createElement('img',props,children)};
+    if(id.startsWith('./')&&id.endsWith('.ts'))return load(path.join(path.dirname(file),id));
     if(!id.startsWith('@/'))return nativeRequire(id);
     const base='src/'+id.slice(2);
     return load(base.endsWith('.json')?base:fs.existsSync(base+'.ts')?base+'.ts':base+'.tsx');
@@ -205,12 +207,15 @@ test('Tenders filter maps to tender articles and renders a safe empty state',()=
   assert.equal((emptyHtml.match(/class="editorial-card"/g)||[]).length,0);
   assert.match(emptyHtml,/No tender notices published yet\./);
   assert.ok(emptyHtml.includes('href="/blog"'));
-  const tender={...blogPosts[0],slug:'tender-empty-state-check',title:'Tender Notice Check',kind:'tender'};
-  const tenderHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:[tender],topic:'Tenders'}));
+  const sample=blogPosts.find((post)=>post.tender?.status==='open');
+  assert.ok(sample);
+  const now=new Date(`${sample.tender.publish_date}T00:00:00Z`);
+  const tender={...sample,slug:'tender-empty-state-check',title:'Tender Notice Check'};
+  const tenderHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:[tender],topic:'Tenders',now}));
   assert.equal((tenderHtml.match(/class="editorial-card"/g)||[]).length,1);
   assert.match(tenderHtml,/Tender Notice Check/);
   const samples=blogPosts.filter((post)=>post.kind==='tender');
-  const samplesHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,topic:'Tenders'}));
+  const samplesHtml=renderToStaticMarkup(React.createElement(ArticleFeed,{posts:blogPosts,topic:'Tenders',now}));
   assert.ok(samples.length>=3);
   assert.equal((samplesHtml.match(/class="ins-tender-meta"/g)||[]).length,samples.length);
   assert.match(samplesHtml,/Closes Feb 28, 2027/);
