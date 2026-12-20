@@ -185,6 +185,8 @@ try {
     assert.equal(await evaluate('!!(document.querySelector("article[data-publication-sha256]").compareDocumentPosition(document.querySelector(".sr-subscribe"))===Node.DOCUMENT_POSITION_FOLLOWING)'),true);
     await evaluate('history.back()');await until(`location.pathname==='/blog' && (${ready})`,'Back navigation',20000);
     await evaluate('history.forward()');await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'Forward navigation',20000);
+    await until(`document.readyState === 'complete' && document.fonts.status === 'loaded' && [...document.querySelectorAll('link[rel=stylesheet]')].every(x=>!!x.sheet)`,'article resources settled',20000);
+    await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     const articleMetrics=await evaluate(buildGeometryScript());assert.equal(articleMetrics.scrollWidth,390);assert.equal(articleMetrics.overflowingElementsCount,0);
     await pause(1000);await submit('reader@example.com');
     await until(status+'==="Subscribed. Thank you."','article subscribe',10000);
@@ -196,15 +198,17 @@ try {
       await evaluate(`document.querySelectorAll('figure')[${index}].scrollIntoView({behavior:'instant',block:'center'})`);
       await until(`(()=>{const img=document.querySelectorAll('figure')[${index}].querySelector('img');return img?.complete && img.naturalWidth>0})()`,'crate image decode',10000);
       await evaluate(`document.querySelectorAll('figure')[${index}].querySelector('img').decode()`);
+      await evaluate(`document.querySelectorAll('figure')[${index}].scrollIntoView({behavior:'instant',block:'center'})`);
+      await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
       const figure=await evaluate(`(()=>{const f=document.querySelectorAll('figure')[${index}];return {src:f.querySelector('img').currentSrc,caption:f.querySelector('figcaption').textContent,rect:f.getBoundingClientRect().toJSON()}})()`);
       assert.ok(decodeURIComponent(figure.src).includes('plywood-crate-solid-wood-skids-ispm15-'+suffix+'.jpg'));
-      assert.ok(figure.caption.includes(caption));assert.ok(figure.rect.left>=0 && figure.rect.right<=390 && figure.rect.top>=0 && figure.rect.bottom<=844);
+      assert.ok(figure.caption.includes(caption));assert.ok(figure.rect.left>=0 && figure.rect.right<=390 && figure.rect.top>=0 && figure.rect.bottom<=844, JSON.stringify(figure.rect));
       if(evidenceDir){fs.mkdirSync(evidenceDir,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(evidenceDir,'crate-'+suffix+'-390px.png'),Buffer.from(shot.data,'base64'));}
       probe('actual 390px crate '+suffix+' source/caption and visible viewport verified',figure);
     }
-    await send('Page.navigate',{url:originArg+'/blog?q=calibrated'});await until(ready,'one-result feed',20000);
+    await send('Page.navigate',{url:originArg+'/blog?q=calibrated'});await until(`location.search.includes('q=calibrated') && document.readyState==='complete' && (${ready})`,'one-result feed',20000);
     assert.equal(await evaluate('document.querySelectorAll("article.editorial-card").length'),1);
-    assert.equal(await evaluate('document.querySelector(".sr-subscribe").previousElementSibling.matches("article.editorial-card")'),true);
+    assert.equal(await evaluate('document.querySelector(".sr-subscribe").closest(".ins-newsletter").previousElementSibling.matches("article.editorial-card")'),true);
     probe('one-result actual feed ends with the bar');
     await send('Page.navigate',{url:originArg+'/blog?q=zzzz-no-article-result'});
     await until('document.body.textContent.includes("No matching articles")','empty feed',20000);await pause(300);
