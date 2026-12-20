@@ -12,7 +12,7 @@ import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
 import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
 import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
-import { runWeeklyDigest, weeklyMessage } from "../cloudflare/mail-relay/weekly.ts";
+import { runWeeklyDigest, weeklyMessage, digestQuotaState } from "../cloudflare/mail-relay/weekly.ts";
 import { proxySubscription } from "../src/lib/subscribe-proxy.ts";
 import {
   normalizeTenderBucketPreferences,
@@ -27,6 +27,7 @@ const migration = readFileSync(new URL("../cloudflare/site-preview/migrations/00
 function database() {
   const db = new SqliteD1({ seed: false });
   db.raw.exec(migration);
+  db.raw.exec(readFileSync(new URL("../cloudflare/site-preview/migrations/0002_tender_digest_queue.sql", import.meta.url), "utf8"));
   return db;
 }
 
@@ -44,7 +45,7 @@ async function post(env, body, { headers = {}, ip = "203.0.113.7", method = "POS
 }
 const rows = (db) => db.query("SELECT * FROM subscribers").map((r) => ({ ...r }));
 
-test("weekly digest selects only active matches and claims each recipient once per week", async () => {
+test("weekly digest merges buckets and fails closed without account quota", async () => {
   const db = database();
   const sent = [];
   const env = { SUBSCRIBERS_DB: db, MAIL_FROM: "test@example.org", EMAIL: { send: async (mail) => sent.push(mail) } };
@@ -56,20 +57,29 @@ test("weekly digest selects only active matches and claims each recipient once p
   assert.equal(weeklyMessage("/tenders/radar/weekly/%XX/all/all", [sample], now, true), null);
   const notices = [{ slug: "fixture", tender: { ...sample.tender, source: "fixture", title: "Crane procurement" } }];
   const prefs = { country: "Netherlands", category: "Port equipment", deadline: "90d" };
-  for (const [id, overrides] of Object.entries({ match: {}, country: { country: "Poland" }, category: { category: "Structural steel" }, deadline: { deadline: "30d" }, removed: {} })) {
-    const response = await post(env, { email: id + "@example.org", tender_bucket: { ...prefs, ...overrides } });
+  let ipIndex = 1;
+  for (const [id, overrides] of Object.entries({ match: {}, match2: {}, country: { country: "Poland" }, category: { category: "Structural steel" }, deadline: { deadline: "30d" }, removed: {} })) {
+    const response = await post(env, { email: id + "@example.org", tender_bucket: { ...prefs, ...overrides } }, { ip: `203.0.113.${ipIndex++}` });
     assert.equal(response.status, 200);
   }
   db.raw.exec("UPDATE subscribers SET status='unsubscribed' WHERE email='removed@example.org'");
   await runWeeklyDigest(env, notices, now);
   assert.equal(sent.length, 0);
   env.DIGEST_ENABLED = "on";
-  await Promise.all([runWeeklyDigest(env, notices, now), runWeeklyDigest(env, notices, now)]);
-  assert.deepEqual(sent.map(m => m.to), ["match@example.org"]);
-  assert.match(sent[0].text, /Crane procurement/);
-  assert.ok(sent[0].headers["List-Unsubscribe"]);
-  await runWeeklyDigest(env, notices, new Date("2026-12-21T02:00:00Z"));
-  assert.equal(sent.length, 2);
+  const results = await Promise.allSettled([runWeeklyDigest(env, notices, now), runWeeklyDigest(env, notices, now)]);
+  assert.ok(results.every(r => r.status === "rejected" && /quota unavailable/.test(r.reason.message)));
+  assert.equal(sent.length, 0);
+  assert.equal(db.query("SELECT * FROM tender_digest_buckets").length, 1);
+  await assert.rejects(runWeeklyDigest(env, notices, new Date("2026-12-21T02:00:00Z")), /quota unavailable/);
+  assert.equal(db.query("SELECT * FROM tender_digest_buckets").length, 2);
+});
+
+test("quota boundaries fail closed", () => {
+  assert.equal(digestQuotaState(79, 100), "ok");
+  assert.equal(digestQuotaState(80, 100), "warn");
+  assert.equal(digestQuotaState(89, 100), "warn");
+  assert.equal(digestQuotaState(90, 100), "stop");
+  assert.equal(digestQuotaState(NaN, 100), "stop");
 });
 
 test("a new address is stored with source, time, token and status", async () => {

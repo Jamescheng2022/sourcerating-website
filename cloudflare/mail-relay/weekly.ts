@@ -14,6 +14,14 @@ export interface DigestEnv extends MailEnv {
   SUBSCRIBERS_DB?: { prepare(sql: string): Statement };
 }
 
+/** Pure threshold calculation; it does not establish authoritative account usage. */
+export function digestQuotaState(used: number, limit: number): "ok" | "warn" | "stop" {
+  if (!Number.isSafeInteger(used) || !Number.isSafeInteger(limit) || used < 0 || limit <= 0 || used > Number.MAX_SAFE_INTEGER / 10 || limit > Number.MAX_SAFE_INTEGER / 10) return "stop";
+  if (used * 10 >= limit * 9) return "stop";
+  if (used * 10 >= limit * 8) return "warn";
+  return "ok";
+}
+
 export function weeklyMessage(path: string, notices: Notice[], now: Date, test = false) {
   const parts = path.split("/");
   if (parts.length !== 7 || !path.startsWith("/tenders/radar/weekly/")) return null;
@@ -54,7 +62,6 @@ export async function runWeeklyDigest(env: DigestEnv, notices: Notice[], now: Da
   monday.setUTCDate(now.getUTCDate() - (now.getUTCDay() + 6) % 7);
   const week = monday.toISOString().slice(0, 10);
   let cursor = "";
-  let failures = 0;
   for (;;) {
     const { results } = await db.prepare(
       "SELECT email, source_path, unsubscribe_token FROM subscribers WHERE status='active' " +
@@ -65,25 +72,16 @@ export async function runWeeklyDigest(env: DigestEnv, notices: Notice[], now: Da
       cursor = row.email;
       const message = weeklyMessage(row.source_path, notices, now);
       if (!message || !/^[a-f0-9]{48}$/.test(row.unsubscribe_token)) continue;
-      // Claim before sending. A transport timeout requires reconciliation, never automatic replay.
-      const claim = await db.prepare(
-        "INSERT INTO settings(key,value) SELECT 'tender-week:' || rowid, ?1 FROM subscribers " +
-        "WHERE email=?2 AND status='active' AND source_path=?3 AND unsubscribe_token=?4 " +
-        "ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE settings.value < excluded.value RETURNING key"
-      ).bind(week, row.email, row.source_path, row.unsubscribe_token).first();
-      if (!claim) continue;
-      const url = "https://www.sourcerating.com/api/unsubscribe?token=" + row.unsubscribe_token;
-      try {
-        await env.EMAIL.send({
-          from: env.MAIL_FROM, to: row.email, subject: message.subject,
-          text: message.text + "\n\nUnsubscribe: " + url,
-          headers: { "List-Unsubscribe": "<" + url + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-        });
-      } catch {
-        failures++;
-      }
+      // Immutable first snapshot for a bucket/week. Replays and concurrent runs
+      // converge without overwriting a snapshot already being processed.
+      await db.prepare(
+        "INSERT INTO tender_digest_buckets(week,bucket_key,subject,body) VALUES(?1,?2,?3,?4) " +
+        "ON CONFLICT(week,bucket_key) DO NOTHING RETURNING week"
+      ).bind(week, row.source_path, message.subject, message.text).first();
     }
     if (results.length < 50) break;
   }
-  if (failures) throw new Error("Digest attempts requiring delivery review: " + failures);
+  // There is no authoritative, atomic all-account usage counter, including
+  // other senders. Never send until that dependency and delivery claims exist.
+  throw new Error("Digest delivery blocked: authoritative account quota unavailable");
 }
