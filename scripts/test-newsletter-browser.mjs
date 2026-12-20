@@ -18,6 +18,7 @@ if (originArg) assert.equal(new URL(originArg).hostname, '127.0.0.1', 'Only task
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-newsletter-test-'));
 const results = [], requests = [], blocked = [], exceptions = [];
 const cancelledNetworkRequests = new Set(), interceptionErrors = [];
+const networkLifecycle = new Map();
 const component = fs.readFileSync('src/components/editorial/NewsletterSignup.tsx', 'utf8');
 fs.writeFileSync(path.join(scratch, 'component.js'), ts.transpileModule(component, {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText);
 // Compile the shared preference rules into the same isolated browser fixture.
@@ -102,6 +103,10 @@ try {
   await once(socket,'open');
   socket.onmessage = ({data}) => {
     const message = JSON.parse(data);
+    if (message.method === 'Network.loadingFailed' || message.method === 'Network.loadingFinished') {
+      const p = message.params;
+      networkLifecycle.set(p.requestId, {event:message.method, canceled:!!p.canceled, errorText:p.errorText || null});
+    }
     if (message.method === 'Network.loadingFailed' && message.params.canceled) cancelledNetworkRequests.add(message.params.requestId);
     if (message.id && pending.has(message.id)) {
       const p=pending.get(message.id);pending.delete(message.id);clearTimeout(p.timer);
@@ -109,7 +114,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails);
     if (message.method === 'Fetch.requestPaused') {
-      const {requestId,request,networkId} = message.params;
+      const {requestId,request,networkId,resourceType} = message.params;
       (async () => {
         if (new URL(request.url).pathname === '/api/subscribe') {
           requests.push({mode, method:request.method, url:request.url, body:JSON.parse(request.postData||'null')});
@@ -119,7 +124,7 @@ try {
         if(u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) return send('Fetch.continueRequest',{requestId});
         blocked.push(request.url);
         return send('Fetch.failRequest',{requestId,errorReason:'AccessDenied'});
-      })().catch(error=>interceptionErrors.push({networkId,text:error.message}));
+      })().catch(error=>interceptionErrors.push({networkId,resourceType,path:new URL(request.url).pathname,text:error.message}));
     }
   };
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -221,7 +226,7 @@ try {
   // A navigation may cancel a paused request before CDP accepts its response.
   // Exempt only interception IDs independently confirmed cancelled by Network.
   for (const error of interceptionErrors) {
-    if (!(error.networkId && cancelledNetworkRequests.has(error.networkId) && /Invalid InterceptionId/.test(error.text))) exceptions.push(error);
+    if (!(error.networkId && cancelledNetworkRequests.has(error.networkId) && /Invalid InterceptionId/.test(error.text))) exceptions.push({...error,lifecycle:networkLifecycle.get(error.networkId) || null});
   }
   assert.deepEqual(exceptions,[],'No unhandled page/test errors');
   console.log(JSON.stringify({status:'PASS',api:'LOCAL MOCK ONLY',realEmailSubmissions:0,results,mockedRequests:requests.length,blockedExternalRequests:blocked},null,2));
