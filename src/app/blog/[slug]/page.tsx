@@ -13,6 +13,7 @@ import { blogPosts, getBlogPost } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
 import { planInsightSlots } from "@/lib/insight-slots";
 import { generatePageMetadata } from "@/lib/metadata";
+import { tenderBucketOptions } from "@/lib/tender-buckets";
 
 interface PageProps { params: Promise<{ slug: string }>; }
 
@@ -44,6 +45,9 @@ export default async function BlogPostPage({ params }: PageProps) {
   // Exact content revision evidence for publishing readback. The digest covers
   // URLs, table headers/cells, captions and every other serialized post field.
   const publicationSha256 = createHash("sha256").update(JSON.stringify(post)).digest("hex");
+  const tenderOptions = post.kind === "tender" && post.tender?.status === "open"
+    ? tenderBucketOptions(blogPosts)
+    : undefined;
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -300,7 +304,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
       </article>
       <div className="ins-col">
-        <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>
+        <div id="newsletter" className="ins-newsletter"><NewsletterSignup tenderOptions={tenderOptions} /></div>
       </div>
     </div>
   );

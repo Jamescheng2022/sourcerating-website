@@ -3,6 +3,7 @@ import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { TenderFilterBar } from "@/components/editorial/TenderFilterBar";
 import type { FeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
+import { tenderBucketOptions } from "@/lib/tender-buckets";
 import { tenderStatusLabel, tenderStatusRank } from "@/lib/tenders";
 import { TENDERS_TOPIC } from "@/lib/topics";
 
@@ -66,13 +67,8 @@ export function ArticleFeed({
   // Search and topics always cover the whole library; pagination only splits the result.
   const tenders = filter.topic === TENDERS_TOPIC;
   const tenderPosts = tenders ? posts.filter((p) => p.kind === "tender" && p.tender) : [];
-  const countryMap = new Map<string, string>();
-  for (const post of tenderPosts) {
-    const country = post.tender?.country.trim();
-    if (country && !countryMap.has(country.toLowerCase())) countryMap.set(country.toLowerCase(), country);
-  }
-  const countries = [...countryMap.values()]
-    .sort((a, b) => a.localeCompare(b, "en"));
+  const tenderOptions = tenders ? tenderBucketOptions(tenderPosts) : undefined;
+  const countries = tenderOptions?.countries ?? [];
   const activeCountry = filter.country
     ? countries.find((option) => option.toLowerCase() === filter.country.toLowerCase()) ?? ""
     : "";
@@ -119,7 +115,11 @@ export function ArticleFeed({
         {lead && card(lead, true)}
         {half.length > 0 && <div className="ins-tier ins-half">{half.map((p) => card(p))}</div>}
         {third.length > 0 && <div className="ins-tier ins-third">{third.map((p) => card(p))}</div>}
-        {showNewsletter && shown.length > 0 && <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>}
+        {showNewsletter && shown.length > 0 && (
+          <div id="newsletter" className="ins-newsletter">
+            <NewsletterSignup tenderOptions={tenderOptions} />
+          </div>
+        )}
         {archive.length > 0 && (
           <>
             <p className="ins-more">More from SR Insight</p>

@@ -71,6 +71,7 @@ const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
 const { tenderDedupPreimage, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { normalizeTenderBucketPreferences, tenderBucketOptions, tenderDigestSourcePath, tenderMatchesBucket } = load("src/lib/tender-buckets.ts");
 const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
 const sitemap = load("src/app/sitemap.ts").default;
@@ -267,6 +268,7 @@ test("Tenders country/status filters sync with URL and stay hidden outside the T
   assert.match(tenders, /data-status-option="archived"/);
   assert.ok(tenders.includes('href="/?topic=Tenders&amp;country=Netherlands"'));
   assert.ok(tenders.includes('href="/?topic=Tenders&amp;status=open"'));
+  assert.match(tenders, /Your radar · this browser/);
   assert.match(tenders, /Name this view/);
   assert.match(tenders, /Save view/);
   assert.match(tenders, /Copy radar link/);
@@ -314,6 +316,44 @@ test("saved tender radar views normalize, deduplicate and delete safely", () => 
   assert.equal(replaced[0].id, "b");
   assert.equal(replaced[0].name, "Dutch open");
   assert.deepEqual(JSON.parse(JSON.stringify(removeSavedTenderView(replaced, "b"))), []);
+});
+
+test("Tender digest buckets share public country/category options and open-notice rules", () => {
+  const options = tenderBucketOptions(blogPosts);
+  assert.deepEqual(JSON.parse(JSON.stringify(options.countries)), ["Germany", "Netherlands", "Poland"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(options.categories)), ["Inspection services", "Port equipment", "Structural steel"]);
+
+  const defaults = normalizeTenderBucketPreferences({});
+  assert.deepEqual(JSON.parse(JSON.stringify(defaults)), {
+    country: "",
+    category: "",
+    deadline: "all",
+    frequency: "weekly",
+  });
+  const selected = normalizeTenderBucketPreferences({
+    country: "Netherlands",
+    category: "Port equipment",
+    deadline: "90d",
+    frequency: "weekly",
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(selected)), {
+    country: "Netherlands",
+    category: "Port equipment",
+    deadline: "90d",
+    frequency: "weekly",
+  });
+  assert.equal(tenderDigestSourcePath(selected), "/tenders/radar/weekly/Netherlands/Port%20equipment/90d");
+  assert.equal(normalizeTenderBucketPreferences({ deadline: "7d" }), null);
+  assert.equal(normalizeTenderBucketPreferences({ frequency: "daily" }), null);
+
+  const tenders = blogPosts.filter((post) => post.kind === "tender");
+  const open = tenders.find((post) => post.tender.status === "open");
+  const demoted = tenders.filter((post) => post.tender.status !== "open");
+  const now = new Date("2026-12-20T00:00:00Z");
+  assert.equal(tenderMatchesBucket(open.tender, defaults, now), true);
+  assert.equal(tenderMatchesBucket(open.tender, { ...defaults, deadline: "90d" }, now), true);
+  assert.equal(tenderMatchesBucket(open.tender, { ...defaults, deadline: "60d" }, now), false);
+  for (const post of demoted) assert.equal(tenderMatchesBucket(post.tender, defaults, now), false);
 });
 
 test("C-tier pages are noindex 200-ready while A/B pages stay indexable with preserved canonicals", async () => {

@@ -4,6 +4,8 @@ import { ArticleFeed } from "@/components/editorial/ArticleFeed";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { feedLibraryPosts } from "@/data/blog";
 import { toFeedPost } from "@/lib/feed-post";
+import { tenderBucketOptions } from "@/lib/tender-buckets";
+import { TENDERS_TOPIC } from "@/lib/topics";
 
 export function InsightsHome({
   topic = "All",
@@ -19,6 +21,7 @@ export function InsightsHome({
   page?: string | string[];
 } = {}) {
   const posts = feedLibraryPosts.map(toFeedPost);
+  const bucketOptions = topic === TENDERS_TOPIC ? tenderBucketOptions(posts) : undefined;
 
   return (
     <div className="ins-home">
@@ -48,7 +51,9 @@ export function InsightsHome({
       />
 
       <div className="ins-wrap ins-home-subscribe-in">
-        <div id="newsletter" className="ins-newsletter"><NewsletterSignup /></div>
+        <div id="newsletter" className="ins-newsletter">
+          <NewsletterSignup tenderOptions={bucketOptions} />
+        </div>
       </div>
     </div>
   );

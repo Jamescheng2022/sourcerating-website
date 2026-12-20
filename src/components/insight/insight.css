@@ -61,6 +61,7 @@
 .ins-tender-options a:hover{box-shadow:inset 0 0 0 1px var(--ins-line)}
 .ins-tender-options a[aria-current="page"]{background:var(--ins-fg);color:#fff;box-shadow:none}
 .ins-tender-radar-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ins-hair);min-width:0}
+.ins-tender-personal-label{flex:0 0 auto;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ins-mute)}
 .ins-tender-save{display:flex;align-items:center;gap:6px;flex:1 1 220px;min-width:0}
 .ins-tender-save input{flex:1;min-width:0;height:36px;padding:0 12px;border:0;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-hair);font-size:16px;line-height:1;outline:0}
 .ins-tender-save input:focus{box-shadow:inset 0 0 0 2px var(--ins-blue)}
