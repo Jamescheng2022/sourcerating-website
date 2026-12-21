@@ -23,6 +23,7 @@ import { maerskAsiaMiddleEastPssPost } from "@/content/blog/maersk-asia-middle-e
 import { electronicBillOfLadingPost } from "@/content/blog/electronic-bill-of-lading-cargo-release-buyer-checklist";
 import { cbamSteelEmissionsPost } from "@/content/blog/eu-cbam-steel-supplier-emissions-data-2026";
 import newEditorialPosts from "@/content/blog/editorial-expansion-20261104.json";
+import dailyEditorialPosts from "@/content/blog/daily-editorial.json";
 import { applyEditorialMedia } from "@/lib/editorial-media";
 import { applyInsightsSchema, type InsightPost } from "@/lib/insights-schema";
 import { blogPosts as existingPosts } from "@/content/blog/legacy-posts";
@@ -39,6 +40,7 @@ import { tariffCodePost } from "@/content/blog/supplier-hs-code-destination-impo
 import { epdComparisonPost } from "@/content/blog/epd-carbon-comparison-functional-unit-boundary";
 import { weldEvidencePost } from "@/content/blog/weld-photo-not-joint-release-evidence";
 import { sampleTenderPosts } from "@/content/tenders/sample-tenders";
+import dailyTenderPosts from "@/content/tenders/daily-tenders.json";
 
 export type { BlogPost } from "@/content/blog/legacy-posts";
 export type { InsightPost } from "@/lib/insights-schema";
@@ -71,6 +73,7 @@ export const blogPosts: InsightPost[] = ([
   electronicBillOfLadingPost,
   cbamSteelEmissionsPost,
   ...(newEditorialPosts as BlogPost[]),
+  ...(dailyEditorialPosts as BlogPost[]),
   weldEvidencePost,
   isoScopePost,
   calibrationPost,
@@ -84,6 +87,7 @@ export const blogPosts: InsightPost[] = ([
   acceptanceSamplingPost,
   ...existingPosts,
   ...sampleTenderPosts,
+  ...(dailyTenderPosts as BlogPost[]),
 ] as BlogPost[]).map(applyEditorialMedia).map(applyInsightsSchema).sort((a, b) => b.date.localeCompare(a.date));
 
 // Only indexable A/B articles appear in the library and sitemap. C-tier posts

@@ -12,7 +12,21 @@ const repoRoot = resolve(here, "..", "..");
 const exportDir = join(repoRoot, "out");
 const targetDir = join(repoRoot, "cloudflare", "site-prod", "out");
 const metaPath = join(targetDir, "build-meta.json");
+const defaultReceiptPath = join(targetDir, "build-receipt.json");
 const allowDirty = process.argv.includes("--allow-dirty");
+const dryRun = process.argv.includes("--dry-run");
+const strictExpiry = process.argv.includes("--strict-expiry");
+const asOfArgIndex = process.argv.indexOf("--as-of");
+const asOfDate = asOfArgIndex >= 0 ? process.argv[asOfArgIndex + 1] : new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
+const receiptArgIndex = process.argv.indexOf("--receipt");
+const customReceiptPath = receiptArgIndex >= 0 ? resolve(process.argv[receiptArgIndex + 1]) : null;
+
+if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) fail(`invalid --as-of date: ${asOfDate}`);
 
 function fail(message) {
   console.error(`build-prod: ${message}`);
@@ -25,8 +39,51 @@ function git(args) {
 
 const sha = git(["rev-parse", "HEAD"]).toLowerCase();
 const dirty = git(["status", "--porcelain"]);
-if (dirty && !allowDirty) fail("working tree is dirty; commit the exact source before building (or pass --allow-dirty for a local check)");
-if (dirty) console.warn("build-prod: WARNING - building from a dirty working tree");
+if (dirty && !allowDirty && !dryRun) fail("working tree is dirty; commit the exact source before building (or pass --allow-dirty for a local check)");
+if (dirty) console.warn("build-prod: WARNING - working tree has uncommitted changes");
+
+const insightsPrecheck = JSON.parse(readFileSync(join(repoRoot, "src/content/blog/insights-phase1.json"), "utf8"));
+const precheckBaseline = insightsPrecheck.baseline;
+if (
+  !precheckBaseline ||
+  precheckBaseline.total !== 63 ||
+  precheckBaseline.indexable !== 54 ||
+  precheckBaseline.noindex !== 9 ||
+  precheckBaseline.tiers?.A !== 15 ||
+  precheckBaseline.tiers?.B !== 39 ||
+  precheckBaseline.tiers?.C !== 9 ||
+  !Array.isArray(precheckBaseline.slugs) || precheckBaseline.slugs.length !== 63
+) {
+  fail("Insights Phase 1 baseline metadata is missing or changed");
+}
+const expiredOpenTenders = (insightsPrecheck.articles || [])
+  .filter((article) => article.kind === "tender" && article.tender?.status === "open" && article.tender.deadline < asOfDate)
+  .map((article) => ({ slug: article.slug, tender_id: article.tender.tender_id, deadline: article.tender.deadline }));
+if (expiredOpenTenders.length > 0) {
+  const message = `${expiredOpenTenders.length} open tender(s) are past deadline as of ${asOfDate}: ${expiredOpenTenders.map((t) => `${t.tender_id}(${t.deadline})`).join(", ")}`;
+  if (strictExpiry) fail(message);
+  console.warn(`build-prod: WARNING - ${message}`);
+}
+if (dryRun) {
+  const summary = {
+    mode: "dry-run",
+    buildSha: sha,
+    dirty: Boolean(dirty),
+    asOfDate,
+    totalArticles: insightsPrecheck.summary?.total ?? 0,
+    indexable: insightsPrecheck.summary?.indexable ?? 0,
+    noindex: insightsPrecheck.summary?.noindex ?? 0,
+    baselineTotal: precheckBaseline.total,
+    expiredOpenTenders,
+    previousProdArtifactPresent: existsSync(metaPath),
+  };
+  if (customReceiptPath) {
+    mkdirSync(dirname(customReceiptPath), { recursive: true });
+    writeFileSync(customReceiptPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  }
+  console.log(JSON.stringify(summary, null, 2));
+  process.exit(0);
+}
 
 for (const path of [exportDir, targetDir]) {
   const absolute = resolve(path);
@@ -319,5 +376,21 @@ const meta = {
   subject: git(["show", "-s", "--format=%s", "HEAD"]),
 };
 writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+const buildReceipt = {
+  ...meta,
+  asOfDate,
+  totalArticles: insights.summary.total,
+  indexable: insights.summary.indexable,
+  noindex: insights.summary.noindex,
+  baselineTotal: baseline.total,
+  tendersTotal: insights.articles.filter((article) => article.kind === "tender").length,
+  tendersOpen: insights.articles.filter((article) => article.kind === "tender" && article.tender?.status === "open").length,
+  tendersDemoted: insights.articles.filter((article) => article.kind === "tender" && article.tender?.status !== "open").length,
+  expiredOpenTenders,
+};
+const receiptTarget = customReceiptPath ?? defaultReceiptPath;
+mkdirSync(dirname(receiptTarget), { recursive: true });
+writeFileSync(receiptTarget, `${JSON.stringify(buildReceipt, null, 2)}\n`, "utf8");
 console.log(`build-prod: wrote ${metaPath}`);
+console.log(`build-prod: wrote ${receiptTarget}`);
 console.log("build-prod: next step -> npm run prod:site:deploy");

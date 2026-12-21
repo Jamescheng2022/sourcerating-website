@@ -73,13 +73,13 @@ const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/i
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
-const { tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { effectiveTenderStatus, tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
 const { TenderSummaryCard } = load("src/components/editorial/TenderSummaryCard.tsx");
 const { normalizeTenderBucketPreferences, tenderBucketOptions, tenderDigestSourcePath, tenderMatchesBucket } = load("src/lib/tender-buckets.ts");
 const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
 const sitemap = load("src/app/sitemap.ts").default;
-const { feedPageCount } = load("src/lib/article-feed-params.ts");
+const { feedPageCount, PAGE_SIZE } = load("src/lib/article-feed-params.ts");
 
 function descendants(node, output = []) {
   if (!node || typeof node !== "object") return output;
@@ -240,7 +240,19 @@ test("static Tenders samples sort open first, show one-line meta and keep closed
   for (const post of open) assert.equal(post.tier, "B");
   for (const post of demoted) assert.equal(post.tier, "C");
 
-  const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders" }));
+  const pageCount = feedPageCount(tenders.length);
+  const pagesHtml = [];
+  for (let page = 1; page <= pageCount; page++) {
+    const pageHtml = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", page: String(page) }));
+    if (page === 1) {
+      assert.equal((pageHtml.match(/class="editorial-card"/g) || []).length, Math.min(tenders.length, PAGE_SIZE + 1));
+    }
+    if (pageCount > 1) {
+      assert.match(pageHtml, new RegExp(`Page ${page} of ${pageCount}`));
+    }
+    pagesHtml.push(pageHtml);
+  }
+  const html = pagesHtml.join("");
   assert.equal((html.match(/class="ins-tender-meta"/g) || []).length, tenders.length);
   assert.equal((html.match(/class="ins-kicker ins-tender-kicker"/g) || []).length, tenders.length);
   assert.match(html, /Tender · Open/);
@@ -304,22 +316,40 @@ test("Tenders country/status filters sync with URL and stay hidden outside the T
   assert.equal((polandClosed.match(/class="editorial-card"/g) || []).length, 1);
   assert.match(polandClosed, /sample-tender-structural-steel-fabrication-package/);
 
-  const none = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Poland", status: "open" }));
+  const polandOpen = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Poland", status: "open" }));
+  const expectedPolandOpen = blogPosts.filter((post) => post.kind === "tender" && post.tender?.country === "Poland" && post.tender?.status === "open").length;
+  assert.equal((polandOpen.match(/class="editorial-card"/g) || []).length, Math.min(expectedPolandOpen, PAGE_SIZE + 1));
+  assert.doesNotMatch(polandOpen, /sample-tender-structural-steel-fabrication-package/);
+
+  const none = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Netherlands", status: "closed" }));
   assert.equal((none.match(/class="editorial-card"/g) || []).length, 0);
   assert.match(none, /No tender notices match these filters\./);
   assert.ok(none.includes('href="/blog?topic=Tenders"'));
 
+  const allTendersCount = blogPosts.filter((post) => post.kind === "tender").length;
   const invalid = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders", country: "Atlantis", status: "invalid" }));
-  assert.equal((invalid.match(/class="editorial-card"/g) || []).length, blogPosts.filter((post) => post.kind === "tender").length);
+  assert.equal((invalid.match(/class="editorial-card"/g) || []).length, Math.min(allTendersCount, PAGE_SIZE + 1));
 });
 
 test("expired open notices are demoted in the public feed and excluded from every digest window", () => {
-  const open = blogPosts.find((post) => post.tender?.status === "open");
+  const open = blogPosts.find((post) => post.slug === "sample-tender-port-terminal-crane-prequalification");
   assert.ok(open);
   const now = new Date("2027-03-01T00:00:00.000Z");
-  const render = (topic, status) => renderToStaticMarkup(React.createElement(ArticleFeed, {
-    posts: blogPosts, now, topic, status,
-  }));
+  const render = (topic, status) => {
+    const count = blogPosts.filter((post) => {
+      const effectiveStatus = post.tender ? effectiveTenderStatus(post.tender, now) : undefined;
+      if (topic === "Tenders") return post.kind === "tender" && post.tender && (!status || effectiveStatus === status);
+      return post.inFeed !== false && (!post.tender || effectiveStatus === "open");
+    }).length;
+    const pageCount = feedPageCount(count);
+    let out = "";
+    for (let page = 1; page <= pageCount; page++) {
+      out += renderToStaticMarkup(React.createElement(ArticleFeed, {
+        posts: blogPosts, now, topic, status, page: String(page),
+      }));
+    }
+    return out;
+  };
   assert.doesNotMatch(render("All"), /sample-tender-port-terminal-crane-prequalification/);
   assert.doesNotMatch(render("Tenders", "open"), /sample-tender-port-terminal-crane-prequalification/);
   const closed = render("Tenders", "closed");
@@ -358,9 +388,18 @@ test("saved tender radar views normalize, deduplicate and delete safely", () => 
 });
 
 test("Tender digest buckets share public country/category options and open-notice rules", () => {
+  const tenders = blogPosts.filter((post) => post.kind === "tender");
+  const expectedCountries = [...new Set(tenders.map((post) => post.tender.country))].sort((a, b) => a.localeCompare(b, "en"));
+  const expectedCategories = [...new Set(tenders.map((post) => post.tender.category))].sort((a, b) => a.localeCompare(b, "en"));
   const options = tenderBucketOptions(blogPosts);
-  assert.deepEqual(JSON.parse(JSON.stringify(options.countries)), ["Germany", "Netherlands", "Poland"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(options.categories)), ["Inspection services", "Port equipment", "Structural steel"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(options.countries)), expectedCountries);
+  assert.deepEqual(JSON.parse(JSON.stringify(options.categories)), expectedCategories);
+  for (const country of ["Germany", "Netherlands", "Poland"]) {
+    assert.ok(options.countries.includes(country), `includes sample country ${country}`);
+  }
+  for (const category of ["Inspection services", "Port equipment", "Structural steel"]) {
+    assert.ok(options.categories.includes(category), `includes sample category ${category}`);
+  }
 
   const defaults = normalizeTenderBucketPreferences({});
   assert.deepEqual(JSON.parse(JSON.stringify(defaults)), {
@@ -385,8 +424,8 @@ test("Tender digest buckets share public country/category options and open-notic
   assert.equal(normalizeTenderBucketPreferences({ deadline: "7d" }), null);
   assert.equal(normalizeTenderBucketPreferences({ frequency: "daily" }), null);
 
-  const tenders = blogPosts.filter((post) => post.kind === "tender");
-  const open = tenders.find((post) => post.tender.status === "open");
+  const open = tenders.find((post) => post.slug === "sample-tender-port-terminal-crane-prequalification");
+  assert.ok(open);
   const demoted = tenders.filter((post) => post.tender.status !== "open");
   const now = new Date("2026-12-20T00:00:00Z");
   assert.equal(tenderMatchesBucket(open.tender, defaults, now), true);
@@ -489,8 +528,8 @@ test("published article pages mount three slots in order; C-tier pages mount non
 });
 
 test("tender detail pages render structured TenderSummaryCard with deadline countdown and source", async () => {
-  const open = blogPosts.find((post) => post.kind === "tender" && post.tender?.status === "open");
-  const closed = blogPosts.find((post) => post.kind === "tender" && post.tender?.status === "closed");
+  const open = blogPosts.find((post) => post.slug === "sample-tender-port-terminal-crane-prequalification");
+  const closed = blogPosts.find((post) => post.slug === "sample-tender-structural-steel-fabrication-package");
   assert.ok(open && closed);
 
   assert.equal(tenderDaysRemaining("2027-02-28", new Date("2026-12-21T00:00:00Z")), 69);
