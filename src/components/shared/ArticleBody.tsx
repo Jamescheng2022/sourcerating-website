@@ -3,8 +3,8 @@ import { Fragment, type ReactNode } from "react";
 import type { BlogPost } from "@/data/blog";
 
 export function InlineText({ text }: { text: string }) {
-  return text.split(/(\[[^\]]+\]\(https?:\/\/(?:[^\s()]|\([^()]*\))+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
-    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^()]*\))+)\)$/);
+  return text.split(/(\[[^\]]+\]\((?:https?:\/\/(?:[^\s()]|\([^()]*\))+|\/(?!\/)[^\s()]*)\)|\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^()]*\))+|\/(?!\/)[^\s()]*)\)$/);
     if (link) return <a key={index} href={link[2]}>{link[1]}</a>;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;

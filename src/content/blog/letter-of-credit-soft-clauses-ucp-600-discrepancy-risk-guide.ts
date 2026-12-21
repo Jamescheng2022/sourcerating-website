@@ -3,9 +3,10 @@ import type { BlogPost } from "@/data/blog";
 export const letterOfCreditSoftClausesGuidePost: BlogPost = {
   "slug": "letter-of-credit-soft-clauses-ucp-600-discrepancy-risk-guide",
   "title": "The Letter of Credit Looked Irrevocable. Why Did the Issuing Bank Refuse to Pay?",
-  "seoTitle": "UCP 600 Letter of Credit Soft Clauses, Discrepancy Extortion & Payment Trap",
-  "excerpt": "Overseas buyers and suppliers rely on Letters of Credit under UCP 600 as the gold standard of payment security. But when commodity prices drop or market conditions shift, rogue applicants exploit soft clauses and microscopic discrepancies to extort discounts or freeze cargo at port. Here is how to audit SWIFT MT700 instructions and neutralize discrepancy traps.",
+  "seoTitle": "LC Soft Clauses & UCP 600 Discrepancies: Red-Flag Checklist for Buyers",
+  "excerpt": "Spot risky LC conditions, third-party doc traps, and UCP 600 discrepancy triggers before issuance. Practical clause-review checklist for import teams.",
   "date": "2026-11-25",
+  "dateModified": "2026-12-21",
   "category": "Contracts & Payment",
   "layout": "editorial",
   "readTime": "14 min read",
@@ -23,7 +24,7 @@ export const letterOfCreditSoftClausesGuidePost: BlogPost = {
   "articleBody": [
     {
       "type": "paragraph",
-      "text": "Why cross-border buyers and industrial suppliers must rigorously audit SWIFT MT700 credit instruments under UCP 600 to eliminate applicant-controlled soft clauses, defeat opportunistic discrepancy extortion, and guarantee clean document presentation."
+      "text": "Before an irrevocable Letter of Credit is issued, import teams should audit every SWIFT MT700 field for applicant-controlled soft clauses, third-party document traps, and UCP 600 discrepancy triggers. Use this red-flag checklist to neutralize buyer-controlled signatures, compressed presentation windows, and opportunistic refusal leverage before cargo ships."
     },
     {
       "type": "paragraph",
@@ -399,6 +400,10 @@ export const letterOfCreditSoftClausesGuidePost: BlogPost = {
     {
       "type": "paragraph",
       "text": "A Letter of Credit is not an insurance policy against an unreliable trading partner; it is a precision financial instrument. By sanitizing SWIFT MT700 instructions at intake, eliminating applicant-controlled soft clauses, enforcing independent third-party engineering inspection protocols, and mastering the procedural shield of UCP 600 Article 16, industrial buyers and suppliers transform the Letter of Credit from a vulnerable trap into what it was always intended to be: an unassailable guarantee of performance and payment."
+    },
+    {
+      "type": "paragraph",
+      "text": "Tracking active industrial procurement packages that require disciplined payment and LC structuring? Visit [Tenders Radar on SourceRating Insights](/blog) and select the **Tenders** filter (then filter by country or status) to review open international buyer notices before your next bid or supplier pre-qualification."
     }
   ],
   "referencesHeading": "Standards and Authoritative Sources",
@@ -455,6 +460,11 @@ export const letterOfCreditSoftClausesGuidePost: BlogPost = {
       "title": "The Cross-Border Procurement Field Guide",
       "href": "/blog/cross-border-procurement-supply-chain-full-spectrum-guide",
       "description": "Full-spectrum supply chain risk management from supplier due diligence to port release."
+    },
+    {
+      "title": "Tenders Radar: Open Industrial Procurement Notices",
+      "href": "/blog",
+      "description": "Open SourceRating Insights and select the Tenders filter to browse active notices by country and status."
     }
   ]
 };
