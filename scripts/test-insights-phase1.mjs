@@ -73,7 +73,7 @@ const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/i
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
-const { effectiveTenderStatus, isExternalTenderSource, tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderSourceKey, tenderSourceShortLabel, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { effectiveTenderStatus, isExternalTenderSource, resolveTenderIcon, TENDER_ICON_KEYS, tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderSourceKey, tenderSourceShortLabel, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
 const { TenderSummaryCard } = load("src/components/editorial/TenderSummaryCard.tsx");
 const { normalizeTenderBucketPreferences, tenderBucketOptions, tenderDigestSourcePath, tenderMatchesBucket } = load("src/lib/tender-buckets.ts");
 const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
@@ -277,13 +277,36 @@ test("static Tenders samples sort open first, show one-line meta and keep closed
   assert.match(pagesHtml[0], /Official notice/);
   assert.match(pagesHtml[0], /Pub Dec 18, 2026/);
   assert.match(html, /Local sample/);
-  const page1Imgs = [...pagesHtml[0].matchAll(/class="ins-shot ins-tender-thumb"><img src="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(page1Imgs.length, Math.min(tenders.length, PAGE_SIZE + 1));
-  assert.equal(new Set(page1Imgs).size, page1Imgs.length, "page 1 tender thumbnails must be unique with no repeats");
-  const allImgs = [...html.matchAll(/class="ins-shot ins-tender-thumb"><img src="([^"]+)"/g)].map((m) => m[1]);
-  for (let i = 1; i < allImgs.length; i++) {
-    assert.notEqual(allImgs[i], allImgs[i - 1], `adjacent tender rows ${i - 1} and ${i} must not share a cover`);
+  assert.doesNotMatch(html, /ins-tender-thumb/);
+  for (const pageHtml of pagesHtml) {
+    const listMatch = pageHtml.match(/<div class="ins-tender-list" data-tender-list="">([\s\S]*?)<\/div><div id="newsletter"|<div class="ins-tender-list" data-tender-list="">([\s\S]*?)<\/section>/);
+    const listHtml = listMatch ? (listMatch[1] ?? listMatch[2]) : "";
+    assert.ok(listHtml.length > 0, "tender list markup rendered");
+    assert.doesNotMatch(listHtml, /<img\b/, "tender list rows must not render photo thumbnails");
   }
+  const page1Icons = [...pagesHtml[0].matchAll(/class="ins-tender-icon" data-tender-icon="([^"]+)" data-tender-tone="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(page1Icons.length, Math.min(tenders.length, PAGE_SIZE + 1));
+  for (const iconKey of page1Icons) {
+    assert.ok(TENDER_ICON_KEYS.includes(iconKey), `valid tender icon key: ${iconKey}`);
+  }
+  assert.equal(new Set(page1Icons).size, page1Icons.length, "page 1 tender category icons must be visually distinct");
+  const allIcons = [...html.matchAll(/class="ins-tender-icon" data-tender-icon="([^"]+)" data-tender-tone="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(allIcons.length, tenders.length);
+  assert.equal((html.match(/class="ins-tender-svg"/g) || []).length, tenders.length, "each tender row renders an inline line icon SVG");
+  for (let i = 1; i < allIcons.length; i++) {
+    assert.notEqual(allIcons[i], allIcons[i - 1], `adjacent tender rows ${i - 1} and ${i} must not share an icon`);
+  }
+  assert.equal(resolveTenderIcon({ category: "Construction & Infrastructure", title: "Highway bridge civil works" }).key, "bridge-civil");
+  assert.equal(resolveTenderIcon({ category: "Equipment", title: "TB diagnostics and laboratory equipment" }).key, "medical-lab");
+  assert.equal(resolveTenderIcon({ category: "Equipment & Vehicles", title: "Heavy rescue and firefighting vehicles" }).key, "fire-rescue");
+  assert.equal(resolveTenderIcon({ category: "Equipment & Vehicles", title: "Municipal dump truck fleet supply" }).key, "equipment-vehicles");
+  assert.equal(resolveTenderIcon({ category: "Energy & Power Infrastructure", title: "110kV substation transformer upgrade" }).key, "power-grid");
+  assert.equal(resolveTenderIcon({ category: "Energy & Electrical Engineering", title: "Electrical installation for sports hall" }).key, "electrical-install");
+  assert.equal(resolveTenderIcon({ category: "Infrastructure & Equipment", title: "Flood early warning and pump station" }).key, "water-flood");
+  assert.equal(resolveTenderIcon({ category: "Building Materials", title: "Bituminous mixtures framework" }).key, "materials-road");
+  assert.equal(resolveTenderIcon({ category: "Structural steel", title: "Structural steel fabrication package" }).key, "structural-steel");
+  assert.equal(resolveTenderIcon({ category: "Port equipment", title: "Container terminal crane supply" }).key, "port-logistics");
+  assert.equal(resolveTenderIcon({ category: "Advisory", title: "Public procurement consulting framework" }).key, "consulting-procurement");
   assert.equal(tenderSourceShortLabel({ source: "TED Europa", tender_id: "TED-EU-880491-2026" }), "TED-EU");
   assert.equal(tenderSourceShortLabel({ source: "UNGM", tender_id: "UNGM-326167" }), "UNGM");
   assert.equal(tenderSourceShortLabel({ source: "World Bank", tender_id: "WORLDBANK-OP00483037" }), "World Bank");

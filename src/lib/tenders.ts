@@ -146,3 +146,112 @@ export function tenderDeadlineLabel(tender: Pick<TenderMeta, "status" | "deadlin
   if (days === 1) return "1 day left";
   return `${days} days left`;
 }
+
+export const TENDER_ICON_KEYS = [
+  "fire-rescue",
+  "medical-lab",
+  "water-flood",
+  "power-grid",
+  "electrical-install",
+  "port-logistics",
+  "structural-steel",
+  "materials-road",
+  "inspection-audit",
+  "architecture-design",
+  "education-facility",
+  "bridge-civil",
+  "building-construction",
+  "equipment-vehicles",
+  "consulting-procurement",
+] as const;
+
+export type TenderIconKey = (typeof TENDER_ICON_KEYS)[number];
+
+export type TenderIconTone =
+  | "safety"
+  | "medical"
+  | "water"
+  | "energy"
+  | "port"
+  | "materials"
+  | "civil"
+  | "advisory";
+
+export interface TenderIconMeta {
+  key: TenderIconKey;
+  tone: TenderIconTone;
+  label: string;
+}
+
+const TENDER_ICON_RULES: Array<{ pattern: RegExp; meta: TenderIconMeta }> = [
+  {
+    pattern: /(firefight|fire\s+service|rescue\s+(?:and\s+)?fire|fire\s+truck|emergency\s+vehicle|ambulance)/,
+    meta: { key: "fire-rescue", tone: "safety", label: "Fire & rescue equipment" },
+  },
+  {
+    pattern: /(diagnostic|laboratory|\blab\b|medical|health|clinic|hospital|vaccine|epidemic|\btb\b|ncdc|pharma)/,
+    meta: { key: "medical-lab", tone: "medical", label: "Medical & laboratory" },
+  },
+  {
+    pattern: /(flood|\bdam\b|water|wastewater|sewage|pump|hydraulic|drainage|irrigation|desalination|environmental|sanitation)/,
+    meta: { key: "water-flood", tone: "water", label: "Water & environmental" },
+  },
+  {
+    pattern: /(power\s+infra|electricity|distribution\s+network|transmission|substation|transformer|\bgrid\b|solar|wind\s+power|renewable|generator|energy\s*&\s*power)/,
+    meta: { key: "power-grid", tone: "energy", label: "Power & energy infrastructure" },
+  },
+  {
+    pattern: /(electrical|wiring|lighting|switchgear|cabling|\bplc\b)/,
+    meta: { key: "electrical-install", tone: "energy", label: "Electrical systems" },
+  },
+  {
+    pattern: /(\bport\b|crane|cargo|terminal|marine|maritime|harbou?r|freight|logistics|container|vessel)/,
+    meta: { key: "port-logistics", tone: "port", label: "Port & logistics equipment" },
+  },
+  {
+    pattern: /(structural\s+steel|\bsteel\b|rebar|galvaniz|fabrication|welding|metalwork)/,
+    meta: { key: "structural-steel", tone: "materials", label: "Structural steel & metalwork" },
+  },
+  {
+    pattern: /(bitumin|asphalt|cement|concrete|aggregate|building\s+material|road-construction\s+material|timber|brick|\bglass\b)/,
+    meta: { key: "materials-road", tone: "materials", label: "Building materials" },
+  },
+  {
+    pattern: /(inspection|\baudit\b|pre-shipment|quality\s+control|testing|calibration|verification|certification)/,
+    meta: { key: "inspection-audit", tone: "advisory", label: "Inspection & audit" },
+  },
+  {
+    pattern: /(architect|blueprint|\bcad\b|drawing|masterplan|design\s+and\s+technical|feasibility)/,
+    meta: { key: "architecture-design", tone: "civil", label: "Architectural & design" },
+  },
+  {
+    pattern: /(school|university|campus|classroom|education(?:al)?\s+facilit)/,
+    meta: { key: "education-facility", tone: "civil", label: "Education facilities" },
+  },
+  {
+    pattern: /(bridge|highway|\broad\b|\brail\b|tunnel|civil\s+works|airport|infrastructure)/,
+    meta: { key: "bridge-civil", tone: "civil", label: "Civil & infrastructure" },
+  },
+  {
+    pattern: /(construction|building|rehab|renovat|office|hall|facility|housing|warehouse|learning\s+space)/,
+    meta: { key: "building-construction", tone: "civil", label: "Building construction" },
+  },
+  {
+    pattern: /(vehicle|truck|fleet|machinery|excavator|forklift|heavy\s+equipment)/,
+    meta: { key: "equipment-vehicles", tone: "safety", label: "Equipment & vehicles" },
+  },
+];
+
+const DEFAULT_TENDER_ICON: TenderIconMeta = {
+  key: "consulting-procurement",
+  tone: "advisory",
+  label: "Procurement & advisory",
+};
+
+export function resolveTenderIcon(tender: Pick<TenderMeta, "category" | "title">): TenderIconMeta {
+  const hay = `${tender.category} ${tender.title}`.toLowerCase();
+  for (const rule of TENDER_ICON_RULES) {
+    if (rule.pattern.test(hay)) return rule.meta;
+  }
+  return DEFAULT_TENDER_ICON;
+}

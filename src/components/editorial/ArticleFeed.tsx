@@ -1,4 +1,22 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
+import {
+  Briefcase,
+  Building2,
+  ClipboardCheck,
+  Construction,
+  Container,
+  DraftingCompass,
+  FlaskConical,
+  Flame,
+  HardHat,
+  Layers,
+  PlugZap,
+  School,
+  Truck,
+  Waves,
+  Zap,
+} from "lucide-react";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { TenderFilterBar } from "@/components/editorial/TenderFilterBar";
 import type { FeedPost } from "@/lib/feed-post";
@@ -7,61 +25,43 @@ import { tenderBucketOptions } from "@/lib/tender-buckets";
 import {
   effectiveTenderStatus,
   isExternalTenderSource,
+  resolveTenderIcon,
   tenderDeadlineLabel,
   tenderSourceKey,
   tenderSourceShortLabel,
   tenderStatusLabel,
   tenderStatusRank,
-  type TenderMeta,
+  type TenderIconKey,
 } from "@/lib/tenders";
 import { TENDERS_TOPIC } from "@/lib/topics";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-// Verified local photographs used only as a fallback rotation when two adjacent
-// tender rows would otherwise display the same thumbnail image.
-const TENDER_COVER_FALLBACK_POOL = [
-  { src: "/images/blog/due-diligence-factory-workshop-machinery-desktop.webp", width: 960, height: 540 },
-  { src: "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg", width: 1200, height: 800 },
-  { src: "/images/blog/calibration-photo-20261031-calibration-lab-desktop.jpg", width: 1200, height: 900 },
-  { src: "/images/blog/machinery-fat-plc-enclosure-wiring-desktop.jpg", width: 1200, height: 800 },
-  { src: "/images/blog/hdg-structural-steel-finished-zinc-coating-desktop.jpg", width: 1200, height: 800 },
-  { src: "/images/blog/nnn-cad-engineering-drawing-desktop.webp", width: 960, height: 640 },
-  { src: "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg", width: 960, height: 720 },
-  { src: "/images/blog/origin-transformation-stator-winding-desktop.webp", width: 1200, height: 800 },
-  { src: "/images/blog/valve-forging-itp-ball-valve-pump-station-desktop.webp", width: 960, height: 540 },
-  { src: "/images/blog/bonded-logistics-warehouse-forklift-staging-desktop.jpg", width: 1200, height: 800 },
-  { src: "/images/blog/ddp-importer-record-port-crane-desktop.jpg", width: 1200, height: 800 },
-];
-
-function categoryFallbackCover(tender: TenderMeta, avoidSrc?: string) {
-  const hay = `${tender.category} ${tender.title}`.toLowerCase();
-  const preferredIdx =
-    /(electrical|power|energy|transformer|wiring|grid|substation)/.test(hay) ? 3
-    : /(steel|bridge|galvaniz|rebar|structural)/.test(hay) ? 1
-    : /(lab|diagnostic|medical|calibration|inspection|testing)/.test(hay) ? 2
-    : /(architect|design|cad|drawing|engineering)/.test(hay) ? 5
-    : /(bitumen|asphalt|material|road|coil|cement)/.test(hay) ? 6
-    : /(water|dam|flood|pump|valve|hydraulic)/.test(hay) ? 8
-    : /(port|crane|marine|freight|logistics|container|cargo)/.test(hay) ? 10
-    : /(school|building|construct|civil|rehab)/.test(hay) ? 4
-    : 0;
-  for (let offset = 0; offset < TENDER_COVER_FALLBACK_POOL.length; offset++) {
-    const candidate = TENDER_COVER_FALLBACK_POOL[(preferredIdx + offset) % TENDER_COVER_FALLBACK_POOL.length];
-    if (candidate.src !== avoidSrc) return candidate;
-  }
-  return TENDER_COVER_FALLBACK_POOL[0];
-}
-
-function resolveTenderRowCover(post: FeedPost, prevSrc?: string) {
-  const current = post.coverImage;
-  if (current?.src && current.src !== prevSrc) return current;
-  return post.tender ? categoryFallbackCover(post.tender, prevSrc) : current;
-}
+// Open-source Lucide line icons mapped by tender domain so list rows stay scannable
+// without displaying illustrative stock photos that could read as project-site photography.
+const TENDER_ICON_COMPONENTS: Record<TenderIconKey, ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>> = {
+  "fire-rescue": Flame,
+  "medical-lab": FlaskConical,
+  "water-flood": Waves,
+  "power-grid": Zap,
+  "electrical-install": PlugZap,
+  "port-logistics": Container,
+  "structural-steel": Construction,
+  "materials-road": Layers,
+  "inspection-audit": ClipboardCheck,
+  "architecture-design": DraftingCompass,
+  "education-facility": School,
+  "bridge-civil": HardHat,
+  "building-construction": Building2,
+  "equipment-vehicles": Truck,
+  "consulting-procurement": Briefcase,
+};
 
 // Compact structured row used only in the dedicated Tenders radar view.
-function tenderRow(p: FeedPost, now: Date, cover?: { src: string; width: number; height: number }) {
+function tenderRow(p: FeedPost, now: Date) {
   const tender = p.tender!;
+  const iconMeta = resolveTenderIcon(tender);
+  const Icon = TENDER_ICON_COMPONENTS[iconMeta.key];
   const sourceLabel = tenderSourceShortLabel(tender);
   const sourceKey = tenderSourceKey(tender);
   const statusText = tenderStatusLabel(tender.status);
@@ -70,11 +70,16 @@ function tenderRow(p: FeedPost, now: Date, cover?: { src: string; width: number;
   const tenderLine = `${sourceLabel} · ${tender.country} · Published ${shortDate(tender.publish_date)} · ${tender.status === "open" ? "Closes" : "Deadline"} ${shortDate(tender.deadline)} · ${statusText}`;
   return (
     <article className="editorial-card" key={p.slug} data-tender-row="" data-tender-status={tender.status}>
-      {cover && (
-        <span className="ins-shot ins-tender-thumb">
-          <img src={cover.src} alt="" loading="lazy" width={cover.width} height={cover.height} />
-        </span>
-      )}
+      <span
+        className="ins-tender-icon"
+        data-tender-icon={iconMeta.key}
+        data-tender-tone={iconMeta.tone}
+        data-tender-status={tender.status}
+        aria-hidden="true"
+        title={iconMeta.label}
+      >
+        <Icon className="ins-tender-svg" strokeWidth={1.75} aria-hidden={true} />
+      </span>
       <div className="ins-text">
         <span className="ins-kicker ins-tender-kicker" data-tender-status={tender.status}>
           <span className="ins-tender-kicker-type">Tender · {statusText}</span>
@@ -219,15 +224,6 @@ export function ArticleFeed({
   const half = !tenders && first ? shown.slice(lead ? 1 : 0, 3) : [];
   const third = !tenders && first ? shown.slice(3, 6) : !tenders ? shown : [];
   const archive = !tenders && first ? shown.slice(6) : [];
-  const tenderCovers: Array<{ src: string; width: number; height: number } | undefined> = [];
-  if (tenders) {
-    let prevSrc: string | undefined;
-    for (const post of shown) {
-      const resolved = resolveTenderRowCover(post, prevSrc);
-      tenderCovers.push(resolved);
-      prevSrc = resolved?.src;
-    }
-  }
 
   return (
     <div className="ins-lib">
@@ -245,7 +241,7 @@ export function ArticleFeed({
         )}
         {tenders && shown.length > 0 && (
           <div className="ins-tender-list" data-tender-list="">
-            {shown.map((p, index) => tenderRow(p, now, tenderCovers[index]))}
+            {shown.map((p) => tenderRow(p, now))}
           </div>
         )}
         {lead && card(lead, true)}
