@@ -433,10 +433,21 @@ test("official social channels are assembled from identifiers and wired to Organ
   assert.doesNotMatch(configSrc, /https:\/\/www\.youtube\.com\//);
   assert.match(read("../src/lib/metadata.ts"), /sameAs:\s*siteConfig\.social\.official\.map\(\(item\)\s*=>\s*item\.href\)/);
   assert.match(read("../src/lib/metadata.ts"), /"@type":\s*"Person"[\s\S]*sameAs:\s*\[siteConfig\.social\.linkedin\]/);
-  for (const file of ["../src/components/insight/InsightFooter.tsx", "../src/components/layout/Footer.tsx"]) {
+  for (const file of [
+    "../src/components/insight/InsightFooter.tsx",
+    "../src/components/layout/Footer.tsx",
+    "../src/app/blog/[slug]/page.tsx",
+  ]) {
     const src = read(file);
     assert.match(src, /siteConfig\.social\.official\.map/);
     assert.match(src, /target="_blank"/);
     assert.match(src, /rel="noopener noreferrer"/);
+    assert.doesNotMatch(src, /https:\/\/www\.linkedin\.com\/company\//);
+    assert.doesNotMatch(src, /https:\/\/www\.youtube\.com\//);
   }
+  const articlePageSrc = read("../src/app/blog/[slug]/page.tsx");
+  const footerSlotIndex = articlePageSrc.indexOf("{footerSlot ? <InsightCtaSlot {...footerSlot} /> : null}");
+  const followIndex = articlePageSrc.indexOf('className="ins-follow"');
+  const authorIndex = articlePageSrc.indexOf('<aside className="ins-author">');
+  assert.ok(footerSlotIndex > -1 && followIndex > footerSlotIndex && authorIndex > followIndex, "article official channels row must follow footer CTA before author box");
 });

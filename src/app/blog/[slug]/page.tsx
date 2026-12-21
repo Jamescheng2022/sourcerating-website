@@ -8,7 +8,7 @@ import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Check, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Check, Linkedin, ShieldAlert, Youtube } from "lucide-react";
 import { notFound } from "next/navigation";
 import { blogPosts, getBlogPost } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
@@ -37,6 +37,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export function generateStaticParams() {
   return blogPosts.map((post) => ({ slug: post.slug }));
 }
+
+const OFFICIAL_SOCIAL_ICONS = {
+  linkedin: Linkedin,
+  youtube: Youtube,
+} as const;
 
 const longDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -306,6 +311,26 @@ export default async function BlogPostPage({ params }: PageProps) {
           ) : null}
 
           {footerSlot ? <InsightCtaSlot {...footerSlot} /> : null}
+
+          <nav className="ins-follow" aria-label="Official channels">
+            <span className="ins-follow-label">Follow</span>
+            <div className="ins-follow-links">
+              {siteConfig.social.official.map((item) => {
+                const Icon = OFFICIAL_SOCIAL_ICONS[item.id];
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
 
           <aside className="ins-author">
             <p className="ins-kicker">About the author</p>
