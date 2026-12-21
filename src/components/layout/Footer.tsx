@@ -22,6 +22,11 @@ export function Footer() {
         <a href={`mailto:${email}`}>Contact</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
+        {siteConfig.social.official.map((item) => (
+          <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer">
+            {item.label}
+          </a>
+        ))}
       </div>
     </footer>
   );

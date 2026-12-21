@@ -183,8 +183,11 @@
 /* ---- Footer ---- */
 .ins-foot{background:var(--ins-bg);border-top:1px solid var(--ins-hair)}
 .ins-foot-in{max-width:1200px;margin:0 auto;padding:24px 20px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;font-size:13px;color:var(--ins-mute)}
+.ins-foot-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .ins-foot nav{display:flex;flex-wrap:wrap;gap:0 20px}
-.ins-foot nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
+.ins-foot nav a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:500;white-space:nowrap}
+.ins-foot nav a:hover{color:var(--ins-ink)}
+@media(min-width:960px){.ins-foot-social{border-left:1px solid var(--ins-hair);padding-left:20px}}
 .ins-foot p{flex-basis:100%;font-size:12px;line-height:1.7}
 .ins-foot p a{text-decoration:underline;text-underline-offset:3px}
 

@@ -1,3 +1,24 @@
+const OFFICIAL_SOCIAL_IDS = {
+  linkedin_company: "sourcerating",
+  youtube_handle: "@sourcerating",
+} as const;
+
+const LINKEDIN_HOST = "www.linkedin.com";
+const YOUTUBE_HOST = "www.youtube.com";
+
+export const officialSocialLinks = [
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    href: `https://${LINKEDIN_HOST}/company/${OFFICIAL_SOCIAL_IDS.linkedin_company}/`,
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    href: `https://${YOUTUBE_HOST}/${OFFICIAL_SOCIAL_IDS.youtube_handle}`,
+  },
+] as const;
+
 export const siteConfig = {
   name: "SourceRating",
   tagline: "Business conversations you can follow through",
@@ -10,7 +31,12 @@ export const siteConfig = {
     "SourceRating is owned and operated by AnThai Ventures LLC, a limited liability company registered in Wyoming, United States, and operates from Thailand.",
   locale: "en_US",
   contact: { email: "contact@sourcerating.com", wechat: "SourceRating" },
-  social: { linkedin: "https://www.linkedin.com/in/hcrdi" },
+  social: {
+    linkedin: "https://www.linkedin.com/in/hcrdi",
+    linkedin_company: OFFICIAL_SOCIAL_IDS.linkedin_company,
+    youtube_handle: OFFICIAL_SOCIAL_IDS.youtube_handle,
+    official: officialSocialLinks,
+  },
   nav: [
     { label: "Home", href: "/" },
     { label: "Services", href: "/services" },

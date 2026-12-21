@@ -73,6 +73,7 @@ export function generateOrganizationSchema() {
         url: siteConfig.url,
         logo: `${siteConfig.url}/brand/source-rating-logo.svg`,
         description: siteConfig.description,
+        sameAs: siteConfig.social.official.map((item) => item.href),
         founder: { "@id": personId },
         contactPoint: {
           "@type": "ContactPoint",
