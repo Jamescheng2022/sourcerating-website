@@ -1,23 +1,6 @@
-import type { ComponentType } from "react";
 import Link from "next/link";
-import {
-  Briefcase,
-  Building2,
-  ClipboardCheck,
-  Construction,
-  Container,
-  DraftingCompass,
-  FlaskConical,
-  Flame,
-  HardHat,
-  Layers,
-  PlugZap,
-  School,
-  Truck,
-  Waves,
-  Zap,
-} from "lucide-react";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
+import { TenderCategoryIcon } from "@/components/editorial/TenderCategoryIcon";
 import { TenderFilterBar } from "@/components/editorial/TenderFilterBar";
 import type { FeedPost } from "@/lib/feed-post";
 import { feedHref, feedPageCount, feedPageSlice, normalizeArticleFeedParams, normalizeFeedPage, type FeedBasePath, type QueryValue } from "@/lib/article-feed-params";
@@ -25,43 +8,19 @@ import { tenderBucketOptions } from "@/lib/tender-buckets";
 import {
   effectiveTenderStatus,
   isExternalTenderSource,
-  resolveTenderIcon,
   tenderDeadlineLabel,
   tenderSourceKey,
   tenderSourceShortLabel,
   tenderStatusLabel,
   tenderStatusRank,
-  type TenderIconKey,
 } from "@/lib/tenders";
 import { TENDERS_TOPIC } from "@/lib/topics";
 
 const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-// Open-source Lucide line icons mapped by tender domain so list rows stay scannable
-// without displaying illustrative stock photos that could read as project-site photography.
-const TENDER_ICON_COMPONENTS: Record<TenderIconKey, ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>> = {
-  "fire-rescue": Flame,
-  "medical-lab": FlaskConical,
-  "water-flood": Waves,
-  "power-grid": Zap,
-  "electrical-install": PlugZap,
-  "port-logistics": Container,
-  "structural-steel": Construction,
-  "materials-road": Layers,
-  "inspection-audit": ClipboardCheck,
-  "architecture-design": DraftingCompass,
-  "education-facility": School,
-  "bridge-civil": HardHat,
-  "building-construction": Building2,
-  "equipment-vehicles": Truck,
-  "consulting-procurement": Briefcase,
-};
-
 // Compact structured row used only in the dedicated Tenders radar view.
 function tenderRow(p: FeedPost, now: Date) {
   const tender = p.tender!;
-  const iconMeta = resolveTenderIcon(tender);
-  const Icon = TENDER_ICON_COMPONENTS[iconMeta.key];
   const sourceLabel = tenderSourceShortLabel(tender);
   const sourceKey = tenderSourceKey(tender);
   const statusText = tenderStatusLabel(tender.status);
@@ -70,16 +29,7 @@ function tenderRow(p: FeedPost, now: Date) {
   const tenderLine = `${sourceLabel} · ${tender.country} · Published ${shortDate(tender.publish_date)} · ${tender.status === "open" ? "Closes" : "Deadline"} ${shortDate(tender.deadline)} · ${statusText}`;
   return (
     <article className="editorial-card" key={p.slug} data-tender-row="" data-tender-status={tender.status}>
-      <span
-        className="ins-tender-icon"
-        data-tender-icon={iconMeta.key}
-        data-tender-tone={iconMeta.tone}
-        data-tender-status={tender.status}
-        aria-hidden="true"
-        title={iconMeta.label}
-      >
-        <Icon className="ins-tender-svg" strokeWidth={1.75} aria-hidden={true} />
-      </span>
+      <TenderCategoryIcon tender={tender} status={tender.status} />
       <div className="ins-text">
         <span className="ins-kicker ins-tender-kicker" data-tender-status={tender.status}>
           <span className="ins-tender-kicker-type">Tender · {statusText}</span>

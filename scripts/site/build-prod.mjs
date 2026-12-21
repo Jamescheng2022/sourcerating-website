@@ -315,19 +315,25 @@ const openTenderSlots = [...openTenderHtml.matchAll(/data-insight-slot="(inline|
 if (
   !/content="index, follow"/.test(openTenderHtml) ||
   !openTenderHtml.includes('data-insight-kind="tender"') ||
+  !openTenderHtml.includes("data-tender-summary") ||
+  !openTenderHtml.includes("ins-tender-icon-detail") ||
+  openTenderHtml.includes("ins-hero") ||
   !openTenderHtml.includes("data-insight-cta=") ||
   openTenderSlots.includes("inline") ||
   !openTenderSlots.includes("aside") ||
   !openTenderSlots.includes("footer")
 ) {
-  fail(`${sampleOpenTender.slug} open tender must be indexable with Tender soft-routing slots`);
+  fail(`${sampleOpenTender.slug} open tender must be indexable with icon summary header, no hero photo, and Tender soft-routing slots`);
 }
 if (
   !/content="noindex, follow"/.test(demotedTenderHtml) ||
+  !demotedTenderHtml.includes("data-tender-summary") ||
+  !demotedTenderHtml.includes("ins-tender-icon-detail") ||
+  demotedTenderHtml.includes("ins-hero") ||
   demotedTenderHtml.includes("data-insight-cta=") ||
   /data-insight-slot="(inline|aside|footer)"/.test(demotedTenderHtml)
 ) {
-  fail(`${sampleDemotedTender.slug} closed/archived tender must stay noindex without slots`);
+  fail(`${sampleDemotedTender.slug} closed/archived tender must stay noindex with icon summary header, no hero photo, and no slots`);
 }
 
 if (existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });

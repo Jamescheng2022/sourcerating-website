@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { effectiveTenderStatus, tenderDeadlineLabel, tenderStatusLabel, type TenderMeta } from "@/lib/tenders";
+import { TenderCategoryIcon } from "@/components/editorial/TenderCategoryIcon";
+import {
+  effectiveTenderStatus,
+  isExternalTenderSource,
+  resolveTenderIcon,
+  tenderDeadlineLabel,
+  tenderSourceKey,
+  tenderSourceShortLabel,
+  tenderStatusLabel,
+  type TenderMeta,
+} from "@/lib/tenders";
 
 const longDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -10,14 +20,6 @@ const longDate = (date: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-
-function sameCanonicalUrl(sourceUrl: string, canonicalUrl: string): boolean {
-  try {
-    return new URL(sourceUrl).href === new URL(canonicalUrl).href;
-  } catch {
-    return sourceUrl === canonicalUrl;
-  }
-}
 
 export function TenderSummaryCard({
   tender,
@@ -37,7 +39,10 @@ export function TenderSummaryCard({
   const refDate = new Date(`${todayIso}T00:00:00Z`);
   const status = effectiveTenderStatus(tender, refDate);
   const deadlineNote = tenderDeadlineLabel(tender, refDate);
-  const externalSource = /^https:\/\//i.test(tender.source_url) && !sameCanonicalUrl(tender.source_url, canonicalUrl);
+  const iconMeta = resolveTenderIcon(tender);
+  const sourceLabel = tenderSourceShortLabel(tender);
+  const sourceKey = tenderSourceKey(tender);
+  const externalSource = isExternalTenderSource(tender.source_url, canonicalUrl);
 
   return (
     <section
@@ -47,11 +52,32 @@ export function TenderSummaryCard({
       data-tender-status={status}
     >
       <div className="ins-tender-summary-head">
-        <span className="ins-kicker">Tender summary</span>
-        <div className="ins-tender-summary-badges">
-          <span className="ins-tender-badge" data-tender-status={status}>{tenderStatusLabel(status)}</span>
-          <span className="ins-tender-countdown" data-tender-status={status}>{deadlineNote}</span>
+        <div className="ins-tender-summary-lead">
+          <TenderCategoryIcon tender={tender} status={status} className="ins-tender-icon-detail" />
+          <div className="ins-tender-summary-titles">
+            <div className="ins-tender-summary-meta-row">
+              <span className="ins-tender-source-chip" data-tender-source={sourceKey}>{sourceLabel}</span>
+              <span className="ins-kicker">{iconMeta.label}</span>
+            </div>
+            <div className="ins-tender-summary-badges">
+              <span className="ins-tender-badge" data-tender-status={status}>{tenderStatusLabel(status)}</span>
+              <span className="ins-tender-countdown" data-tender-status={status}>{deadlineNote}</span>
+            </div>
+          </div>
         </div>
+        {externalSource ? (
+          <a
+            className="ins-tender-ext-link"
+            href={tender.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open official ${sourceLabel} notice for ${tender.tender_id}`}
+          >
+            Official notice <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <span className="ins-tender-ext-local">Local sample</span>
+        )}
       </div>
 
       <dl className="ins-tender-summary-grid">
@@ -89,7 +115,7 @@ export function TenderSummaryCard({
           <dt>Source</dt>
           <dd>
             {externalSource ? (
-              <a href={tender.source_url} target="_blank" rel="noreferrer">{tender.source}</a>
+              <a href={tender.source_url} target="_blank" rel="noopener noreferrer">{tender.source}</a>
             ) : (
               tender.source
             )}

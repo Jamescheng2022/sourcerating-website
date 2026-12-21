@@ -572,10 +572,12 @@ test("published article pages mount three slots in order; C-tier pages mount non
   assert.equal(descendants(treeC).filter((node) => node.type === TenderSummaryCard).length, 0);
 });
 
-test("tender detail pages render structured TenderSummaryCard with deadline countdown and source", async () => {
+test("tender detail pages omit hero photos and render compact icon badge, source, deadline and official link", async () => {
   const open = blogPosts.find((post) => post.slug === "sample-tender-port-terminal-crane-prequalification");
   const closed = blogPosts.find((post) => post.slug === "sample-tender-structural-steel-fabrication-package");
-  assert.ok(open && closed);
+  const external = blogPosts.find((post) => post.slug === "tender-ted-eu-880491-2026");
+  const guide = blogPosts.find((post) => post.tier === "A" && post.kind === "guide");
+  assert.ok(open && closed && external && guide);
 
   assert.equal(tenderDaysRemaining("2027-02-28", new Date("2026-12-21T00:00:00Z")), 69);
   assert.equal(tenderDeadlineLabel(open.tender, new Date("2026-12-21T00:00:00Z")), "69 days left");
@@ -585,6 +587,30 @@ test("tender detail pages render structured TenderSummaryCard with deadline coun
 
   const openTree = await articlePage.default({ params: Promise.resolve({ slug: open.slug }) });
   assert.equal(descendants(openTree).filter((node) => node.type === TenderSummaryCard).length, 1);
+  assert.equal(descendants(openTree).filter((node) => node.type === "figure").length, 0, "tender detail omits hero photo figure");
+
+  const openPageHtml = renderToStaticMarkup(openTree);
+  assert.doesNotMatch(openPageHtml, /ins-hero/, "sample tender detail page must not render ins-hero");
+  assert.doesNotMatch(openPageHtml, /ddp-importer-record-port-crane-desktop\.jpg/, "sample tender detail page must not render or reference stock cover photo");
+  assert.match(openPageHtml, /data-tender-icon="port-logistics"/);
+  assert.match(openPageHtml, /ins-tender-icon-detail/);
+  assert.match(openPageHtml, /data-tender-source="sample">Local sample</);
+  assert.match(openPageHtml, /Local sample/);
+
+  const openMeta = await articlePage.generateMetadata({ params: Promise.resolve({ slug: open.slug }) });
+  assert.equal(openMeta.openGraph.images[0].url, "/brand/og-default.png");
+
+  const externalTree = await articlePage.default({ params: Promise.resolve({ slug: external.slug }) });
+  const externalPageHtml = renderToStaticMarkup(externalTree);
+  assert.doesNotMatch(externalPageHtml, /ins-hero/, "daily tender detail page must not render ins-hero");
+  assert.doesNotMatch(externalPageHtml, /due-diligence-factory-workshop-machinery-desktop\.webp/, "daily tender detail page must not render or reference stock cover photo");
+  assert.match(externalPageHtml, /data-tender-icon="fire-rescue"/);
+  assert.match(externalPageHtml, /data-tender-source="ted-eu">TED-EU</);
+  assert.match(externalPageHtml, /href="https:\/\/ted\.europa\.eu\/en\/notice\/-\/detail\/880491-2026"/);
+  assert.match(externalPageHtml, /Official notice/);
+
+  const guideTree = await articlePage.default({ params: Promise.resolve({ slug: guide.slug }) });
+  assert.equal(descendants(guideTree).filter((node) => node.type === "figure" && String(node.props?.className || "").includes("ins-hero")).length, 1, "regular guide keeps its hero cover figure");
 
   const openHtml = renderToStaticMarkup(React.createElement(TenderSummaryCard, {
     tender: open.tender,

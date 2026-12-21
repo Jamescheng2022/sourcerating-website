@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path: `/blog/${post.slug}`,
     noIndex: !post.indexable,
     follow: true,
-    // Editorial SVG diagrams are for the article body; social previews need a raster fallback.
-    ogImage: post.coverImage && /\.(?:svg|avif)$/i.test(post.coverImage.src) ? undefined : post.coverImage,
+    // Editorial SVG diagrams are for the article body; tenders omit illustrative stock photos.
+    ogImage: post.kind === "tender" || (post.coverImage && /\.(?:svg|avif)$/i.test(post.coverImage.src)) ? undefined : post.coverImage,
   });
 }
 
@@ -67,7 +67,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       sameAs: [siteConfig.social.linkedin],
     },
     publisher: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
-    image: post.coverImage ? {
+    image: post.kind !== "tender" && post.coverImage ? {
       "@type": "ImageObject",
       url: new URL(post.coverImage.src, siteConfig.url).href,
       width: post.coverImage.width,
@@ -141,17 +141,17 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
           <ShareBar title={post.title} url={url} />
 
-          <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
+          {!tender ? (
+            <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
               {distinctMobileCover ? (
                 <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth} height={cover.mobileHeight} sizes="(max-width: 1023px) 100vw, 0px" loading="eager" fetchPriority="high" className="h-auto w-full lg:hidden" />
               ) : null}
               <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={distinctMobileCover ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
               <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
             </figure>
-
-          {tender ? (
+          ) : (
             <TenderSummaryCard tender={tender} canonicalUrl={url} initialIsoDate={referenceIsoDate} />
-          ) : null}
+          )}
 
           {post.directAnswer ? (
             <section className="ins-block">
