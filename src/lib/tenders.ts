@@ -90,3 +90,20 @@ export function effectiveTenderStatus(tender: Pick<TenderMeta, "status" | "deadl
 export function tenderStatusLabel(status: TenderStatus): string {
   return `${status[0].toUpperCase()}${status.slice(1)}`;
 }
+
+export function tenderDaysRemaining(deadline: string, now: Date): number {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const [year, month, day] = deadline.split("-").map(Number);
+  const due = Date.UTC(year, month - 1, day);
+  return Math.round((due - today) / 86_400_000);
+}
+
+export function tenderDeadlineLabel(tender: Pick<TenderMeta, "status" | "deadline">, now: Date): string {
+  const status = effectiveTenderStatus(tender, now);
+  const days = tenderDaysRemaining(tender.deadline, now);
+  if (days < 0) return `Deadline passed (${Math.abs(days)}d ago)`;
+  if (status !== "open") return tenderStatusLabel(status);
+  if (days === 0) return "Closes today";
+  if (days === 1) return "1 day left";
+  return `${days} days left`;
+}

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
 import { InsightCtaSlot } from "@/components/editorial/InsightCtaSlot";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
+import { TenderSummaryCard } from "@/components/editorial/TenderSummaryCard";
 import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
 import type { Metadata } from "next";
@@ -14,6 +15,7 @@ import { siteConfig } from "@/data/site-config";
 import { planInsightSlots } from "@/lib/insight-slots";
 import { generatePageMetadata } from "@/lib/metadata";
 import { tenderBucketOptions } from "@/lib/tender-buckets";
+import { tenderStatusLabel } from "@/lib/tenders";
 
 interface PageProps { params: Promise<{ slug: string }>; }
 
@@ -74,12 +76,16 @@ export default async function BlogPostPage({ params }: PageProps) {
     } : `${siteConfig.url}/brand/og-default.png`,
     ...(post.references ? { citation: post.references.map((reference) => reference.href) } : {}),
   };
+  const tender = post.kind === "tender" ? post.tender : undefined;
+  const referenceIsoDate = new Date().toISOString().slice(0, 10);
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: siteConfig.url },
-      { "@type": "ListItem", position: 2, name: post.topic, item: `${siteConfig.url}/blog` },
+      tender
+        ? { "@type": "ListItem", position: 2, name: "Tenders", item: `${siteConfig.url}/blog?topic=Tenders` }
+        : { "@type": "ListItem", position: 2, name: post.topic, item: `${siteConfig.url}/blog` },
       { "@type": "ListItem", position: 3, name: post.title, item: `${siteConfig.url}/blog/${post.slug}` },
     ],
   };
@@ -111,11 +117,19 @@ export default async function BlogPostPage({ params }: PageProps) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
         {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
         <div className="ins-col">
-          <Link href="/blog" className="ins-back">
+          <Link href={tender ? "/blog?topic=Tenders" : "/blog"} className="ins-back">
             <ArrowLeft className="h-4 w-4" />
-            All articles
+            {tender ? "All tenders" : "All articles"}
           </Link>
-          <p className="ins-kicker">{post.category}</p>
+          {tender ? (
+            <p className="ins-kicker ins-tender-kicker" data-tender-status={tender.status}>
+              <span className="ins-tender-kicker-type">Tender · {tenderStatusLabel(tender.status)}</span>
+              <span aria-hidden="true"> · </span>
+              <span>{tender.category}</span>
+            </p>
+          ) : (
+            <p className="ins-kicker">{post.category}</p>
+          )}
           <h1>{post.title}</h1>
           <p className="ins-deck">{post.excerpt}</p>
           <div className="ins-byline">
@@ -134,6 +148,10 @@ export default async function BlogPostPage({ params }: PageProps) {
               <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={distinctMobileCover ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
               <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
             </figure>
+
+          {tender ? (
+            <TenderSummaryCard tender={tender} canonicalUrl={url} initialIsoDate={referenceIsoDate} />
+          ) : null}
 
           {post.directAnswer ? (
             <section className="ins-block">

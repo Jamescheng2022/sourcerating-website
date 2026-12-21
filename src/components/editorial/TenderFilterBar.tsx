@@ -134,7 +134,7 @@ export function TenderFilterBar({
   return (
     <section className="ins-tender-radar" aria-label="Public tender filters and personal saved views" data-tender-radar>
       <div className="ins-tender-filters" role="group" aria-label="Public tender filters">
-        <div className="ins-tender-group">
+        <div className="ins-tender-group" data-tender-group="country">
           <span className="ins-tender-label" id="tender-country-label">Country</span>
           <nav className="ins-tender-options" aria-labelledby="tender-country-label">
             <Link
@@ -156,7 +156,7 @@ export function TenderFilterBar({
             ))}
           </nav>
         </div>
-        <div className="ins-tender-group ins-tender-status-group">
+        <div className="ins-tender-group ins-tender-status-group" data-tender-group="status">
           <span className="ins-tender-label" id="tender-status-label">Status</span>
           <nav className="ins-tender-options" aria-labelledby="tender-status-label">
             <Link

@@ -12,7 +12,9 @@ export function InsightToolbar({ query, topic, basePath = "/blog" }: { query: st
   useEffect(() => {
     const row = chips.current;
     const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (row && current) row.scrollLeft += current.getBoundingClientRect().left - row.getBoundingClientRect().left - 8;
+    if (row && current && row.scrollWidth > row.clientWidth + 1) {
+      row.scrollLeft += current.getBoundingClientRect().left - row.getBoundingClientRect().left - 8;
+    }
   }, [topic, query]);
   const hrefFor = (value: string) => value === "All" ? basePath : `${basePath}?topic=${encodeURIComponent(value)}`;
 

@@ -24,7 +24,15 @@ function card(p: FeedPost, lead = false) {
         </span>
       )}
       <div className="ins-text">
-        <span className="ins-kicker">{p.topic}</span>
+        {tender ? (
+          <span className="ins-kicker ins-tender-kicker" data-tender-status={tender.status}>
+            <span className="ins-tender-kicker-type">Tender · {tenderStatusLabel(tender.status)}</span>
+            <span aria-hidden="true"> · </span>
+            <span>{tender.category}</span>
+          </span>
+        ) : (
+          <span className="ins-kicker">{p.topic}</span>
+        )}
         <h2><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
         {tender ? (
           <p className="ins-tender-meta" data-tender-status={tender.status} title={tenderLine}>

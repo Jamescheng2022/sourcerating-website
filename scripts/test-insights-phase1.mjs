@@ -73,7 +73,8 @@ const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/i
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
-const { tenderDedupPreimage, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { TenderSummaryCard } = load("src/components/editorial/TenderSummaryCard.tsx");
 const { normalizeTenderBucketPreferences, tenderBucketOptions, tenderDigestSourcePath, tenderMatchesBucket } = load("src/lib/tender-buckets.ts");
 const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
 const articlePage = load("src/app/blog/[slug]/page.tsx");
@@ -241,14 +242,26 @@ test("static Tenders samples sort open first, show one-line meta and keep closed
 
   const html = renderToStaticMarkup(React.createElement(ArticleFeed, { posts: blogPosts, topic: "Tenders" }));
   assert.equal((html.match(/class="ins-tender-meta"/g) || []).length, tenders.length);
+  assert.equal((html.match(/class="ins-kicker ins-tender-kicker"/g) || []).length, tenders.length);
+  assert.match(html, /Tender · Open/);
+  assert.match(html, /Port equipment/);
+  assert.match(html, /Tender · Closed/);
+  assert.match(html, /Structural steel/);
+  assert.match(html, /Tender · Archived/);
+  assert.match(html, /Inspection services/);
+  assert.doesNotMatch(html, /Supplier &amp; Factory|Quality &amp; Inspection/);
   assert.match(html, /Netherlands/);
   assert.match(html, /Closes Feb 28, 2027/);
   assert.match(html, /Open/);
   assert.match(html, /Poland/);
   assert.match(html, /Closed/);
   assert.match(html, /Archived/);
-  const statuses = [...html.matchAll(/data-tender-status="(open|closed|archived)"/g)].map((match) => match[1]);
-  assert.deepEqual(statuses, [...statuses].sort((a, b) => tenderStatusRank(a) - tenderStatusRank(b)));
+  const statuses = [...html.matchAll(/data-tender-status="(open|closed|archived)"/g)]
+    .map((match) => match[1]);
+  assert.ok(statuses.length >= tenders.length);
+  const metaStatuses = [...html.matchAll(/class="ins-tender-meta" data-tender-status="(open|closed|archived)"/g)]
+    .map((match) => match[1]);
+  assert.deepEqual(metaStatuses, [...metaStatuses].sort((a, b) => tenderStatusRank(a) - tenderStatusRank(b)));
 
   for (const post of tenders) {
     const metadata = await articlePage.generateMetadata({ params: Promise.resolve({ slug: post.slug }) });
@@ -472,6 +485,51 @@ test("published article pages mount three slots in order; C-tier pages mount non
 
   const treeC = await articlePage.default({ params: Promise.resolve({ slug: sampleC.slug }) });
   assert.equal(descendants(treeC).filter((node) => node.type === InsightCtaSlot).length, 0);
+  assert.equal(descendants(treeC).filter((node) => node.type === TenderSummaryCard).length, 0);
+});
+
+test("tender detail pages render structured TenderSummaryCard with deadline countdown and source", async () => {
+  const open = blogPosts.find((post) => post.kind === "tender" && post.tender?.status === "open");
+  const closed = blogPosts.find((post) => post.kind === "tender" && post.tender?.status === "closed");
+  assert.ok(open && closed);
+
+  assert.equal(tenderDaysRemaining("2027-02-28", new Date("2026-12-21T00:00:00Z")), 69);
+  assert.equal(tenderDeadlineLabel(open.tender, new Date("2026-12-21T00:00:00Z")), "69 days left");
+  assert.equal(tenderDeadlineLabel(open.tender, new Date("2027-02-28T00:00:00Z")), "Closes today");
+  assert.equal(tenderDeadlineLabel(open.tender, new Date("2027-02-27T00:00:00Z")), "1 day left");
+  assert.equal(tenderDeadlineLabel(closed.tender, new Date("2026-12-21T00:00:00Z")), "Deadline passed (67d ago)");
+
+  const openTree = await articlePage.default({ params: Promise.resolve({ slug: open.slug }) });
+  assert.equal(descendants(openTree).filter((node) => node.type === TenderSummaryCard).length, 1);
+
+  const openHtml = renderToStaticMarkup(React.createElement(TenderSummaryCard, {
+    tender: open.tender,
+    canonicalUrl: `https://www.sourcerating.com/blog/${open.slug}`,
+    initialIsoDate: "2026-12-21",
+  }));
+  for (const text of [
+    "data-tender-summary",
+    open.tender.tender_id,
+    "Open",
+    open.tender.country,
+    open.tender.category,
+    "Nov 20, 2026",
+    "Feb 28, 2027",
+    "69 days left",
+    open.tender.source,
+    open.tender.buyer,
+  ]) {
+    assert.ok(openHtml.includes(text), `open TenderSummaryCard includes ${text}`);
+  }
+  assert.doesNotMatch(openHtml, /href="https:\/\/www\.sourcerating\.com\/blog\/sample-tender-port-terminal-crane-prequalification"/);
+
+  const closedHtml = renderToStaticMarkup(React.createElement(TenderSummaryCard, {
+    tender: closed.tender,
+    canonicalUrl: `https://www.sourcerating.com/blog/${closed.slug}`,
+    initialIsoDate: "2026-12-21",
+  }));
+  assert.match(closedHtml, /Deadline passed \(67d ago\)/);
+  assert.match(closedHtml, /data-tender-status="closed"/);
 });
 
 test("incremental migration preserves baseline overrides and supports new default-B articles", () => {
