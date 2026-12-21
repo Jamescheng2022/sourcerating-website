@@ -17,8 +17,18 @@ const evidenceDir = process.argv.find(a => a.startsWith('--evidence-dir='))?.sli
 if (originArg) assert.equal(new URL(originArg).hostname, '127.0.0.1', 'Only task-owned localhost may be tested');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-newsletter-test-'));
 const results = [], requests = [], blocked = [], exceptions = [];
+const cancelledNetworkRequests = new Set(), interceptionErrors = [];
+const networkLifecycle = new Map();
+const requestLoaders = new Map(), retiredLoaders = new Set();
+let mainFrameId = null, mainLoaderId = null;
 const component = fs.readFileSync('src/components/editorial/NewsletterSignup.tsx', 'utf8');
 fs.writeFileSync(path.join(scratch, 'component.js'), ts.transpileModule(component, {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText);
+// Compile the shared preference rules into the same isolated browser fixture.
+for (const name of ['tenders', 'tender-buckets']) {
+  const source = fs.readFileSync(`src/lib/${name}.ts`, 'utf8');
+  const js = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText.replaceAll('./tenders.ts', './tenders.js');
+  fs.writeFileSync(path.join(scratch, `${name}.js`), js);
+}
 fs.writeFileSync(path.join(scratch, 'entry.js'), `
 const React = require('react');
 const {createRoot} = require('react-dom/client');
@@ -70,7 +80,7 @@ const answer = (requestId) => {
 
 try {
   await new Promise((resolve,reject) => {
-    const compiler = webpack({plugins:[new webpack.DefinePlugin({'process.env.NEXT_PUBLIC_STATIC_PREVIEW':JSON.stringify('1'),'process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED':JSON.stringify('')})],mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')]},devtool:false});
+    const compiler = webpack({plugins:[new webpack.DefinePlugin({'process.env.NEXT_PUBLIC_STATIC_PREVIEW':JSON.stringify('1'),'process.env.NEXT_PUBLIC_SUBSCRIBE_ENABLED':JSON.stringify('')})],mode:'development',target:'web',entry:path.join(scratch,'entry.js'),output:{path:scratch,filename:'bundle.js'},resolve:{modules:[path.resolve('node_modules')],alias:{'@/lib/tender-buckets':path.join(scratch,'tender-buckets.js')}},devtool:false});
     compiler.run((error,stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || Error(stats.toString({all:false,errors:true}))) : resolve()));
   });
   const css = fs.readFileSync('src/app/globals.css','utf8');
@@ -95,23 +105,37 @@ try {
   await once(socket,'open');
   socket.onmessage = ({data}) => {
     const message = JSON.parse(data);
+    if (message.method === 'Network.requestWillBeSent') requestLoaders.set(message.params.requestId, message.params.loaderId);
+    if (message.method === 'Page.frameNavigated' && !message.params.frame.parentId) {
+      const frame = message.params.frame;
+      if (mainFrameId === frame.id && mainLoaderId && mainLoaderId !== frame.loaderId) retiredLoaders.add(mainLoaderId);
+      mainFrameId = frame.id; mainLoaderId = frame.loaderId;
+    }
+    if (message.method === 'Network.loadingFailed' || message.method === 'Network.loadingFinished') {
+      const p = message.params;
+      networkLifecycle.set(p.requestId, {event:message.method, canceled:!!p.canceled, errorText:p.errorText || null});
+    }
+    if (message.method === 'Network.loadingFailed' && message.params.canceled) cancelledNetworkRequests.add(message.params.requestId);
     if (message.id && pending.has(message.id)) {
       const p=pending.get(message.id);pending.delete(message.id);clearTimeout(p.timer);
       if(message.error)p.reject(Error(JSON.stringify(message.error)));else p.resolve(message.result);
     }
     if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails);
     if (message.method === 'Fetch.requestPaused') {
-      const {requestId,request} = message.params;
+      const {requestId,request,networkId,resourceType} = message.params;
+      const u = new URL(request.url);
+      const action = u.pathname === '/api/subscribe'
+        ? 'mock'
+        : (u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) ? 'continue' : 'block';
       (async () => {
-        if (new URL(request.url).pathname === '/api/subscribe') {
+        if (action === 'mock') {
           requests.push({mode, method:request.method, url:request.url, body:JSON.parse(request.postData||'null')});
           return answer(requestId);
         }
-        const u = new URL(request.url);
-        if(u.origin===fixtureOrigin || (originArg && u.origin===new URL(originArg).origin)) return send('Fetch.continueRequest',{requestId});
+        if (action === 'continue') return send('Fetch.continueRequest',{requestId});
         blocked.push(request.url);
         return send('Fetch.failRequest',{requestId,errorReason:'AccessDenied'});
-      })().catch(error=>exceptions.push({text:error.message}));
+      })().catch(error=>interceptionErrors.push({action,networkId,resourceType,path:u.pathname,text:error.message,retiredAtError:retiredLoaders.has(requestLoaders.get(networkId))}));
     }
   };
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -179,6 +203,8 @@ try {
     assert.equal(await evaluate('!!(document.querySelector("article[data-publication-sha256]").compareDocumentPosition(document.querySelector(".sr-subscribe"))===Node.DOCUMENT_POSITION_FOLLOWING)'),true);
     await evaluate('history.back()');await until(`location.pathname==='/blog' && (${ready})`,'Back navigation',20000);
     await evaluate('history.forward()');await until(`location.pathname===${JSON.stringify(articlePath)} && (${ready})`,'Forward navigation',20000);
+    await until(`document.readyState === 'complete' && document.fonts.status === 'loaded' && [...document.querySelectorAll('link[rel=stylesheet]')].every(x=>!!x.sheet)`,'article resources settled',20000);
+    await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     const articleMetrics=await evaluate(buildGeometryScript());assert.equal(articleMetrics.scrollWidth,390);assert.equal(articleMetrics.overflowingElementsCount,0);
     await pause(1000);await submit('reader@example.com');
     await until(status+'==="Subscribed. Thank you."','article subscribe',10000);
@@ -190,15 +216,17 @@ try {
       await evaluate(`document.querySelectorAll('figure')[${index}].scrollIntoView({behavior:'instant',block:'center'})`);
       await until(`(()=>{const img=document.querySelectorAll('figure')[${index}].querySelector('img');return img?.complete && img.naturalWidth>0})()`,'crate image decode',10000);
       await evaluate(`document.querySelectorAll('figure')[${index}].querySelector('img').decode()`);
+      await evaluate(`document.querySelectorAll('figure')[${index}].scrollIntoView({behavior:'instant',block:'center'})`);
+      await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
       const figure=await evaluate(`(()=>{const f=document.querySelectorAll('figure')[${index}];return {src:f.querySelector('img').currentSrc,caption:f.querySelector('figcaption').textContent,rect:f.getBoundingClientRect().toJSON()}})()`);
       assert.ok(decodeURIComponent(figure.src).includes('plywood-crate-solid-wood-skids-ispm15-'+suffix+'.jpg'));
-      assert.ok(figure.caption.includes(caption));assert.ok(figure.rect.left>=0 && figure.rect.right<=390 && figure.rect.top>=0 && figure.rect.bottom<=844);
+      assert.ok(figure.caption.includes(caption));assert.ok(figure.rect.left>=0 && figure.rect.right<=390 && figure.rect.top>=0 && figure.rect.bottom<=844, JSON.stringify(figure.rect));
       if(evidenceDir){fs.mkdirSync(evidenceDir,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(evidenceDir,'crate-'+suffix+'-390px.png'),Buffer.from(shot.data,'base64'));}
       probe('actual 390px crate '+suffix+' source/caption and visible viewport verified',figure);
     }
-    await send('Page.navigate',{url:originArg+'/blog?q=calibrated'});await until(ready,'one-result feed',20000);
+    await send('Page.navigate',{url:originArg+'/blog?q=calibrated'});await until(`location.search.includes('q=calibrated') && document.readyState==='complete' && (${ready})`,'one-result feed',20000);
     assert.equal(await evaluate('document.querySelectorAll("article.editorial-card").length'),1);
-    assert.equal(await evaluate('document.querySelector(".sr-subscribe").previousElementSibling.matches("article.editorial-card")'),true);
+    assert.equal(await evaluate('document.querySelector(".sr-subscribe").closest(".ins-newsletter").previousElementSibling.matches("article.editorial-card")'),true);
     probe('one-result actual feed ends with the bar');
     await send('Page.navigate',{url:originArg+'/blog?q=zzzz-no-article-result'});
     await until('document.body.textContent.includes("No matching articles")','empty feed',20000);await pause(300);
@@ -206,16 +234,35 @@ try {
     probe('zero-result actual feed has no bar');
   }
   assert.equal(blocked.filter(u=>/kit\.com/.test(u)).length,0,'nothing tried to reach Kit');
+  // A navigation or client prefetch abort may invalidate a paused request before CDP accepts its command.
+  // For same-origin pass-through requests Chromium often drops Fetch state without emitting Network.loadingFailed
+  // or a networkId; still fail strictly on /api/subscribe mocks, external blocks (unless confirmed cancelled),
+  // and any non-Invalid InterceptionId error.
+  for (const error of interceptionErrors) {
+    const staleInterception = /-32602/.test(error.text) && /Invalid InterceptionId/.test(error.text);
+    const sameOriginPassThrough = error.action === 'continue' && error.path !== '/api/subscribe';
+    const confirmedRetired = error.action !== 'mock' && error.networkId && (cancelledNetworkRequests.has(error.networkId) || error.retiredAtError);
+    if (!(staleInterception && (sameOriginPassThrough || confirmedRetired))) exceptions.push({...error,lifecycle:networkLifecycle.get(error.networkId) || null});
+  }
   assert.deepEqual(exceptions,[],'No unhandled page/test errors');
   console.log(JSON.stringify({status:'PASS',api:'LOCAL MOCK ONLY',realEmailSubmissions:0,results,mockedRequests:requests.length,blockedExternalRequests:blocked},null,2));
 } finally {
+  // Prefer CDP Browser.close so Chrome shuts down helper subprocesses before profile cleanup.
+  if(chrome && !exited && socket?.readyState === WebSocket.OPEN){
+    await Promise.race([send('Browser.close').catch(()=>{}), pause(1000)]);
+    await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);
+  }
   socket?.close();
   for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Test closing'));}pending.clear();
-  if(chrome && !exited){chrome.kill();await Promise.race([once(chrome,'exit'),pause(5000)]);}
+  if(chrome && !exited){chrome.kill('SIGTERM');await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);}
+  if(chrome && !exited){chrome.kill('SIGKILL');await Promise.race([new Promise(r => exited ? r() : chrome.once('exit', r)), pause(2000)]);}
   if(server)await new Promise(resolve=>server.close(resolve));
   if(!chrome || exited){
     assert.equal(path.dirname(scratch),path.resolve(os.tmpdir()));
-    fs.rmSync(scratch,{recursive:true,force:true,maxRetries:10,retryDelay:150});
+    for(let attempt=1; attempt<=15; attempt++){
+      try{fs.rmSync(scratch,{recursive:true,force:true});break;}
+      catch(e){if(attempt===15 || !['ENOTEMPTY','EBUSY','EPERM'].includes(e?.code))throw e;await pause(150);}
+    }
   }
   else throw Error('Owned Chrome exit unconfirmed; retained '+scratch);
 }

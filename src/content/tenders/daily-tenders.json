@@ -1,0 +1,860 @@
+[
+  {
+    "slug": "tender-ted-eu-880491-2026",
+    "title": "Supply of 5 heavy rescue and firefighting vehicles — Opole State Fire Service (880491-2026)",
+    "excerpt": "Poland Equipment & Vehicles tender notice from Opolski Komendant Wojewódzki Państwowej Straży Pożarnej (ID TED-EU-880491-2026, deadline 22 Jan 2027).",
+    "date": "2026-12-18",
+    "dateModified": "2026-12-18",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Production & Products",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "TED-EU-880491-2026",
+      "source": "TED Europa",
+      "title": "Supply of 5 heavy rescue and firefighting vehicles — Opole State Fire Service (880491-2026)",
+      "buyer": "Opolski Komendant Wojewódzki Państwowej Straży Pożarnej",
+      "country": "Poland",
+      "category": "Equipment & Vehicles",
+      "publish_date": "2026-12-18",
+      "deadline": "2027-01-22",
+      "status": "open",
+      "source_url": "https://ted.europa.eu/en/notice/-/detail/880491-2026",
+      "dedup_hash": "40b0b006fbf7aa142cf8dbbb6e37107a74efc186620de8f6c15daffe33aa9186"
+    },
+    "coverImage": {
+      "src": "/images/blog/due-diligence-factory-workshop-machinery-desktop.webp",
+      "mobileSrc": "/images/blog/due-diligence-factory-workshop-machinery-mobile.webp",
+      "width": 960,
+      "height": 540,
+      "mobileWidth": 330,
+      "mobileHeight": 186,
+      "alt": "Industrial manufacturing shop floor with workers operating heavy equipment and machinery",
+      "caption": "Illustrative workshop machinery scene for an SR Insight Tender Radar summary (Photo: Shixart1985, Wikimedia Commons, CC BY 2.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from TED Europa. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: TED-EU-880491-2026",
+          "Buyer: Opolski Komendant Wojewódzki Państwowej Straży Pożarnej",
+          "Country: Poland",
+          "Category: Equipment & Vehicles",
+          "Published: 18 Dec 2026",
+          "Deadline: 22 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Supply of 5 heavy rescue and firefighting vehicles — Opole State Fire Service (880491-2026)",
+        "publisher": "TED Europa",
+        "href": "https://ted.europa.eu/en/notice/-/detail/880491-2026",
+        "note": "OJ S 246/2026 (2026-12-18). Internal ref WL.2370.6.2026. Accelerated open procedure for firefighting vehicles."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ted-eu:880491-2026",
+      "upstream_dedup_hash": "0e969fe14d41209348218e6f1bd633b4447b826df89dc8a3f1fef69d684fa6d2",
+      "normalized_tender_id": "TED-EU-880491-2026",
+      "normalized_dedup_hash": "40b0b006fbf7aa142cf8dbbb6e37107a74efc186620de8f6c15daffe33aa9186",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ungm-326167",
+    "title": "Civil works: Construction and rehabilitation infrastructure, Malakal Upper Nile (UNGM 326167)",
+    "excerpt": "South Sudan Construction & Infrastructure tender notice from UNDP (United Nations Development Programme) (ID UNGM-326167, deadline 4 Jan 2027).",
+    "date": "2026-12-18",
+    "dateModified": "2026-12-18",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Supplier & Factory",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "UNGM-326167",
+      "source": "UNGM",
+      "title": "Civil works: Construction and rehabilitation infrastructure, Malakal Upper Nile (UNGM 326167)",
+      "buyer": "UNDP (United Nations Development Programme)",
+      "country": "South Sudan",
+      "category": "Construction & Infrastructure",
+      "publish_date": "2026-12-18",
+      "deadline": "2027-01-04",
+      "status": "open",
+      "source_url": "https://www.ungm.org/Public/Notice/326167",
+      "dedup_hash": "31bc2946c433406bafda41fa7cf6dac94e08b03ba89c16b34c978f3c675bc36c"
+    },
+    "coverImage": {
+      "src": "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg",
+      "mobileSrc": "/images/blog/bolted-joint-bridge-structural-steel-mobile.jpg",
+      "width": 1200,
+      "height": 800,
+      "mobileWidth": 600,
+      "mobileHeight": 400,
+      "alt": "Bolted structural steel bridge connection for an industrial tender summary",
+      "caption": "Illustrative structural-steel connection for an SR Insight Tender Radar summary (Photo: Thermos, Wikimedia Commons, CC BY-SA 3.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from UNGM. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: UNGM-326167",
+          "Buyer: UNDP (United Nations Development Programme)",
+          "Country: South Sudan",
+          "Category: Construction & Infrastructure",
+          "Published: 18 Dec 2026",
+          "Deadline: 4 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Civil works: Construction and rehabilitation infrastructure, Malakal Upper Nile (UNGM 326167)",
+        "publisher": "UNGM",
+        "href": "https://www.ungm.org/Public/Notice/326167",
+        "note": "UNDP solicitation UNDP-SSD-00835, published 2026-12-18, deadline 2027-01-04 (08:15 GMT-5)."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ungm:326167",
+      "upstream_dedup_hash": "3bb51b1fcbf0507c71d85d45a0b40e607cacdf9d9b0e7896d5b91bb53a3afbf5",
+      "normalized_tender_id": "UNGM-326167",
+      "normalized_dedup_hash": "31bc2946c433406bafda41fa7cf6dac94e08b03ba89c16b34c978f3c675bc36c",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ungm-323634",
+    "title": "TB diagnostics and laboratory equipment for NCDC Libya (UNGM 323634)",
+    "excerpt": "Libya Equipment tender notice from World Health Organization (WHO) (ID UNGM-323634, deadline 2 Jan 2027).",
+    "date": "2026-12-17",
+    "dateModified": "2026-12-17",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Quality & Inspection",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "UNGM-323634",
+      "source": "UNGM",
+      "title": "TB diagnostics and laboratory equipment for NCDC Libya (UNGM 323634)",
+      "buyer": "World Health Organization (WHO)",
+      "country": "Libya",
+      "category": "Equipment",
+      "publish_date": "2026-12-17",
+      "deadline": "2027-01-02",
+      "status": "open",
+      "source_url": "https://www.ungm.org/Public/Notice/323634",
+      "dedup_hash": "1671ea245cf8f6b5cc254db788467503bf5c3fc96613c5d23abb7cd84bb2e9f9"
+    },
+    "coverImage": {
+      "src": "/images/blog/calibration-photo-20261031-calibration-lab-desktop.jpg",
+      "mobileSrc": "/images/blog/calibration-photo-20261031-calibration-lab-mobile.jpg",
+      "width": 1200,
+      "height": 900,
+      "alt": "Technician calibrating a cylindrical plug gauge in a specialist metrology laboratory",
+      "caption": "Illustrative metrology and laboratory scene for an SR Insight Tender Radar summary (Photo: NASA/Lauren Hughes, public domain); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from UNGM. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: UNGM-323634",
+          "Buyer: World Health Organization (WHO)",
+          "Country: Libya",
+          "Category: Equipment",
+          "Published: 17 Dec 2026",
+          "Deadline: 2 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "TB diagnostics and laboratory equipment for NCDC Libya (UNGM 323634)",
+        "publisher": "UNGM",
+        "href": "https://www.ungm.org/Public/Notice/323634",
+        "note": "WHO solicitation EM/RGO/DAF/LSP/P/0009835 for National Centre for Disease Control (NCDC), Libya; deadline 2027-01-02 (23:00 GMT+2)."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ungm:323634",
+      "upstream_dedup_hash": "988dd1404b5cb151e5890066b165d2359f45b837144a8218b7505c66a4ae4145",
+      "normalized_tender_id": "UNGM-323634",
+      "normalized_dedup_hash": "1671ea245cf8f6b5cc254db788467503bf5c3fc96613c5d23abb7cd84bb2e9f9",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ted-eu-00867656-2026",
+    "title": "Electrical installation for triple-field sports hall — Stadt Ennigerloh (00867656-2026)",
+    "excerpt": "Germany Energy & Electrical Engineering tender notice from Stadt Ennigerloh (ID TED-EU-00867656-2026, deadline 22 Jan 2027).",
+    "date": "2026-12-14",
+    "dateModified": "2026-12-14",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Packaging & Logistics",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "TED-EU-00867656-2026",
+      "source": "TED Europa",
+      "title": "Electrical installation for triple-field sports hall — Stadt Ennigerloh (00867656-2026)",
+      "buyer": "Stadt Ennigerloh",
+      "country": "Germany",
+      "category": "Energy & Electrical Engineering",
+      "publish_date": "2026-12-14",
+      "deadline": "2027-01-22",
+      "status": "open",
+      "source_url": "https://ted.europa.eu/en/notice/-/detail/867656-2026",
+      "dedup_hash": "6167ad89b204fb194138cd746378cbf6055370918c8deef37af2e49aab3b62e5"
+    },
+    "coverImage": {
+      "src": "/images/blog/machinery-fat-plc-enclosure-wiring-desktop.jpg",
+      "mobileSrc": "/images/blog/machinery-fat-plc-enclosure-wiring-mobile.jpg",
+      "width": 1200,
+      "height": 800,
+      "mobileWidth": 600,
+      "mobileHeight": 400,
+      "alt": "Open industrial electrical control cabinet showing PLC modules, power supplies and DIN-rail wiring",
+      "caption": "Illustrative electrical control cabinet for an SR Insight Tender Radar summary (Photo: sirdle, Wikimedia Commons, CC BY-SA 2.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from TED Europa. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: TED-EU-00867656-2026",
+          "Buyer: Stadt Ennigerloh",
+          "Country: Germany",
+          "Category: Energy & Electrical Engineering",
+          "Published: 14 Dec 2026",
+          "Deadline: 22 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Electrical installation for triple-field sports hall — Stadt Ennigerloh (00867656-2026)",
+        "publisher": "TED Europa",
+        "href": "https://ted.europa.eu/en/notice/-/detail/867656-2026",
+        "note": "OJ S 242/2026 (2026-12-14). CPV 45311000-0 (electrical wiring and fitting work) for new triple-field sports hall."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ted-eu:00867656-2026",
+      "upstream_dedup_hash": "fcc5426682a4b9a9428da7af9e41d36ec32973a181a800e47511b641caddc3b5",
+      "normalized_tender_id": "TED-EU-00867656-2026",
+      "normalized_dedup_hash": "6167ad89b204fb194138cd746378cbf6055370918c8deef37af2e49aab3b62e5",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ungm-325484",
+    "title": "Construction of 48 temporary learning spaces and 60 latrine doors, North Kivu (UNGM 325484)",
+    "excerpt": "Democratic Republic of the Congo Construction & Engineering tender notice from UNICEF (ID UNGM-325484, deadline 4 Jan 2027).",
+    "date": "2026-12-11",
+    "dateModified": "2026-12-11",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Supplier & Factory",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "UNGM-325484",
+      "source": "UNGM",
+      "title": "Construction of 48 temporary learning spaces and 60 latrine doors, North Kivu (UNGM 325484)",
+      "buyer": "UNICEF",
+      "country": "Democratic Republic of the Congo",
+      "category": "Construction & Engineering",
+      "publish_date": "2026-12-11",
+      "deadline": "2027-01-04",
+      "status": "open",
+      "source_url": "https://www.ungm.org/Public/Notice/325484",
+      "dedup_hash": "776f5a4e9cad9708616705ee2d412502aa87e3af5532244f8114a0c4d3dbd952"
+    },
+    "coverImage": {
+      "src": "/images/blog/hdg-structural-steel-finished-zinc-coating-desktop.jpg",
+      "mobileSrc": "/images/blog/hdg-structural-steel-finished-zinc-coating-mobile.jpg",
+      "width": 1200,
+      "height": 800,
+      "mobileWidth": 600,
+      "mobileHeight": 400,
+      "alt": "Finished hot-dip galvanized structural steel components staged for industrial construction",
+      "caption": "Illustrative galvanized structural steel for an SR Insight Tender Radar summary (Photo: ZINQ Galva Power, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from UNGM. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: UNGM-325484",
+          "Buyer: UNICEF",
+          "Country: Democratic Republic of the Congo",
+          "Category: Construction & Engineering",
+          "Published: 11 Dec 2026",
+          "Deadline: 4 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Construction of 48 temporary learning spaces and 60 latrine doors, North Kivu (UNGM 325484)",
+        "publisher": "UNGM",
+        "href": "https://www.ungm.org/Public/Notice/325484",
+        "note": "UNICEF solicitation LRPS-2026-9207800 covering Beni, Butembo 1&2 and Bweremana, North Kivu Province."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ungm:325484",
+      "upstream_dedup_hash": "debba53e2ffda7edb4f15fa844d54ffa5c747206b67f2dcfee746aa9089328d7",
+      "normalized_tender_id": "UNGM-325484",
+      "normalized_dedup_hash": "776f5a4e9cad9708616705ee2d412502aa87e3af5532244f8114a0c4d3dbd952",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ungm-325562",
+    "title": "Architectural design and technical support for UNICEF Alausi office adaptation (UNGM 325562)",
+    "excerpt": "Ecuador Construction & Engineering tender notice from UNICEF Ecuador (ID UNGM-325562, deadline 7 Jan 2027).",
+    "date": "2026-12-11",
+    "dateModified": "2026-12-11",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Packaging & Logistics",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "UNGM-325562",
+      "source": "UNGM",
+      "title": "Architectural design and technical support for UNICEF Alausi office adaptation (UNGM 325562)",
+      "buyer": "UNICEF Ecuador",
+      "country": "Ecuador",
+      "category": "Construction & Engineering",
+      "publish_date": "2026-12-11",
+      "deadline": "2027-01-07",
+      "status": "open",
+      "source_url": "https://www.ungm.org/Public/Notice/325562",
+      "dedup_hash": "b9fc18f42e5152a07c840dafc83674d189747a43cca5a09168e077dcca90c765"
+    },
+    "coverImage": {
+      "src": "/images/blog/nnn-cad-engineering-drawing-desktop.webp",
+      "mobileSrc": "/images/blog/nnn-cad-engineering-drawing-mobile.webp",
+      "width": 960,
+      "height": 640,
+      "mobileWidth": 330,
+      "mobileHeight": 220,
+      "alt": "3D CAD workstation displaying mechanical engineering models and dimensions",
+      "caption": "Illustrative engineering design workstation for an SR Insight Tender Radar summary (Photo: Toolpathsubmanu, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from UNGM. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: UNGM-325562",
+          "Buyer: UNICEF Ecuador",
+          "Country: Ecuador",
+          "Category: Construction & Engineering",
+          "Published: 11 Dec 2026",
+          "Deadline: 7 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Architectural design and technical support for UNICEF Alausi office adaptation (UNGM 325562)",
+        "publisher": "UNGM",
+        "href": "https://www.ungm.org/Public/Notice/325562",
+        "note": "UNICEF solicitation LRPS-2026-9207833, published 2026-12-11, deadline 2027-01-07 (16:00 GMT-5, Quito)."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ungm:325562",
+      "upstream_dedup_hash": "1d3b87d4d24779a14e743b093d80d24c83d85ef1df379ca112f4bee8973d3a62",
+      "normalized_tender_id": "UNGM-325562",
+      "normalized_dedup_hash": "b9fc18f42e5152a07c840dafc83674d189747a43cca5a09168e077dcca90c765",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-ted-eu-857379-2026",
+    "title": "Stadt Wuppertal: Framework agreement for bituminous mixtures (857379-2026)",
+    "excerpt": "Germany Building Materials tender notice from Stadt Wuppertal (ID TED-EU-857379-2026, deadline 11 Jan 2027).",
+    "date": "2026-12-10",
+    "dateModified": "2026-12-10",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Supplier & Factory",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "TED-EU-857379-2026",
+      "source": "TED Europa",
+      "title": "Stadt Wuppertal: Framework agreement for bituminous mixtures (857379-2026)",
+      "buyer": "Stadt Wuppertal",
+      "country": "Germany",
+      "category": "Building Materials",
+      "publish_date": "2026-12-10",
+      "deadline": "2027-01-11",
+      "status": "open",
+      "source_url": "https://ted.europa.eu/en/notice/-/detail/857379-2026",
+      "dedup_hash": "4b29e40fdf7dfb24ea77fbdc04726400c4dd2c9ecdc67de1d3ca669e2a5facdd"
+    },
+    "coverImage": {
+      "src": "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg",
+      "mobileSrc": "/images/blog/coc-mill-sheet-steel-coils-mobile.jpg",
+      "width": 960,
+      "height": 720,
+      "mobileWidth": 330,
+      "mobileHeight": 248,
+      "alt": "Industrial steel coils stacked in a distribution warehouse with strapping and tracking tags",
+      "caption": "Illustrative industrial materials warehouse for an SR Insight Tender Radar summary (Photo: Antonio Carlos Rosset, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from TED Europa. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: TED-EU-857379-2026",
+          "Buyer: Stadt Wuppertal",
+          "Country: Germany",
+          "Category: Building Materials",
+          "Published: 10 Dec 2026",
+          "Deadline: 11 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Stadt Wuppertal: Framework agreement for bituminous mixtures (857379-2026)",
+        "publisher": "TED Europa",
+        "href": "https://ted.europa.eu/en/notice/-/detail/857379-2026",
+        "note": "OJ S 240/2026 (2026-12-10). CPV 44113000 (road-construction materials) and 44113600 (bitumen and asphalt). Open procedure."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "ted-eu:857379-2026",
+      "upstream_dedup_hash": "4bf2818b2a751dcbfa1eedf3b45544d2a010467ee81a784350587db18e91ae9b",
+      "normalized_tender_id": "TED-EU-857379-2026",
+      "normalized_dedup_hash": "4b29e40fdf7dfb24ea77fbdc04726400c4dd2c9ecdc67de1d3ca669e2a5facdd",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-worldbank-op00483037",
+    "title": "Physical inventory of electricity distribution network assets, E2C AU (OP00483037)",
+    "excerpt": "Republic of the Congo Energy & Power Infrastructure tender notice from Société Energie Electrique du Congo (PASEL) (ID WORLDBANK-OP00483037, deadline 22 Jan 2027).",
+    "date": "2026-12-09",
+    "dateModified": "2026-12-09",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Supplier & Factory",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "WORLDBANK-OP00483037",
+      "source": "World Bank",
+      "title": "Physical inventory of electricity distribution network assets, E2C AU (OP00483037)",
+      "buyer": "Société Energie Electrique du Congo (PASEL)",
+      "country": "Republic of the Congo",
+      "category": "Energy & Power Infrastructure",
+      "publish_date": "2026-12-09",
+      "deadline": "2027-01-22",
+      "status": "open",
+      "source_url": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00483037",
+      "dedup_hash": "6fe65eec4d1f22415100515dea87fdf5666aff2a1c125f324dd0d6d8d8d97161"
+    },
+    "coverImage": {
+      "src": "/images/blog/origin-transformation-stator-winding-desktop.webp",
+      "mobileSrc": "/images/blog/origin-transformation-stator-winding-mobile.webp",
+      "width": 1200,
+      "height": 800,
+      "mobileWidth": 600,
+      "mobileHeight": 400,
+      "alt": "Technicians installing insulated stator coil windings inside a large industrial generator frame",
+      "caption": "Illustrative power-generation equipment scene for an SR Insight Tender Radar summary (Photo: Astronomyinertia, Wikimedia Commons, CC BY-SA 3.0); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from World Bank. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: WORLDBANK-OP00483037",
+          "Buyer: Société Energie Electrique du Congo (PASEL)",
+          "Country: Republic of the Congo",
+          "Category: Energy & Power Infrastructure",
+          "Published: 9 Dec 2026",
+          "Deadline: 22 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Physical inventory of electricity distribution network assets, E2C AU (OP00483037)",
+        "publisher": "World Bank",
+        "href": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00483037",
+        "note": "World Bank project P501343 (IBRD Loan 9686-CG). REOI ref CG-074-PASEL-SC-26; published 2026-12-09, deadline 2027-01-22."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "worldbank:OP00483037",
+      "upstream_dedup_hash": "b82281336675c07ac3819c1ae17726684d70eeb98c276eb590c6c0f0fdbeaa39",
+      "normalized_tender_id": "WORLDBANK-OP00483037",
+      "normalized_dedup_hash": "6fe65eec4d1f22415100515dea87fdf5666aff2a1c125f324dd0d6d8d8d97161",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-worldbank-op00486452",
+    "title": "Flood early warning and decision support system, Ranjit Sagar Dam (OP00486452)",
+    "excerpt": "India Infrastructure & Equipment tender notice from Punjab Water Resources Division, India (ID WORLDBANK-OP00486452, deadline 11 Jan 2027).",
+    "date": "2026-12-09",
+    "dateModified": "2026-12-09",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Packaging & Logistics",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "WORLDBANK-OP00486452",
+      "source": "World Bank",
+      "title": "Flood early warning and decision support system, Ranjit Sagar Dam (OP00486452)",
+      "buyer": "Punjab Water Resources Division, India",
+      "country": "India",
+      "category": "Infrastructure & Equipment",
+      "publish_date": "2026-12-09",
+      "deadline": "2027-01-11",
+      "status": "open",
+      "source_url": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00486452",
+      "dedup_hash": "b08929f6c152f0ed990e71040471d2ce6f68f8bf38ec29ae2d0d698d895eb56e"
+    },
+    "coverImage": {
+      "src": "/images/blog/valve-forging-itp-ball-valve-pump-station-desktop.webp",
+      "mobileSrc": "/images/blog/valve-forging-itp-ball-valve-pump-station-mobile.webp",
+      "width": 960,
+      "height": 540,
+      "mobileWidth": 330,
+      "mobileHeight": 186,
+      "alt": "Large flanged ball valve with gear operator installed on a pump-station pipeline",
+      "caption": "Illustrative pump-station pipeline equipment for an SR Insight Tender Radar summary (Photo: Wilfra, Wikimedia Commons, public domain); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from World Bank. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: WORLDBANK-OP00486452",
+          "Buyer: Punjab Water Resources Division, India",
+          "Country: India",
+          "Category: Infrastructure & Equipment",
+          "Published: 9 Dec 2026",
+          "Deadline: 11 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "Flood early warning and decision support system, Ranjit Sagar Dam (OP00486452)",
+        "publisher": "World Bank",
+        "href": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00486452",
+        "note": "World Bank project P170873 (DRIP-II). Bid ref IN-PUNJAB WRD-578145-GO-RFB; published 2026-12-09, deadline 2027-01-11."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "worldbank:OP00486452",
+      "upstream_dedup_hash": "21e5e90f23cd5216c6639a8003c981eb04b2436a93f88da3e1c4ea5081ef4d8a",
+      "normalized_tender_id": "WORLDBANK-OP00486452",
+      "normalized_dedup_hash": "b08929f6c152f0ed990e71040471d2ce6f68f8bf38ec29ae2d0d698d895eb56e",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  },
+  {
+    "slug": "tender-worldbank-op00485504",
+    "title": "School upgrade: Construction and rehabilitation of 20 senior high schools, Ghana (OP00485504)",
+    "excerpt": "Ghana Construction & Infrastructure tender notice from Ministry of Education, Ghana (ID WORLDBANK-OP00485504, deadline 14 Jan 2027).",
+    "date": "2026-12-06",
+    "dateModified": "2026-12-06",
+    "category": "Tenders",
+    "layout": "editorial",
+    "readTime": "1 min read",
+    "sections": [],
+    "insights": {
+      "topic": "Supplier & Factory",
+      "tier": "B",
+      "format": "field-note",
+      "kind": "tender"
+    },
+    "tender": {
+      "tender_id": "WORLDBANK-OP00485504",
+      "source": "World Bank",
+      "title": "School upgrade: Construction and rehabilitation of 20 senior high schools, Ghana (OP00485504)",
+      "buyer": "Ministry of Education, Ghana",
+      "country": "Ghana",
+      "category": "Construction & Infrastructure",
+      "publish_date": "2026-12-06",
+      "deadline": "2027-01-14",
+      "status": "open",
+      "source_url": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00485504",
+      "dedup_hash": "cbd6fc9c35b92a9eff4992f7d8c1c6ee94e387f9a496ff33c3436979765dcc11"
+    },
+    "coverImage": {
+      "src": "/images/blog/bonded-logistics-warehouse-forklift-staging-desktop.jpg",
+      "mobileSrc": "/images/blog/bonded-logistics-warehouse-forklift-staging-mobile.jpg",
+      "width": 1200,
+      "height": 800,
+      "mobileWidth": 600,
+      "mobileHeight": 400,
+      "alt": "Heavy forklifts staging palletized cargo inside an intermodal warehouse facility",
+      "caption": "Illustrative warehouse freight staging scene for an SR Insight Tender Radar summary (Photo: Lance Cheung, USDA, public domain); not a photograph of a specific buyer, project or procurement site."
+    },
+    "articleBody": [
+      {
+        "type": "paragraph",
+        "text": "Public procurement notice summary sourced from World Bank. Review the original notice directly for binding requirements, eligibility criteria and submission procedures."
+      },
+      {
+        "type": "heading",
+        "text": "Tender snapshot"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Tender ID: WORLDBANK-OP00485504",
+          "Buyer: Ministry of Education, Ghana",
+          "Country: Ghana",
+          "Category: Construction & Infrastructure",
+          "Published: 6 Dec 2026",
+          "Deadline: 14 Jan 2027",
+          "Status: open"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "Status is open as of the latest daily build. Confirm deadline extensions and addenda on the official source portal before preparing a bid."
+      }
+    ],
+    "referencesHeading": "Official notice source",
+    "references": [
+      {
+        "title": "School upgrade: Construction and rehabilitation of 20 senior high schools, Ghana (OP00485504)",
+        "publisher": "World Bank",
+        "href": "https://projects.worldbank.org/en/projects-operations/procurement-detail/OP00485504",
+        "note": "World Bank project P514793 (STARR-J). Invitation for Bids across 10 packages; deadline 2027-01-14 (10:00 GMT)."
+      }
+    ],
+    "audit": {
+      "upstream_tender_id": "worldbank:OP00485504",
+      "upstream_dedup_hash": "1fe467e13a8b8b9a07895f924077cde10ec207c36ecd93b5d0e2ebf61a4ad933",
+      "normalized_tender_id": "WORLDBANK-OP00485504",
+      "normalized_dedup_hash": "cbd6fc9c35b92a9eff4992f7d8c1c6ee94e387f9a496ff33c3436979765dcc11",
+      "dedup_preimage": "tender_id\\nsource_url\\nbuyer\\ndeadline",
+      "normalization_rule": "uppercase_and_replace_colon_with_hyphen",
+      "batch_date": "2026-12-21",
+      "portal_verified_on": "2026-12-21"
+    }
+  }
+]

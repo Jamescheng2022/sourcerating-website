@@ -1,5 +1,7 @@
 import { hdgInspectionPost } from "@/content/blog/hot-dip-galvanized-steel-china-astm-a123-inspection";
 
+import type { TenderMeta } from "@/lib/tenders";
+
 export type BlogPostBlock =
   | { type: "heading"; text: string }
   | { type: "paragraph"; text: string }
@@ -8,11 +10,33 @@ export type BlogPostBlock =
   | { type: "callout"; label: string; text: string; tone?: "neutral" | "warning" | "positive" }
   | { type: "illustration"; src: string; mobileSrc?: string; mobileWidth?: number; mobileHeight?: number; width: number; height: number; alt: string; caption: string };
 
+/** Optional per-article overrides consumed by the incremental Insights migration. */
+export interface BlogPostInsightOverrides {
+  topic?: string;
+  tier?: "A" | "B" | "C";
+  kind?: "guide" | "news" | "tender";
+  archived?: boolean;
+  tender?: TenderMeta;
+  format?: "buyer-guide" | "field-note" | "checklist" | "playbook" | "case-note";
+  author?: string;
+  cta?: {
+    type: "factory-audit" | "inspection" | "risk-screen" | "quote";
+    heading: string;
+    body: string;
+    label: string;
+    href: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+  } | null;
+}
+
 export interface BlogPost {
   slug: string;
   title: string;
   seoTitle?: string;
   layout?: "editorial" | "guide";
+  insights?: BlogPostInsightOverrides;
+  tender?: TenderMeta;
   excerpt: string;
   date: string;
   dateModified?: string;
@@ -2062,15 +2086,17 @@ export const blogPosts: BlogPost[] = [
 {
   "slug": "expired-supplier-quotation-revalidation-checklist",
   "title": "A Supplier Quote Has Expired: What to Recheck Before Issuing the PO",
-  "excerpt": "Revalidate an expired supplier quote by checking its technical basis, price, availability, delivery conditions and the approvals needed before a PO.",
+  "seoTitle": "Expired Supplier Quote Revalidation: Price-Lock & Validity Checklist",
+  "excerpt": "Step-by-step revalidation checklist for expired RFQs—confirm raw material indexation, freight validity, MOQ, and revised lead times in one email.",
   "date": "2026-10-07",
+  "dateModified": "2026-12-21",
   "category": "Buyer guides",
   "readTime": "6 min read",
   "sections": [],
   "articleBody": [
     {
       "type": "paragraph",
-      "text": "Before using an expired supplier quotation, request written reconfirmation of the complete offer: specification, quantity, price, currency, availability, delivery basis and the event that starts lead time. Obtain an identifiable revised quotation or extension, then check whether your internal approvals still cover it."
+      "text": "Before issuing a PO against an expired RFQ, run a single-email revalidation covering raw material indexation, freight and currency validity, MOQ, tooling or stock availability, and the exact event that starts lead time. Collect a revised quotation or written validity extension—never assume yesterday’s unit price locks today’s schedule or delivery basis."
     },
     {
       "type": "paragraph",
@@ -2273,7 +2299,7 @@ export const blogPosts: BlogPost[] = [
     },
     {
       "type": "paragraph",
-      "text": "For help checking an offer before the PO, [contact SourceRating](https://www.sourcerating.com/contact) with the quotation, current requirement, intended order date and any supplier reconfirmation. Include the price, timing or scope points that are still unclear so the review can focus on the purchase you are preparing now."
+      "text": "For help checking an offer before the PO, [contact SourceRating](https://www.sourcerating.com/contact) with the quotation, current requirement, intended order date and any supplier reconfirmation. If you are preparing new RFQs or monitoring active project demand across markets, open [Tenders Radar on SourceRating Insights](/blog) and select the **Tenders** filter (then narrow by country or status) to track current open procurement notices."
     }
   ]
 },
@@ -2507,15 +2533,17 @@ export const blogPosts: BlogPost[] = [
 {
   "slug": "compare-industrial-supplier-quotes-like-for-like",
   "title": "How to Compare Industrial Supplier Quotes Like for Like",
-  "excerpt": "Compare industrial supplier quotes on the same scope. Copy a practical comparison template, flag missing costs, and resolve technical differences before buying.",
+  "seoTitle": "Compare Industrial Supplier Quotes Like-for-Like: Incoterms & MOQ Guide",
+  "excerpt": "Normalize EXW, FOB, CIF, MOQ, tooling, and inspection terms before awarding POs. Includes a buyer-ready quote comparison sheet to spot hidden markups.",
   "date": "2026-10-07",
+  "dateModified": "2026-12-21",
   "category": "Buyer guides",
   "readTime": "7 min read",
   "sections": [],
   "articleBody": [
     {
       "type": "paragraph",
-      "text": "Before ranking supplier quotations, put every offer against the same product, quantity, specification revision and delivery boundary. Keep the supplier’s original figures alongside your comparison figures, and mark missing information “not stated.” A lower total is useful only when you can explain what it covers and what still needs to be bought or approved."
+      "text": "Before awarding a purchase order, normalize every supplier quote on the same product revision, quantity, MOQ, tooling ownership, inspection scope, and Incoterms 2020 delivery boundary (EXW, FOB, or CIF). Keep each supplier’s original figures beside your normalized columns, mark missing items “not stated,” and use the comparison sheet below to expose hidden markups before ranking totals."
     },
     {
       "type": "paragraph",
@@ -2822,7 +2850,7 @@ export const blogPosts: BlogPost[] = [
     },
     {
       "type": "paragraph",
-      "text": "Have quotations that are difficult to compare? [Contact SourceRating](https://www.sourcerating.com/contact) with the product, destination, drawings or specifications, and the differences you need resolved. If you have not selected suppliers yet, send the project requirements to discuss an appropriate procurement-support scope."
+      "text": "Have quotations that are difficult to compare? [Contact SourceRating](https://www.sourcerating.com/contact) with the product, destination, drawings or specifications, and the differences you need resolved. If you are benchmarking live buyer demand or looking for new industrial sourcing opportunities before issuing your next RFQ, open [Tenders Radar on SourceRating Insights](/blog) and select the **Tenders** filter (then narrow by country or status) to browse current open procurement notices."
     }
   ]
 },

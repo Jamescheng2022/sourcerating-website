@@ -26,3 +26,15 @@
 .sr-subscribe-note a { color: #1d5fd6; text-decoration: underline; text-underline-offset: 2px; }
 .sr-subscribe-note [data-tone="done"] { color: #18202a; font-weight: 600; }
 .sr-subscribe-note [data-tone="error"] { color: #b42318; font-weight: 600; }
+.sr-subscribe-buckets { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 520px; margin: 10px auto 0; color: #646e7a; }
+.sr-subscribe-buckets-title { flex-basis: 100%; font-size: 10px; line-height: 1.3; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #646e7a; }
+.sr-subscribe-buckets label { position: relative; min-width: 0; }
+.sr-subscribe-buckets label::after { content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #646e7a; border-bottom: 1.5px solid #646e7a; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.sr-subscribe-buckets select { appearance: none; -webkit-appearance: none; max-width: 190px; min-height: 34px; padding: 0 28px 0 12px; border: 1px solid rgba(24,32,42,.12); border-radius: 99px; background: #fff; color: #18202a; font: inherit; font-size: 12px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.sr-subscribe-buckets select:focus-visible { outline: 2px solid #1d5fd6; outline-offset: 1px; }
+@media (max-width: 460px) {
+  .sr-subscribe-buckets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
+  .sr-subscribe-buckets-title { grid-column: 1 / -1; text-align: center; }
+  .sr-subscribe-buckets label:last-of-type { grid-column: 1 / -1; }
+  .sr-subscribe-buckets select { width: 100%; max-width: none; }
+}

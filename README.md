@@ -78,7 +78,16 @@ src/
 
 Website publishing is governed by the versioned **[SourceRating Publishing Skill](.agents/skills/sourcerating-publish/SKILL.md)**, alongside the [editorial standard](docs/editorial/SOURCERATING_EDITORIAL_STANDARD.md).
 
-This is a GitHub/Vercel release procedure, not a second scheduled task. Current website routes read the `blogPosts` registry in `src/data/blog.ts`; **uploading a Markdown file into `src/content/blog` alone does not publish an article.**
+This is a GitHub/Cloudflare Pages release procedure, not a second scheduled task. Current website routes read the `blogPosts` registry in `src/data/blog.ts`; **uploading a Markdown file into `src/content/blog` alone does not publish an article.**
+
+The Insights library uses the generated metadata blueprint `src/content/blog/insights-phase1.json` and 8 canonical topics. After adding or changing a registered article, run:
+
+```bash
+npm run migrate:insights
+npm run check:insights
+```
+
+New articles default to tier B (indexable); use an article `insights` object or `src/content/blog/insights-overrides.json` to set an explicit topic, A/C tier, format, author or CTA. Tier C stays reachable at its original URL but is `noindex, follow` and excluded from the feed and sitemap.
 
 Run deterministic source and image checks before PR merge:
 
@@ -87,10 +96,10 @@ npm ci
 npm run check:publication
 npm run test:publication
 node scripts/check-editorial-publication.mjs --slug ARTICLE_SLUG
-npm run build
+npm run prod:site:build
 ```
 
-After the reviewed PR is merged and Vercel reports the matching **production** commit READY, verify the actual public page, cover, mobile diagrams, index and sitemap:
+After the reviewed PR is merged, the `source-rating-production-deploy.yml` GitHub Actions workflow builds and deploys `sr-home-prod` from `main` (it uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets). Verify `/build-meta.json` reports the merged commit, then verify the actual public page, cover, mobile diagrams, index and sitemap:
 
 ```bash
 node scripts/check-editorial-publication.mjs --slug ARTICLE_SLUG --live --origin https://www.sourcerating.com
@@ -119,4 +128,4 @@ GitHub Actions runs the source preflight and Next build for publication-related 
 1. Replace placeholder images in `public/images/`
 2. Add new buyer guides in `src/data/blog.ts`
 3. Review all content in `src/data/` files
-4. Review Vercel Web Analytics, Speed Insights, and structured form logs after each launch
+4. Review production analytics and structured form logs after each launch

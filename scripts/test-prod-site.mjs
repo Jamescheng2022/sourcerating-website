@@ -42,16 +42,12 @@ test("production middleware keeps pages.dev noindex and production hosts indexab
   const apex = await middlewareCall(`${APEX}/`);
   assert.equal(apex.headers.get("x-robots-tag"), null);
 
-  for (const path of ["/blog", "/blog?topic=All", "/blog?page=2"]) {
+  for (const path of ["/", "/?topic=All", "/?page=2", "/blog", "/blog?topic=All", "/blog?page=2"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), null, path);
   }
-  for (const path of ["/blog?q=calibrated", "/blog?topic=Markets", "/blog?q=calibrated&topic=Markets"]) {
+  for (const path of ["/?q=calibrated", "/?topic=Markets", "/?topic=Tenders", "/?topic=Tenders&country=Poland&status=open", "/?q=calibrated&topic=Markets", "/blog?q=calibrated", "/blog?topic=Markets", "/blog?topic=Tenders&country=Netherlands&status=open", "/blog?q=calibrated&topic=Markets"]) {
     assert.equal((await middlewareCall(`${PROD}${path}`)).headers.get("x-robots-tag"), "noindex, follow", path);
   }
-
-  const redirect = await middlewareCall(`${PROD}/?q=calibrated`, { redirect: "manual" });
-  assert.equal(redirect.status, 307);
-  assert.equal(redirect.headers.get("location"), `${PROD}/blog?q=calibrated`);
 
   const candidateRobots = await middlewareCall(`${CANDIDATE}/robots.txt`);
   assert.match(await candidateRobots.text(), /^Disallow:\s*\/\s*$/m);
@@ -415,4 +411,43 @@ test("the sr-home-prod package contains all site APIs and production bindings wi
   assert.match(read("../scripts/site/deploy-prod.mjs"), /PROJECT = "sr-home-prod"/);
   assert.match(read("../package.json"), /prod:site:build/);
   assert.match(read("../package.json"), /prod:site:deploy/);
+});
+
+test("official social channels are assembled from identifiers and wired to Organization sameAs and footers", async () => {
+  const { siteConfig } = await import("../src/data/site-config.ts");
+  assert.equal(siteConfig.social.linkedin_company, "sourcerating");
+  assert.equal(siteConfig.social.youtube_handle, "@sourcerating");
+  const expected = [
+    ["linkedin", "LinkedIn", `https://www.linkedin.com/company/${siteConfig.social.linkedin_company}/`],
+    ["youtube", "YouTube", `https://www.youtube.com/${siteConfig.social.youtube_handle}`],
+  ];
+  assert.deepEqual(
+    siteConfig.social.official.map((item) => [item.id, item.label, item.href]),
+    expected,
+  );
+  for (const item of siteConfig.social.official) {
+    assert.equal(new URL(item.href).search, "", `${item.id} URL must not include tracking parameters`);
+  }
+  const configSrc = read("../src/data/site-config.ts");
+  assert.doesNotMatch(configSrc, /https:\/\/www\.linkedin\.com\/company\//);
+  assert.doesNotMatch(configSrc, /https:\/\/www\.youtube\.com\//);
+  assert.match(read("../src/lib/metadata.ts"), /sameAs:\s*siteConfig\.social\.official\.map\(\(item\)\s*=>\s*item\.href\)/);
+  assert.match(read("../src/lib/metadata.ts"), /"@type":\s*"Person"[\s\S]*sameAs:\s*\[siteConfig\.social\.linkedin\]/);
+  for (const file of [
+    "../src/components/insight/InsightFooter.tsx",
+    "../src/components/layout/Footer.tsx",
+    "../src/app/blog/[slug]/page.tsx",
+  ]) {
+    const src = read(file);
+    assert.match(src, /siteConfig\.social\.official\.map/);
+    assert.match(src, /target="_blank"/);
+    assert.match(src, /rel="noopener noreferrer"/);
+    assert.doesNotMatch(src, /https:\/\/www\.linkedin\.com\/company\//);
+    assert.doesNotMatch(src, /https:\/\/www\.youtube\.com\//);
+  }
+  const articlePageSrc = read("../src/app/blog/[slug]/page.tsx");
+  const footerSlotIndex = articlePageSrc.indexOf("{footerSlot ? <InsightCtaSlot {...footerSlot} /> : null}");
+  const followIndex = articlePageSrc.indexOf('className="ins-follow"');
+  const authorIndex = articlePageSrc.indexOf('<aside className="ins-author">');
+  assert.ok(footerSlotIndex > -1 && followIndex > footerSlotIndex && authorIndex > followIndex, "article official channels row must follow footer CTA before author box");
 });

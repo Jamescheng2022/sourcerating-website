@@ -8,12 +8,16 @@ on:
       - '.github/workflows/source-rating-editorial-preflight.yml'
       - 'docs/editorial/**'
       - 'scripts/check-editorial-publication.mjs'
+      - 'scripts/migrate-insights-phase1.mjs'
+      - 'scripts/test-insights-phase1.mjs'
       - 'scripts/cdp-capture-harness.mjs'
       - 'scripts/test-cdp-harness-static.mjs'
       - 'scripts/test-cdp-overflow-browser.mjs'
       - 'scripts/test-newsletter-browser.mjs'
       - 'scripts/test-subscribe.mjs'
       - 'cloudflare/site-preview/**'
+      - 'cloudflare/site-prod/**'
+      - 'scripts/site/**'
       - 'scripts/test-editorial-release.mjs'
       - 'scripts/validate-ci-bundle.mjs'
       - 'src/content/blog/**'
@@ -142,6 +146,10 @@ jobs:
       - name: Deterministic publication preflight for all registered articles
         id: check_pub
         run: npm run check:publication
+
+      - name: Verify Insights migration blueprint
+        id: check_insights
+        run: npm run check:insights
 
       - name: Regression-test stale publication detection
         id: test_pub
@@ -375,6 +383,7 @@ jobs:
               npm_ci: "${{ steps.npm_ci.outcome }}",
               verify_sharp: "${{ steps.verify_sharp.outcome }}",
               check_pub: "${{ steps.check_pub.outcome }}",
+              check_insights: "${{ steps.check_insights.outcome }}",
               test_pub: "${{ steps.test_pub.outcome }}",
               legacy_cover: "${{ steps.legacy_cover.outcome }}",
               offline_harness: "${{ steps.offline_harness.outcome }}",

@@ -16,6 +16,7 @@
     "test:insights": "node --test scripts/test-insights-phase1.mjs",
     "test:subscribe": "node --test scripts/test-subscribe.mjs",
     "test:prod-site": "node --test scripts/test-prod-site.mjs",
+    "test:daily-sync": "node --test scripts/test-daily-sync.mjs",
     "test:studio": "node --test scripts/studio/test-studio.mjs && node --test scripts/studio/test-i18n.mjs && node --test scripts/studio/test-studio-regressions.mjs && node --test scripts/studio/test-r13-fixes.mjs && node --test scripts/studio/test-r14-fixes.mjs && node --test scripts/studio/test-r15-fixes.mjs && node --test scripts/studio/test-r16-positioning.mjs && node --test scripts/studio/test-r17-mobile-bar.mjs && node --test scripts/studio/test-r18-deck-drawer.mjs && node --test scripts/studio/test-v2-experience.mjs && node --test scripts/studio/test-v2-navigation.mjs && node --test scripts/studio/test-r21-v2-complete.mjs && node --test scripts/studio/test-r22-pricing-plans.mjs && node --test scripts/studio/test-r23-pick-and-language.mjs && node --test scripts/studio/test-r24-cart-pricing.mjs && node --test scripts/studio/test-r25-selection-and-flow.mjs && node --test scripts/studio/test-r26-dock-and-languages.mjs && node --test scripts/studio/test-r27-brand-identity.mjs && node --test scripts/studio/test-r28-smart-site-and-slots.mjs && node --test scripts/studio/test-r29-p0-templates-hardening.mjs && node --test scripts/studio/test-worker.mjs && node --test scripts/studio/test-outbox-sqlite.mjs",
     "studio:dry-run": "node scripts/studio/dry-run.mjs",
     "studio:build": "node scripts/studio/build-worker.mjs",
@@ -24,7 +25,10 @@
     "studio:deploy:pages": "node scripts/studio/deploy-pages.mjs",
     "site:build": "node scripts/studio/build-worker.mjs --site",
     "site:deploy": "node scripts/site/deploy-preview.mjs",
+    "prod:site:sync": "node scripts/site/sync-daily-content.mjs",
+    "prod:site:sync:dry": "node scripts/site/sync-daily-content.mjs --dry-run",
     "prod:site:build": "node scripts/site/build-prod.mjs",
+    "prod:site:build:dry": "node scripts/site/build-prod.mjs --dry-run",
     "prod:site:deploy": "node scripts/site/deploy-prod.mjs"
   },
   "dependencies": {

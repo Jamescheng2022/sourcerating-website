@@ -1,17 +1,21 @@
 import { createHash } from "node:crypto";
 import { NewsletterSignup } from "@/components/editorial/NewsletterSignup";
-import { InsightCta } from "@/components/editorial/InsightCta";
+import { InsightCtaSlot } from "@/components/editorial/InsightCtaSlot";
 import { ArticleViews } from "@/components/editorial/ArticleViews";
+import { TenderSummaryCard } from "@/components/editorial/TenderSummaryCard";
 import { ReadingProgress, ShareBar } from "@/components/insight/ArticleTools";
 import { ArticleBody, InlineText } from "@/components/shared/ArticleBody";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Check, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Check, Linkedin, ShieldAlert, Youtube } from "lucide-react";
 import { notFound } from "next/navigation";
 import { blogPosts, getBlogPost } from "@/data/blog";
 import { siteConfig } from "@/data/site-config";
+import { planInsightSlots } from "@/lib/insight-slots";
 import { generatePageMetadata } from "@/lib/metadata";
+import { tenderBucketOptions } from "@/lib/tender-buckets";
+import { tenderStatusLabel } from "@/lib/tenders";
 
 interface PageProps { params: Promise<{ slug: string }>; }
 
@@ -25,14 +29,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path: `/blog/${post.slug}`,
     noIndex: !post.indexable,
     follow: true,
-    // Editorial SVG diagrams are for the article body; social previews need a raster fallback.
-    ogImage: post.coverImage && /\.(?:svg|avif)$/i.test(post.coverImage.src) ? undefined : post.coverImage,
+    // Editorial SVG diagrams are for the article body; tenders omit illustrative stock photos.
+    ogImage: post.kind === "tender" || (post.coverImage && /\.(?:svg|avif)$/i.test(post.coverImage.src)) ? undefined : post.coverImage,
   });
 }
 
 export function generateStaticParams() {
   return blogPosts.map((post) => ({ slug: post.slug }));
 }
+
+const OFFICIAL_SOCIAL_ICONS = {
+  linkedin: Linkedin,
+  youtube: Youtube,
+} as const;
 
 const longDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -43,6 +52,9 @@ export default async function BlogPostPage({ params }: PageProps) {
   // Exact content revision evidence for publishing readback. The digest covers
   // URLs, table headers/cells, captions and every other serialized post field.
   const publicationSha256 = createHash("sha256").update(JSON.stringify(post)).digest("hex");
+  const tenderOptions = post.kind === "tender" && post.tender?.status === "open"
+    ? tenderBucketOptions(blogPosts)
+    : undefined;
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -60,7 +72,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       sameAs: [siteConfig.social.linkedin],
     },
     publisher: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
-    image: post.coverImage ? {
+    image: post.kind !== "tender" && post.coverImage ? {
       "@type": "ImageObject",
       url: new URL(post.coverImage.src, siteConfig.url).href,
       width: post.coverImage.width,
@@ -69,12 +81,16 @@ export default async function BlogPostPage({ params }: PageProps) {
     } : `${siteConfig.url}/brand/og-default.png`,
     ...(post.references ? { citation: post.references.map((reference) => reference.href) } : {}),
   };
+  const tender = post.kind === "tender" ? post.tender : undefined;
+  const referenceIsoDate = new Date().toISOString().slice(0, 10);
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: siteConfig.url },
-      { "@type": "ListItem", position: 2, name: post.topic, item: `${siteConfig.url}/blog` },
+      tender
+        ? { "@type": "ListItem", position: 2, name: "Tenders", item: `${siteConfig.url}/blog?topic=Tenders` }
+        : { "@type": "ListItem", position: 2, name: post.topic, item: `${siteConfig.url}/blog` },
       { "@type": "ListItem", position: 3, name: post.title, item: `${siteConfig.url}/blog/${post.slug}` },
     ],
   };
@@ -93,20 +109,32 @@ export default async function BlogPostPage({ params }: PageProps) {
   const url = `${siteConfig.url}/blog/${post.slug}`;
   const cover = post.coverImage;
   const distinctMobileCover = Boolean(cover.mobileSrc && cover.mobileSrc !== cover.src);
+  const slotPlan = planInsightSlots(post);
+  const inlineSlot = slotPlan.slots.find((slot) => slot.placement === "inline");
+  const asideSlot = slotPlan.slots.find((slot) => slot.placement === "aside");
+  const footerSlot = slotPlan.slots.find((slot) => slot.placement === "footer");
 
   return (
     <div className="ins-page">
       <ReadingProgress target="insight-article" />
-      <article id="insight-article" data-publication-sha256={publicationSha256} data-insight-tier={post.tier} className="ins-article">
+      <article id="insight-article" data-publication-sha256={publicationSha256} data-insight-tier={post.tier} data-insight-kind={post.kind} className="ins-article">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
         {faqSchema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} /> : null}
         <div className="ins-col">
-          <Link href="/blog" className="ins-back">
+          <Link href={tender ? "/blog?topic=Tenders" : "/blog"} className="ins-back">
             <ArrowLeft className="h-4 w-4" />
-            All articles
+            {tender ? "All tenders" : "All articles"}
           </Link>
-          <p className="ins-kicker">{post.category}</p>
+          {tender ? (
+            <p className="ins-kicker ins-tender-kicker" data-tender-status={tender.status}>
+              <span className="ins-tender-kicker-type">Tender · {tenderStatusLabel(tender.status)}</span>
+              <span aria-hidden="true"> · </span>
+              <span>{tender.category}</span>
+            </p>
+          ) : (
+            <p className="ins-kicker">{post.category}</p>
+          )}
           <h1>{post.title}</h1>
           <p className="ins-deck">{post.excerpt}</p>
           <div className="ins-byline">
@@ -118,13 +146,17 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
           <ShareBar title={post.title} url={url} />
 
-          <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
+          {!tender ? (
+            <figure className={cover.width >= 800 ? "ins-hero ins-wide" : "ins-hero"}>
               {distinctMobileCover ? (
                 <Image src={cover.mobileSrc} alt={cover.alt} width={cover.mobileWidth} height={cover.mobileHeight} sizes="(max-width: 1023px) 100vw, 0px" loading="eager" fetchPriority="high" className="h-auto w-full lg:hidden" />
               ) : null}
               <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 1028px) 100vw, 980px" priority fetchPriority="high" className={distinctMobileCover ? "hidden h-auto w-full lg:block" : "ins-crop h-auto w-full"} />
               <figcaption>{cover.caption.includes("](") ? <InlineText text={cover.caption} /> : cover.caption}</figcaption>
             </figure>
+          ) : (
+            <TenderSummaryCard tender={tender} canonicalUrl={url} initialIsoDate={referenceIsoDate} />
+          )}
 
           {post.directAnswer ? (
             <section className="ins-block">
@@ -186,7 +218,15 @@ export default async function BlogPostPage({ params }: PageProps) {
             </section>
           ) : null}
 
-          {post.articleBody ? <ArticleBody blocks={post.articleBody} /> : null}
+          {post.articleBody ? (
+            <ArticleBody
+              blocks={post.articleBody}
+              inlineAfterIndex={slotPlan.inlineAfterBlock}
+              inlineSlot={inlineSlot ? <InsightCtaSlot {...inlineSlot} /> : null}
+            />
+          ) : null}
+
+          {asideSlot ? <InsightCtaSlot {...asideSlot} /> : null}
 
           {post.checklist ? (
             <section className="ins-part">
@@ -270,7 +310,27 @@ export default async function BlogPostPage({ params }: PageProps) {
             </section>
           ) : null}
 
-          <InsightCta cta={post.cta} />
+          {footerSlot ? <InsightCtaSlot {...footerSlot} /> : null}
+
+          <nav className="ins-follow" aria-label="Official channels">
+            <span className="ins-follow-label">Follow</span>
+            <div className="ins-follow-links">
+              {siteConfig.social.official.map((item) => {
+                const Icon = OFFICIAL_SOCIAL_ICONS[item.id];
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
 
           <aside className="ins-author">
             <p className="ins-kicker">About the author</p>
@@ -287,7 +347,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
       </article>
       <div className="ins-col">
-        <NewsletterSignup />
+        <div id="newsletter" className="ins-newsletter"><NewsletterSignup tenderOptions={tenderOptions} /></div>
       </div>
     </div>
   );

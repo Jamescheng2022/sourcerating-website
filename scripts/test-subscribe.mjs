@@ -12,7 +12,13 @@ import { onRequest as subscribe } from "../cloudflare/site-preview/functions/api
 import { onRequest as unsubscribe } from "../cloudflare/site-preview/functions/api/unsubscribe.ts";
 import { CLIENT_LIMIT_PER_HOUR, GLOBAL_LIMIT_PER_HOUR, MAX_BODY_BYTES, normalizeEmail, normalizeSourcePath, readBounded } from "../cloudflare/site-preview/functions/api/_subscribers.ts";
 import { sendSubscriptionMail } from "../cloudflare/mail-relay/messages.ts";
+import { runWeeklyDigest, weeklyMessage, digestQuotaState } from "../cloudflare/mail-relay/weekly.ts";
 import { proxySubscription } from "../src/lib/subscribe-proxy.ts";
+import {
+  normalizeTenderBucketPreferences,
+  tenderDigestSourcePath,
+  tenderMatchesBucket,
+} from "../src/lib/tender-buckets.ts";
 
 const require = createRequire(import.meta.url);
 const ORIGIN = "https://sr-home-test.pages.dev";
@@ -21,6 +27,7 @@ const migration = readFileSync(new URL("../cloudflare/site-preview/migrations/00
 function database() {
   const db = new SqliteD1({ seed: false });
   db.raw.exec(migration);
+  db.raw.exec(readFileSync(new URL("../cloudflare/site-preview/migrations/0002_tender_digest_queue.sql", import.meta.url), "utf8"));
   return db;
 }
 
@@ -38,6 +45,43 @@ async function post(env, body, { headers = {}, ip = "203.0.113.7", method = "POS
 }
 const rows = (db) => db.query("SELECT * FROM subscribers").map((r) => ({ ...r }));
 
+test("weekly digest merges buckets and fails closed without account quota", async () => {
+  const db = database();
+  const sent = [];
+  const env = { SUBSCRIBERS_DB: db, MAIL_FROM: "test@example.org", EMAIL: { send: async (mail) => sent.push(mail) } };
+  const now = new Date("2026-12-20T02:00:00Z");
+  const sample = JSON.parse(readFileSync("src/content/blog/insights-phase1.json", "utf8")).articles.find(a => a.tender?.status === "open");
+  const path = "/tenders/radar/weekly/Netherlands/Port%20equipment/90d";
+  assert.match(weeklyMessage(path, [sample], now, true).subject, /^\[TEST\]/);
+  assert.equal(weeklyMessage(path, [sample], now), null);
+  assert.equal(weeklyMessage("/tenders/radar/weekly/%XX/all/all", [sample], now, true), null);
+  const notices = [{ slug: "fixture", tender: { ...sample.tender, source: "fixture", title: "Crane procurement" } }];
+  const prefs = { country: "Netherlands", category: "Port equipment", deadline: "90d" };
+  let ipIndex = 1;
+  for (const [id, overrides] of Object.entries({ match: {}, match2: {}, country: { country: "Poland" }, category: { category: "Structural steel" }, deadline: { deadline: "30d" }, removed: {} })) {
+    const response = await post(env, { email: id + "@example.org", tender_bucket: { ...prefs, ...overrides } }, { ip: `203.0.113.${ipIndex++}` });
+    assert.equal(response.status, 200);
+  }
+  db.raw.exec("UPDATE subscribers SET status='unsubscribed' WHERE email='removed@example.org'");
+  await runWeeklyDigest(env, notices, now);
+  assert.equal(sent.length, 0);
+  env.DIGEST_ENABLED = "on";
+  const results = await Promise.allSettled([runWeeklyDigest(env, notices, now), runWeeklyDigest(env, notices, now)]);
+  assert.ok(results.every(r => r.status === "rejected" && /quota unavailable/.test(r.reason.message)));
+  assert.equal(sent.length, 0);
+  assert.equal(db.query("SELECT * FROM tender_digest_buckets").length, 1);
+  await assert.rejects(runWeeklyDigest(env, notices, new Date("2026-12-21T02:00:00Z")), /quota unavailable/);
+  assert.equal(db.query("SELECT * FROM tender_digest_buckets").length, 2);
+});
+
+test("quota boundaries fail closed", () => {
+  assert.equal(digestQuotaState(79, 100), "ok");
+  assert.equal(digestQuotaState(80, 100), "warn");
+  assert.equal(digestQuotaState(89, 100), "warn");
+  assert.equal(digestQuotaState(90, 100), "stop");
+  assert.equal(digestQuotaState(NaN, 100), "stop");
+});
+
 test("a new address is stored with source, time, token and status", async () => {
   const db = database();
   const res = await post({ SUBSCRIBERS_DB: db }, { email: "  Reader@Example.COM ", path: "/blog/some-article" });
@@ -48,6 +92,66 @@ test("a new address is stored with source, time, token and status", async () => 
   assert.equal(row.status, "active");
   assert.match(row.unsubscribe_token, /^[0-9a-f]{48}$/);
   assert.ok(!Number.isNaN(Date.parse(row.created_at)));
+});
+
+test("tender digest preferences are validated and persisted without a schema change", async () => {
+  const db = database();
+  const selected = await post({ SUBSCRIBERS_DB: db }, {
+    email: "radar@example.com",
+    path: "/",
+    tender_bucket: {
+      country: "Netherlands",
+      category: "Port equipment",
+      deadline: "90d",
+      frequency: "weekly",
+    },
+  });
+  assert.equal(selected.status, 200);
+  assert.equal(
+    rows(db).find((row) => row.email === "radar@example.com").source_path,
+    "/tenders/radar/weekly/Netherlands/Port%20equipment/90d",
+  );
+
+  const defaults = await post({ SUBSCRIBERS_DB: db }, {
+    email: "default@example.com",
+    path: "/blog",
+    tender_bucket: {},
+  });
+  assert.equal(defaults.status, 200);
+  assert.equal(
+    rows(db).find((row) => row.email === "default@example.com").source_path,
+    "/tenders/radar/weekly/all/all/all",
+  );
+
+  const invalid = await post({ SUBSCRIBERS_DB: db }, {
+    email: "invalid@example.com",
+    tender_bucket: { country: "../evil", deadline: "30d", frequency: "weekly" },
+  });
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.error, /tender digest preferences/i);
+  assert.equal(rows(db).length, 2);
+});
+
+test("tender digest defaults to all/weekly and never includes closed or archived notices", () => {
+  const defaults = normalizeTenderBucketPreferences({});
+  assert.deepEqual(defaults, { country: "", category: "", deadline: "all", frequency: "weekly" });
+  const selected = normalizeTenderBucketPreferences({
+    country: "Netherlands",
+    category: "Port equipment",
+    deadline: "90d",
+    frequency: "weekly",
+  });
+  assert.equal(tenderDigestSourcePath(selected), "/tenders/radar/weekly/Netherlands/Port%20equipment/90d");
+  assert.equal(normalizeTenderBucketPreferences({ deadline: "7d" }), null);
+  assert.equal(normalizeTenderBucketPreferences({ frequency: "daily" }), null);
+
+  const now = new Date("2026-12-20T00:00:00Z");
+  const open = { country: "Netherlands", category: "Port equipment", deadline: "2027-02-28", status: "open" };
+  assert.equal(tenderMatchesBucket(open, defaults, now), true);
+  assert.equal(tenderMatchesBucket(open, { ...defaults, deadline: "90d" }, now), true);
+  assert.equal(tenderMatchesBucket(open, { ...defaults, deadline: "60d" }, now), false);
+  assert.equal(tenderMatchesBucket({ ...open, status: "closed" }, defaults, now), false);
+  assert.equal(tenderMatchesBucket({ ...open, status: "archived" }, defaults, now), false);
 });
 
 test("the same address again is reported as already subscribed, once stored", async () => {
@@ -303,12 +407,31 @@ test("the relay sends only its own two messages, from its own settings", async (
 test("the form is built only where /api/subscribe exists", () => {
   const source = readFileSync(new URL("../src/components/editorial/NewsletterSignup.tsx", import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-  const render = (env) => {
+  const moduleRequire = (id) => id === "@/lib/tender-buckets"
+    ? { normalizeTenderBucketPreferences, TENDER_DEADLINE_WINDOWS: ["all", "30d", "60d", "90d"] }
+    : require(id);
+  const render = (env, props = {}) => {
     const loaded = { exports: {} };
-    new Function("require", "module", "exports", "process", code)(require, loaded, loaded.exports, { env });
-    return renderToStaticMarkup(createElement(loaded.exports.NewsletterSignup));
+    new Function("require", "module", "exports", "process", code)(moduleRequire, loaded, loaded.exports, { env });
+    return renderToStaticMarkup(createElement(loaded.exports.NewsletterSignup, props));
   };
   assert.equal(render({}), "");
   assert.match(render({ NEXT_PUBLIC_STATIC_PREVIEW: "1" }), /sr-subscribe/);
   assert.match(render({ NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1" }), /sr-subscribe/);
+  assert.doesNotMatch(render({ NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1" }), /data-tender-bucket-preferences/);
+
+  const tender = render({ NEXT_PUBLIC_SUBSCRIBE_ENABLED: "1" }, {
+    tenderOptions: {
+      countries: ["Germany", "Netherlands"],
+      categories: ["Port equipment"],
+    },
+  });
+  assert.match(tender, /data-tender-bucket-preferences/);
+  assert.match(tender, /Tender digest · Weekly · Open only/);
+  assert.match(tender, /name="tender_country"/);
+  assert.match(tender, /name="tender_category"/);
+  assert.match(tender, /name="tender_deadline"/);
+  assert.match(tender, /All countries/);
+  assert.match(tender, /All categories/);
+  assert.match(tender, /All deadlines/);
 });

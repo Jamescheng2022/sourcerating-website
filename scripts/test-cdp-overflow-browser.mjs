@@ -7,12 +7,19 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildGeometryScript, resolveChromePath } from './cdp-capture-harness.mjs';
 
-const css = fs.readFileSync('src/app/globals.css', 'utf8');
+const css = fs.readFileSync('src/app/globals.css', 'utf8') + fs.readFileSync('src/components/insight/insight.css', 'utf8');
 const topicsSource = fs.readFileSync('src/lib/topics.ts', 'utf8');
 const topics = JSON.parse(topicsSource.match(/export const topics = (\[.*?\]);/s)[1]);
+const tenderTopic = topicsSource.match(/export const TENDERS_TOPIC = "([^"]+)"/)[1];
+topics.splice(1, 0, tenderTopic);
 const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-const nav = `<header><nav aria-label="Article topics" class="editorial-topics">${topics.map((t, i) => `<a href="#topic-${i}">${escapeHtml(t)}</a>`).join('')}</nav></header>`;
+// Match InsightToolbar's current scroll container rather than the retired editorial-topics class.
+const nav = `<div class="ins-filter"><div class="ins-filter-in"><nav aria-label="Article filters" class="ins-chips">${topics.map((t, i) => `<a href="#topic-${i}">${escapeHtml(t)}</a>`).join('')}</nav></div></div>`;
+const toolbarWithSearch = `<div class="ins-filter"><div class="ins-filter-in"><nav aria-label="Article filters" class="ins-chips">${topics.map((t, i) => `<a href="#topic-${i}">${escapeHtml(t)}</a>`).join('')}</nav><form role="search" class="ins-search"><button type="submit" aria-label="Search articles">S</button><input type="search" placeholder="Search"></form></div></div>`;
+const tenderRadar = `<div class="ins-lib" style="min-height:0;padding-bottom:0"><section class="ins-wrap"><section class="ins-tender-radar" data-tender-radar><div class="ins-tender-filters"><div class="ins-tender-group" data-tender-group="country"><span class="ins-tender-label">Country</span><nav class="ins-tender-options">${['All','Germany','Netherlands','Poland'].map((c) => `<a href="#c-${c}">${c}</a>`).join('')}</nav></div><div class="ins-tender-group ins-tender-status-group" data-tender-group="status"><span class="ins-tender-label">Status</span><nav class="ins-tender-options">${['All','Open','Closed','Archived'].map((s) => `<a href="#s-${s}">${s}</a>`).join('')}</nav></div></div></section></section></div>`;
+const tenderSummary = `<div class="ins-page"><article class="ins-article"><div class="ins-col"><section class="ins-tender-summary" data-tender-summary data-tender-status="open"><div class="ins-tender-summary-head"><div class="ins-tender-summary-lead"><span class="ins-tender-icon ins-tender-icon-detail" data-tender-icon="port-logistics" data-tender-tone="port" data-tender-status="open" aria-hidden="true"><svg class="ins-tender-svg" viewBox="0 0 24 24"></svg></span><div class="ins-tender-summary-titles"><div class="ins-tender-summary-meta-row"><span class="ins-tender-source-chip" data-tender-source="ted-eu">TED-EU</span><span class="ins-kicker">Port &amp; logistics equipment</span></div><div class="ins-tender-summary-badges"><span class="ins-tender-badge" data-tender-status="open">Open</span><span class="ins-tender-countdown" data-tender-status="open">69 days left</span></div></div></div><a class="ins-tender-ext-link" href="https://ted.europa.eu/en/notice/-/detail/880491-2026" target="_blank" rel="noopener noreferrer">Official notice <span aria-hidden="true">↗</span></a></div><dl class="ins-tender-summary-grid"><div><dt>Tender ID</dt><dd class="ins-tender-mono">SR-TND-2026-001</dd></div><div><dt>Status</dt><dd>Open</dd></div><div><dt>Country</dt><dd>Netherlands</dd></div><div><dt>Category</dt><dd>Port equipment</dd></div><div><dt>Published</dt><dd>Nov 20, 2026</dd></div><div><dt>Deadline</dt><dd>Feb 28, 2027</dd></div><div class="ins-tender-summary-wide"><dt>Buyer</dt><dd>Sample North Sea Port Authority</dd></div><div class="ins-tender-summary-wide"><dt>Source</dt><dd>SR Insight local static sample</dd></div></dl></section></div></article></div>`;
 const fixture = `<style>*{box-sizing:border-box}body{margin:0}${css}</style>${nav}`;
+const radarFixture = `<style>*{box-sizing:border-box}body{margin:0}${css}</style>${toolbarWithSearch}${tenderRadar}${tenderSummary}`;
 const script = `
   const results = [];
   const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -80,6 +87,64 @@ const script = `
       for (let i = 0; i < 20; i++) add('flex:0 0 80px;height:20px', scroll);
       bounded(); scroll.scrollLeft = scroll.scrollWidth; bounded();
       results.push({width, probe:'bordered scroll container at both ends', passed:true});
+      frame.remove();
+    }
+    const overlaps = (a, b) => a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+    for (const width of [390, 768, 1280]) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'border:0;width:' + width + 'px;height:2000px';
+      const loaded = new Promise(resolve => frame.onload = resolve);
+      frame.srcdoc = ${JSON.stringify(radarFixture)};
+      document.body.append(frame);
+      await loaded;
+      const w = frame.contentWindow, d = w.document;
+      const m = w.eval(${JSON.stringify(buildGeometryScript())});
+      check(m.clientWidth === width && m.scrollWidth === width && m.overflowingElementsCount === 0, 'radar/toolbar/summary overflow at ' + width + ': ' + JSON.stringify(m));
+
+      const chips = d.querySelector('.ins-chips');
+      const search = d.querySelector('.ins-search');
+      const chipLinks = [...chips.querySelectorAll('a')];
+      const chipsRect = chips.getBoundingClientRect();
+      const searchRect = search.getBoundingClientRect();
+      if (width >= 700) {
+        check(chips.scrollWidth <= chips.clientWidth + 1, 'chips must wrap without silent clipping at ' + width);
+        for (const link of chipLinks) {
+          const r = link.getBoundingClientRect();
+          check(r.left >= chipsRect.left - 1 && r.right <= chipsRect.right + 1 && r.right <= width + 1, 'chip clipped at ' + width + ': ' + link.textContent);
+          check(!overlaps(r, searchRect), 'chip overlaps search at ' + width + ': ' + link.textContent);
+        }
+      } else {
+        for (const link of chipLinks) {
+          link.scrollIntoView({behavior:'instant', block:'nearest', inline:'nearest'});
+          const r = link.getBoundingClientRect();
+          check(r.left >= -1 && r.right <= width + 1, 'mobile chip scroll-reachable at ' + width + ': ' + link.textContent);
+        }
+      }
+
+      const radar = d.querySelector('.ins-tender-radar');
+      const radarRect = radar.getBoundingClientRect();
+      const countryOptions = [...d.querySelectorAll('[data-tender-group="country"] .ins-tender-options a')];
+      const statusOptions = [...d.querySelectorAll('[data-tender-group="status"] .ins-tender-options a')];
+      const statusLabelRect = d.querySelector('[data-tender-group="status"] .ins-tender-label').getBoundingClientRect();
+      for (const optNav of d.querySelectorAll('.ins-tender-options')) {
+        check(optNav.scrollWidth <= optNav.clientWidth + 1, 'tender filter options must not clip silently at ' + width);
+      }
+      for (const pill of [...countryOptions, ...statusOptions]) {
+        const r = pill.getBoundingClientRect();
+        check(r.left >= radarRect.left - 1 && r.right <= radarRect.right + 1 && r.right <= width + 1, 'tender filter pill clipped at ' + width + ': ' + pill.textContent);
+      }
+      for (const cPill of countryOptions) {
+        const cr = cPill.getBoundingClientRect();
+        check(!overlaps(cr, statusLabelRect), 'country pill overlaps status label at ' + width + ': ' + cPill.textContent);
+        for (const sPill of statusOptions) {
+          check(!overlaps(cr, sPill.getBoundingClientRect()), 'country pill overlaps status pill at ' + width + ': ' + cPill.textContent);
+        }
+      }
+
+      const summary = d.querySelector('[data-tender-summary]');
+      const summaryRect = summary.getBoundingClientRect();
+      check(summaryRect.left >= 0 && summaryRect.right <= width + 1, 'tender summary overflows viewport at ' + width);
+      results.push({width, probe:'toolbar + search + tender radar + summary card unclipped', passed:true});
       frame.remove();
     }
     document.querySelector('#result').textContent = btoa(JSON.stringify({status:'PASS',results}));

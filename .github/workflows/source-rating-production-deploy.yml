@@ -1,0 +1,78 @@
+name: SourceRating production deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'functions/**'
+      - 'cloudflare/site-prod/**'
+      - 'cloudflare/site-preview/**'
+      - 'cloudflare/mail-relay/**'
+      - 'scripts/site/**'
+      - 'scripts/check-editorial-publication.mjs'
+      - 'scripts/verify-blog-cover.mjs'
+      - 'scripts/migrate-insights-phase1.mjs'
+      - 'scripts/test-insights-phase1.mjs'
+      - 'next.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '.github/workflows/source-rating-production-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sr-home-prod-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Verify and deploy sr-home-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify Insights blueprint
+        run: npm run check:insights
+
+      - name: Verify editorial publication gates
+        run: npm run check:publication
+
+      - name: Run publication and Insights tests
+        run: npm run test:publication
+
+      - name: Build production static site
+        run: npm run prod:site:build
+
+      - name: Deploy to Cloudflare Pages sr-home-prod
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_ACCOUNT_ID"
+            exit 1
+          fi
+          npm run prod:site:deploy

@@ -13,3 +13,8 @@ allowed_sender_addresses = ["contact@newmeda.net"]
 [vars]
 MAIL_FROM = "contact@newmeda.net"
 SITE_ORIGIN = "https://www.sourcerating.com"
+DIGEST_ENABLED = "off"
+
+# Monday 09:00 Bangkok. Enable only after binding SUBSCRIBERS_DB and approving delivery.
+[triggers]
+crons = ["0 2 * * 1"]

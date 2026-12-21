@@ -87,8 +87,8 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
   const [typed, setTyped] = useState<string | null>(null);
   const company = typed ?? stored;
   const name = company.trim();
-  // SR Studio's home is "/" for English; other languages keep their own address.
-  const home = STUDIO_HAS_SITE && locale === "en" ? "/" : v2Path(locale);
+  // "/" is SR Insight; every SR Studio locale has its own v2 address.
+  const home = v2Path(locale);
 
   function updateCompany(value: string) {
     const clean = cleanCompanyInput(value);
@@ -221,10 +221,10 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           </Link>
           {STUDIO_HAS_SITE && (
             <nav aria-label={`${INSIGHT.channel} · ${STUDIO}`} className="v2-switch">
+              {/* The Studio channel is the masthead; this links to the other surface without repeating it. */}
               {/* Full page loads, so Studio's document styles never carry over to SR Insight. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a href="/blog">{INSIGHT.channel}</a>
-              <a href={home} aria-current="page">{STUDIO}</a>
+              <a href="/">{INSIGHT.channel}</a>
             </nav>
           )}
           <div className="v2-top-actions">
@@ -324,7 +324,7 @@ export function V2Experience({ locale, cards, copy, ext, cart: cartCopy, video, 
           {STUDIO_HAS_SITE && (
             <li className="v2-bar-insight">
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a href="/blog">
+              <a href="/">
                 <Newspaper size={21} aria-hidden="true" />
                 <span>{INSIGHT.short}</span>
               </a>

@@ -35,10 +35,10 @@ html.v2-on{background:#f6f4ef}
 .v2-top{position:sticky;top:0;z-index:30;background:rgba(246,244,239,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-block-end:1px solid var(--v2-hair)}
 .v2-top-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px;min-height:56px}
 .v2-logo{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-height:44px;min-width:128px}
-/* The SR Insight | SR Studio switch: same place and look as .ins-switch on /blog. */
-.v2-switch{display:none;gap:4px;padding:3px;margin-inline:12px auto;border-radius:99px;background:rgba(24,32,42,.05)}
-.v2-switch a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:600;color:#646e7a;white-space:nowrap;text-decoration:none}
-.v2-switch a[aria-current="page"]{background:#fff;color:#18202a;box-shadow:0 1px 3px rgba(24,32,42,.1)}
+/* The other channel link: the current Studio channel lives in the masthead. */
+.v2-switch{display:none;margin-inline:12px auto}
+.v2-switch a{display:inline-flex;align-items:center;min-height:38px;padding:0 15px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--v2-hair);font-size:14px;font-weight:600;color:#18202a;white-space:nowrap;text-decoration:none}
+.v2-switch a:hover{color:var(--v2-blue);box-shadow:inset 0 0 0 1px var(--v2-line)}
 @media(min-width:700px){
   .v2-switch{display:flex}
   .v2-bar li.v2-bar-insight{display:none}

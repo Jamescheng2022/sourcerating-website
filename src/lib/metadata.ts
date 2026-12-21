@@ -24,7 +24,7 @@ export function generatePageMetadata({
   const url = `${siteConfig.url}${path}`;
   // Preview/staging exports of Studio routes must not claim a production
   // canonical (that URL does not exist yet). Other pages are unaffected.
-  // "/" is SR Studio, so it is one of them.
+  // The home page and Studio routes are preview-isolated, so they omit it too.
   const previewStudioRoute = STUDIO_PREVIEW_BUILD && (path === "/" || path === "/studio" || path.startsWith("/studio/"));
   const fullTitle = `${title} | ${siteConfig.name}`;
   const image = typeof ogImage === "string"
@@ -73,6 +73,7 @@ export function generateOrganizationSchema() {
         url: siteConfig.url,
         logo: `${siteConfig.url}/brand/source-rating-logo.svg`,
         description: siteConfig.description,
+        sameAs: siteConfig.social.official.map((item) => item.href),
         founder: { "@id": personId },
         contactPoint: {
           "@type": "ContactPoint",

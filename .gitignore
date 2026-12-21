@@ -10,5 +10,6 @@ data/studio-jobs/
 cloudflare/staging/out/
 cloudflare/site-preview/out/
 cloudflare/site-prod/out/
+cloudflare/site-prod/receipts/
 cloudflare/staging/.wrangler/
 **/.wrangler/

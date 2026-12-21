@@ -8,8 +8,13 @@ import {
   withinRateLimit,
   type SubscribeEnv,
 } from "./_subscribers.ts";
+import {
+  normalizeTenderBucketPreferences,
+  tenderDigestSourcePath,
+} from "../../../../src/lib/tender-buckets.ts";
 
-// POST /api/subscribe  {"email": "...", "path": "/blog", "company_fax": ""}
+// POST /api/subscribe  {"email": "...", "path": "/blog", "company_fax": "",
+//                       "tender_bucket"?: {"country","category","deadline","frequency"}}
 // -> {ok: true, status: "subscribed" | "already", notification: "queued" | "off"}
 // -> {ok: false, error: "<sentence the form shows>"}
 
@@ -86,7 +91,14 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
 
   const email = normalizeEmail(body.email);
   if (!email) return refuse(400, "Please enter a valid email address.");
-  const sourcePath = normalizeSourcePath(body.path);
+  let sourcePath = normalizeSourcePath(body.path);
+  if (body.tender_bucket !== undefined) {
+    const tenderBucket = normalizeTenderBucketPreferences(body.tender_bucket);
+    if (!tenderBucket) return refuse(400, "Please check the tender digest preferences.");
+    const digestPath = tenderDigestSourcePath(tenderBucket);
+    if (digestPath.length > 200) return refuse(400, "Please check the tender digest preferences.");
+    sourcePath = digestPath;
+  }
 
   const db = env.SUBSCRIBERS_DB;
   if (!db) return refuse(503, UNAVAILABLE);

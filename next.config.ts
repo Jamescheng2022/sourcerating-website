@@ -19,13 +19,6 @@ const base: NextConfig = staticExport
       // This build has no durable Studio backend, so enquiries go by email
       // instead of a form that could only fail.
       env: { NEXT_PUBLIC_STUDIO_MANUAL_INTAKE: process.env.NEXT_PUBLIC_STUDIO_MANUAL_INTAKE ?? "1" },
-      // The article feed used to live on "/": keep its search and topic links.
-      redirects: async () => ["q", "topic"].map((key) => ({
-        source: "/",
-        has: [{ type: "query" as const, key }],
-        destination: "/blog",
-        permanent: false,
-      })),
       headers: async () => [
         {
           source: "/(.*)",
