@@ -118,6 +118,26 @@
 .ins-tender-meta .ins-tender-status{font-weight:700;color:var(--ins-fg)}
 .ins-tender-meta[data-tender-status="open"] .ins-tender-status{color:var(--ins-blue)}
 .ins-tender-meta[data-tender-status="closed"] .ins-tender-status,.ins-tender-meta[data-tender-status="archived"] .ins-tender-status{color:var(--ins-mute)}
+/* ---- Compact structured Tender Radar list ---- */
+.ins-tender-list{display:flex;flex-direction:column;gap:10px;margin:0 0 24px;min-width:0}
+.ins-tender-list>.editorial-card{display:grid;grid-template-columns:108px minmax(0,1fr) auto;align-items:center;gap:14px 18px;padding:12px 16px;border-radius:16px;border:1px solid var(--ins-hair);background:var(--ins-card);box-shadow:0 1px 2px rgba(24,32,42,.04);overflow:hidden;transition:border-color .2s var(--ins-ease),box-shadow .2s var(--ins-ease)}
+.ins-tender-list>.editorial-card:hover{border-color:var(--ins-line);box-shadow:0 6px 18px rgba(24,32,42,.06)}
+.ins-tender-list>.editorial-card[data-tender-status="closed"],.ins-tender-list>.editorial-card[data-tender-status="archived"]{background:rgba(255,255,255,.72)}
+.ins-tender-list .ins-tender-thumb{width:108px;aspect-ratio:4/3;border-radius:10px;flex:none}
+.ins-tender-list .ins-text{gap:5px;padding:0;min-width:0}
+.ins-tender-list .ins-tender-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:11px;line-height:1.35}
+.ins-tender-source-chip{display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;font-size:10px;line-height:1.4;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--ins-fill);color:var(--ins-fg)}
+.ins-tender-source-chip[data-tender-source="ted-eu"]{background:rgba(29,95,214,.1);color:#174eb5}
+.ins-tender-source-chip[data-tender-source="ungm"]{background:rgba(20,83,45,.09);color:#14532d}
+.ins-tender-source-chip[data-tender-source="world-bank"]{background:rgba(124,74,3,.1);color:#7c4a03}
+.ins-tender-list>.editorial-card h2{font-size:16px;line-height:1.32;font-weight:700;letter-spacing:-.012em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ins-tender-list .ins-tender-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.45}
+.ins-tender-list .ins-tender-country{font-weight:600;color:var(--ins-fg)}
+.ins-tender-actions{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px;min-width:152px}
+.ins-tender-row-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.ins-tender-ext-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:0 12px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--ins-line);font-size:12px;font-weight:700;color:var(--ins-blue);white-space:nowrap;text-decoration:none}
+.ins-tender-ext-link:hover{background:rgba(29,95,214,.06);box-shadow:inset 0 0 0 1px rgba(29,95,214,.38)}
+.ins-tender-ext-local{font-size:11px;font-weight:600;color:var(--ins-mute);white-space:nowrap}
 .editorial-card[data-lead]{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,9fr);margin-bottom:20px}
 .editorial-card[data-lead] .ins-shot{aspect-ratio:16/10;height:100%}
 .editorial-card[data-lead] .ins-text{justify-content:center;gap:14px;padding:32px 36px}
@@ -359,4 +379,16 @@
 @media (max-width:460px){
   .ins-tender-summary{padding:16px}
   .ins-tender-mono{font-size:13px}
+}
+@media (max-width:859px){
+  .ins-tender-list>.editorial-card{grid-template-columns:88px minmax(0,1fr);align-items:start;gap:10px 14px;padding:12px 14px}
+  .ins-tender-list .ins-tender-thumb{width:88px}
+  .ins-tender-actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;min-width:0;padding-top:8px;border-top:1px solid var(--ins-hair)}
+  .ins-tender-row-badges{justify-content:flex-start}
+}
+@media (max-width:599px){
+  .ins-tender-list>.editorial-card{grid-template-columns:68px minmax(0,1fr);gap:10px 12px;padding:11px 12px}
+  .ins-tender-list .ins-tender-thumb{width:68px;border-radius:8px}
+  .ins-tender-list>.editorial-card h2{font-size:15px}
+  .ins-tender-ext-link{min-height:36px;padding:0 11px}
 }

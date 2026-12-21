@@ -91,6 +91,45 @@ export function tenderStatusLabel(status: TenderStatus): string {
   return `${status[0].toUpperCase()}${status.slice(1)}`;
 }
 
+export function tenderSourceShortLabel(tender: Pick<TenderMeta, "source" | "tender_id">): string {
+  const source = tender.source.trim();
+  const id = tender.tender_id.trim().toUpperCase();
+  if (id.startsWith("TED-") || /\bTED\b|TED EUROPA/i.test(source)) return "TED-EU";
+  if (id.startsWith("UNGM-") || /\bUNGM\b/i.test(source)) return "UNGM";
+  if (id.startsWith("WORLDBANK-") || /WORLD BANK/i.test(source)) return "World Bank";
+  if (/local static sample/i.test(source)) return "Local sample";
+  return source;
+}
+
+export function tenderSourceKey(tender: Pick<TenderMeta, "source" | "tender_id">): string {
+  const label = tenderSourceShortLabel(tender);
+  if (label === "TED-EU") return "ted-eu";
+  if (label === "UNGM") return "ungm";
+  if (label === "World Bank") return "world-bank";
+  if (label === "Local sample") return "sample";
+  return "other";
+}
+
+export function isExternalTenderSource(sourceUrl: string, canonicalUrl?: string): boolean {
+  if (!/^https:\/\//i.test(sourceUrl)) return false;
+  try {
+    const parsed = new URL(sourceUrl);
+    if (canonicalUrl) {
+      try {
+        if (parsed.href === new URL(canonicalUrl).href) return false;
+      } catch {
+        if (sourceUrl === canonicalUrl) return false;
+      }
+    }
+    if ((parsed.hostname === "www.sourcerating.com" || parsed.hostname === "sourcerating.com") && parsed.pathname.startsWith("/blog/")) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function tenderDaysRemaining(deadline: string, now: Date): number {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const [year, month, day] = deadline.split("-").map(Number);

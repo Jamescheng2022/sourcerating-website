@@ -73,7 +73,7 @@ const blueprint = JSON.parse(fs.readFileSync(path.join(root, "src/content/blog/i
 const { ArticleFeed } = load("src/components/editorial/ArticleFeed.tsx");
 const { InsightCtaSlot } = load("src/components/editorial/InsightCtaSlot.tsx");
 const { MAX_INSIGHT_SLOTS, insightStudioHref, planInsightSlots } = load("src/lib/insight-slots.ts");
-const { effectiveTenderStatus, tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
+const { effectiveTenderStatus, isExternalTenderSource, tenderDedupPreimage, tenderDeadlineLabel, tenderDaysRemaining, tenderSourceKey, tenderSourceShortLabel, tenderStatusRank, validateTenderMeta } = load("src/lib/tenders.ts");
 const { TenderSummaryCard } = load("src/components/editorial/TenderSummaryCard.tsx");
 const { normalizeTenderBucketPreferences, tenderBucketOptions, tenderDigestSourcePath, tenderMatchesBucket } = load("src/lib/tender-buckets.ts");
 const { normalizeSavedTenderViews, removeSavedTenderView, savedTenderViewName, upsertSavedTenderView } = load("src/lib/tender-views.ts");
@@ -268,6 +268,28 @@ test("static Tenders samples sort open first, show one-line meta and keep closed
   assert.match(html, /Poland/);
   assert.match(html, /Closed/);
   assert.match(html, /Archived/);
+  // Compact deduplicated Tender Radar list assertions:
+  assert.match(pagesHtml[0], /data-tender-list=""/);
+  assert.doesNotMatch(pagesHtml[0], /data-lead/);
+  assert.match(pagesHtml[0], /data-tender-source="ted-eu">TED-EU</);
+  assert.match(pagesHtml[0], /data-tender-source="ungm">UNGM</);
+  assert.match(pagesHtml[0], /data-tender-source="world-bank">World Bank</);
+  assert.match(pagesHtml[0], /Official notice/);
+  assert.match(pagesHtml[0], /Pub Dec 18, 2026/);
+  assert.match(html, /Local sample/);
+  const page1Imgs = [...pagesHtml[0].matchAll(/class="ins-shot ins-tender-thumb"><img src="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(page1Imgs.length, Math.min(tenders.length, PAGE_SIZE + 1));
+  assert.equal(new Set(page1Imgs).size, page1Imgs.length, "page 1 tender thumbnails must be unique with no repeats");
+  const allImgs = [...html.matchAll(/class="ins-shot ins-tender-thumb"><img src="([^"]+)"/g)].map((m) => m[1]);
+  for (let i = 1; i < allImgs.length; i++) {
+    assert.notEqual(allImgs[i], allImgs[i - 1], `adjacent tender rows ${i - 1} and ${i} must not share a cover`);
+  }
+  assert.equal(tenderSourceShortLabel({ source: "TED Europa", tender_id: "TED-EU-880491-2026" }), "TED-EU");
+  assert.equal(tenderSourceShortLabel({ source: "UNGM", tender_id: "UNGM-326167" }), "UNGM");
+  assert.equal(tenderSourceShortLabel({ source: "World Bank", tender_id: "WORLDBANK-OP00483037" }), "World Bank");
+  assert.equal(tenderSourceKey({ source: "World Bank", tender_id: "WORLDBANK-OP00483037" }), "world-bank");
+  assert.equal(isExternalTenderSource("https://ted.europa.eu/en/notice/-/detail/880491-2026"), true);
+  assert.equal(isExternalTenderSource("https://www.sourcerating.com/blog/sample-tender-port-terminal-crane-prequalification"), false);
   const statuses = [...html.matchAll(/data-tender-status="(open|closed|archived)"/g)]
     .map((match) => match[1]);
   assert.ok(statuses.length >= tenders.length);

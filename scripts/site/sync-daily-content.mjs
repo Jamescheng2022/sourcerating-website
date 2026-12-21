@@ -45,18 +45,18 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_TIERS = new Set(["A", "B", "C"]);
 const ALLOWED_FORMATS = new Set(["buyer-guide", "field-note", "checklist", "playbook", "case-note"]);
 
-// Verified local photographs already registered in src/content/tenders/sample-tenders.ts.
+// Verified local photographs already committed in public/images/blog/.
 // Used only when a raw TenderMeta JSONL record omits coverImage, and always labeled illustrative.
 const TENDER_ILLUSTRATIVE_COVERS = {
-  port: {
-    src: "/images/blog/ddp-importer-record-port-crane-desktop.jpg",
-    mobileSrc: "/images/blog/ddp-importer-record-port-crane-mobile.jpg",
-    width: 1200,
-    height: 800,
-    mobileWidth: 600,
-    mobileHeight: 400,
-    alt: "Container port crane and cargo-handling infrastructure for an industrial tender summary",
-    caption: "Illustrative container-port crane for an SR Insight Tender Radar summary; not a photograph of a specific buyer, project or procurement site.",
+  machinery: {
+    src: "/images/blog/due-diligence-factory-workshop-machinery-desktop.webp",
+    mobileSrc: "/images/blog/due-diligence-factory-workshop-machinery-mobile.webp",
+    width: 960,
+    height: 540,
+    mobileWidth: 330,
+    mobileHeight: 186,
+    alt: "Industrial manufacturing shop floor with workers operating heavy equipment and machinery",
+    caption: "Illustrative workshop machinery scene for an SR Insight Tender Radar summary (Photo: Shixart1985, Wikimedia Commons, CC BY 2.0); not a photograph of a specific buyer, project or procurement site.",
   },
   steel: {
     src: "/images/blog/bolted-joint-bridge-structural-steel-desktop.jpg",
@@ -66,7 +66,95 @@ const TENDER_ILLUSTRATIVE_COVERS = {
     mobileWidth: 600,
     mobileHeight: 400,
     alt: "Bolted structural steel bridge connection for an industrial tender summary",
-    caption: "Illustrative structural-steel connection for an SR Insight Tender Radar summary; not a photograph of a specific buyer, project or procurement site.",
+    caption: "Illustrative structural-steel connection for an SR Insight Tender Radar summary (Photo: Thermos, Wikimedia Commons, CC BY-SA 3.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  lab: {
+    src: "/images/blog/calibration-photo-20261031-calibration-lab-desktop.jpg",
+    mobileSrc: "/images/blog/calibration-photo-20261031-calibration-lab-mobile.jpg",
+    width: 1200,
+    height: 900,
+    alt: "Technician calibrating a cylindrical plug gauge in a specialist metrology laboratory",
+    caption: "Illustrative metrology and laboratory scene for an SR Insight Tender Radar summary (Photo: NASA/Lauren Hughes, public domain); not a photograph of a specific buyer, project or procurement site.",
+  },
+  electrical: {
+    src: "/images/blog/machinery-fat-plc-enclosure-wiring-desktop.jpg",
+    mobileSrc: "/images/blog/machinery-fat-plc-enclosure-wiring-mobile.jpg",
+    width: 1200,
+    height: 800,
+    mobileWidth: 600,
+    mobileHeight: 400,
+    alt: "Open industrial electrical control cabinet showing PLC modules, power supplies and DIN-rail wiring",
+    caption: "Illustrative electrical control cabinet for an SR Insight Tender Radar summary (Photo: sirdle, Wikimedia Commons, CC BY-SA 2.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  galvanized: {
+    src: "/images/blog/hdg-structural-steel-finished-zinc-coating-desktop.jpg",
+    mobileSrc: "/images/blog/hdg-structural-steel-finished-zinc-coating-mobile.jpg",
+    width: 1200,
+    height: 800,
+    mobileWidth: 600,
+    mobileHeight: 400,
+    alt: "Finished hot-dip galvanized structural steel components staged for industrial construction",
+    caption: "Illustrative galvanized structural steel for an SR Insight Tender Radar summary (Photo: ZINQ Galva Power, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  design: {
+    src: "/images/blog/nnn-cad-engineering-drawing-desktop.webp",
+    mobileSrc: "/images/blog/nnn-cad-engineering-drawing-mobile.webp",
+    width: 960,
+    height: 640,
+    mobileWidth: 330,
+    mobileHeight: 220,
+    alt: "3D CAD workstation displaying mechanical engineering models and dimensions",
+    caption: "Illustrative engineering design workstation for an SR Insight Tender Radar summary (Photo: Toolpathsubmanu, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  materials: {
+    src: "/images/blog/coc-mill-sheet-steel-coils-desktop.jpg",
+    mobileSrc: "/images/blog/coc-mill-sheet-steel-coils-mobile.jpg",
+    width: 960,
+    height: 720,
+    mobileWidth: 330,
+    mobileHeight: 248,
+    alt: "Industrial steel coils stacked in a distribution warehouse with strapping and tracking tags",
+    caption: "Illustrative industrial materials warehouse for an SR Insight Tender Radar summary (Photo: Antonio Carlos Rosset, Wikimedia Commons, CC BY-SA 4.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  power: {
+    src: "/images/blog/origin-transformation-stator-winding-desktop.webp",
+    mobileSrc: "/images/blog/origin-transformation-stator-winding-mobile.webp",
+    width: 1200,
+    height: 800,
+    mobileWidth: 600,
+    mobileHeight: 400,
+    alt: "Technicians installing insulated stator coil windings inside a large industrial generator frame",
+    caption: "Illustrative power-generation equipment scene for an SR Insight Tender Radar summary (Photo: Astronomyinertia, Wikimedia Commons, CC BY-SA 3.0); not a photograph of a specific buyer, project or procurement site.",
+  },
+  water: {
+    src: "/images/blog/valve-forging-itp-ball-valve-pump-station-desktop.webp",
+    mobileSrc: "/images/blog/valve-forging-itp-ball-valve-pump-station-mobile.webp",
+    width: 960,
+    height: 540,
+    mobileWidth: 330,
+    mobileHeight: 186,
+    alt: "Large flanged ball valve with gear operator installed on a pump-station pipeline",
+    caption: "Illustrative pump-station pipeline equipment for an SR Insight Tender Radar summary (Photo: Wilfra, Wikimedia Commons, public domain); not a photograph of a specific buyer, project or procurement site.",
+  },
+  logistics: {
+    src: "/images/blog/bonded-logistics-warehouse-forklift-staging-desktop.jpg",
+    mobileSrc: "/images/blog/bonded-logistics-warehouse-forklift-staging-mobile.jpg",
+    width: 1200,
+    height: 800,
+    mobileWidth: 600,
+    mobileHeight: 400,
+    alt: "Heavy forklifts staging palletized cargo inside an intermodal warehouse facility",
+    caption: "Illustrative warehouse freight staging scene for an SR Insight Tender Radar summary (Photo: Lance Cheung, USDA, public domain); not a photograph of a specific buyer, project or procurement site.",
+  },
+  port: {
+    src: "/images/blog/ddp-importer-record-port-crane-desktop.jpg",
+    mobileSrc: "/images/blog/ddp-importer-record-port-crane-mobile.jpg",
+    width: 1200,
+    height: 800,
+    mobileWidth: 600,
+    mobileHeight: 400,
+    alt: "Container port crane and cargo-handling infrastructure for an industrial tender summary",
+    caption: "Illustrative container-port crane for an SR Insight Tender Radar summary; not a photograph of a specific buyer, project or procurement site.",
   },
   factory: {
     src: "/images/blog/seller-invoice-factory-desktop.jpg",
@@ -79,6 +167,20 @@ const TENDER_ILLUSTRATIVE_COVERS = {
     caption: "Illustrative factory-floor scene for an SR Insight Tender Radar summary; not a photograph of a specific buyer, project or procurement site.",
   },
 };
+
+const TENDER_COVER_ROTATION = [
+  TENDER_ILLUSTRATIVE_COVERS.machinery,
+  TENDER_ILLUSTRATIVE_COVERS.steel,
+  TENDER_ILLUSTRATIVE_COVERS.lab,
+  TENDER_ILLUSTRATIVE_COVERS.electrical,
+  TENDER_ILLUSTRATIVE_COVERS.galvanized,
+  TENDER_ILLUSTRATIVE_COVERS.design,
+  TENDER_ILLUSTRATIVE_COVERS.materials,
+  TENDER_ILLUSTRATIVE_COVERS.power,
+  TENDER_ILLUSTRATIVE_COVERS.water,
+  TENDER_ILLUSTRATIVE_COVERS.logistics,
+  TENDER_ILLUSTRATIVE_COVERS.port,
+];
 
 export function todayBangkok() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -110,10 +212,23 @@ function formatHumanDate(isoDate) {
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-function pickIllustrativeCover(category = "") {
-  const lower = String(category).toLowerCase();
-  if (/(steel|bridge|rebar|structural|fabricat|galvaniz)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.steel };
-  if (/(port|crane|marine|freight|logistics|container|rail|cargo)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.port };
+function pickIllustrativeCover(category = "", title = "", seed = "") {
+  const lower = `${category} ${title}`.toLowerCase();
+  if (/(power|grid|distribution|substation|transformer|generator|stator)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.power };
+  if (/(electrical|wiring|switchgear|plc|lighting)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.electrical };
+  if (/(water|flood|dam|pump|valve|hydraulic|drainage|sewage)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.water };
+  if (/(lab|diagnostic|medical|calibration|metrology|testing|inspection)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.lab };
+  if (/(architect|design|cad|drawing|consult)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.design };
+  if (/(bitumen|asphalt|road|material|coil|cement|aggregate)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.materials };
+  if (/(galvaniz|school|learning|prefab|building|rehab)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.galvanized };
+  if (/(steel|bridge|rebar|structural|fabricat|civil)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.steel };
+  if (/(port|crane|marine|freight|container|rail|cargo)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.port };
+  if (/(warehouse|logistics|supply|distribution|forklift)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.logistics };
+  if (/(vehicle|truck|fire|rescue|equipment|machinery)/.test(lower)) return { ...TENDER_ILLUSTRATIVE_COVERS.machinery };
+  if (seed) {
+    const hash = createHash("sha256").update(String(seed)).digest()[0];
+    return { ...TENDER_COVER_ROTATION[hash % TENDER_COVER_ROTATION.length] };
+  }
   return { ...TENDER_ILLUSTRATIVE_COVERS.factory };
 }
 
@@ -213,7 +328,7 @@ function normalizeTenderRecord(raw, { publicDir = PUBLIC_DIR } = {}) {
 
   const coverImage = raw.coverImage && typeof raw.coverImage === "object"
     ? raw.coverImage
-    : pickIllustrativeCover(tender.category);
+    : pickIllustrativeCover(tender.category, tender.title, tender.tender_id);
   const coverErr = checkLocalPublicAsset(coverImage.src, publicDir);
   if (coverErr) throw new Error(`coverImage.src ${coverErr}`);
   if (coverImage.mobileSrc) {
